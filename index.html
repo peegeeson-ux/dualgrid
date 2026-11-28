@@ -712,7 +712,7 @@ function updateMatchupTotals(){
         const parts = key.split("|");
         if(parts[0]) window._matchTotals[parts[0]] = home;
         if(parts[1]) window._matchTotals[parts[1]] = away;
-        try{ localStorage.setItem("dualgrid-match-totals", JSON.stringify(window._matchTotals)); }catch(e){}
+        try{ localStorage.setItem("dualgrid-match-totals-"+ (leagueCode()||"local"), JSON.stringify(window._matchTotals)); }catch(e){}
         try{
           const s = load();
           const week = Number(localStorage.getItem("dualgrid-view-week") || (s.records && s.records.week) || currentNflWeek());
@@ -906,7 +906,7 @@ function applyWeekResults(s){
   if(!s.records.weekScores[weekKey]) s.records.weekScores[weekKey] = {};
   // Pull matchup totals from localStorage as fallback
   let matchTotals = {};
-  try{ matchTotals = JSON.parse(localStorage.getItem("dualgrid-match-totals")||"{}"); }catch(e){}
+  try{ matchTotals = JSON.parse(localStorage.getItem("dualgrid-match-totals-"+ (leagueCode()||"local"))||"{}"); }catch(e){}
   games.forEach(g=>{
     if(!g.home||!g.away||g.home.name==="BYE"||g.away.name==="BYE") return;
     const homeKey = g.pod+"-"+g.home.id;
@@ -2073,7 +2073,7 @@ pods.forEach(pod=>{
 const out=[]; for(let i=0;i<seasonGames;i++)out.push(weeks[i%Math.max(1,weeks.length)]||[]); return out;
 }
 function renderScoreboard(){
-try{ window._matchTotals = JSON.parse(localStorage.getItem("dualgrid-match-totals")||"{}"); }catch(e){}
+try{ window._matchTotals = JSON.parse(localStorage.getItem("dualgrid-match-totals-"+ (leagueCode()||"local"))||"{}"); }catch(e){}
 const s=load(); if(!s.records)s.records={week:1,rows:{}};
 const rec=s.records; if(!rec.board)rec.board={style:"standard"};
 const pods=podsOf(s); const can=!!s.owner;
@@ -2229,10 +2229,25 @@ document.getElementById("app").innerHTML=header('')+
 const login=document.getElementById("login-btn"); if(login) login.onclick=()=>{const email=(document.getElementById("login-email").value||"").trim().toLowerCase(); if(!email||!email.includes("@")){alert("Enter a real email."); return;} const st=load(); st.email=email; if(email==="patsy@dualgrid.com"){st.owner=true; st.paid=true;} save(st); if(location.search)history.replaceState(null,"",location.pathname+"#lobby"); renderLobby();};
 const logout=document.getElementById("logout-btn"); if(logout) logout.onclick=()=>{const st=load(); st.email=""; delete st.email; save(st); localStorage.removeItem("dualgrid-email"); location.href=location.pathname+"?out=1";};
 const create=document.getElementById("create-league");
-if(create) create.onclick=()=>{const st0=load(); if(!st0.email){alert("Sign in with your email first."); return;} if(st0.email!=="patsy@dualgrid.com"&&!st0.paid){location.hash="#pay"; return;} const name=(document.getElementById("new-league").value||"").trim().slice(0,28)||"New League"; const code=("LG-"+Math.random().toString(36).slice(2,6)).toUpperCase(); const commish=("CM-"+Math.random().toString(36).slice(2,6)).toUpperCase(); const st=load(); rememberLeague(st,name,code); st.drafts={}; st.records={week:1,rows:{}}; st.commishCodes=st.commishCodes||{}; st.commishCodes[code]=commish; leagueName=name; save(st); cloud.ref("leagues/"+code).set({name,created:Date.now(),commishCode:commish}).catch(()=>{}); cloud.ref("leagues/"+code+"/config/commishCode").set(commish).catch(()=>{}); alert("League code: "+code+"\nCommissioner code: "+commish); location.hash="#home"; location.reload(); };
+if(create) create.onclick=()=>{const st0=load(); if(!st0.email){alert("Sign in with your email first."); return;} if(st0.email!=="patsy@dualgrid.com"&&!st0.paid){location.hash="#pay"; return;} const name=(document.getElementById("new-league").value||"").trim().slice(0,28)||"New League"; const code=("LG-"+Math.random().toString(36).slice(2,6)).toUpperCase(); const commish=("CM-"+Math.random().toString(36).slice(2,6)).toUpperCase(); const st=load(); rememberLeague(st,name,code); st.drafts={}; st.records={week:1,rows:{}}; st.rings={}; st.commishCodes=st.commishCodes||{}; st.commishCodes[code]=commish; leagueName=name; save(st); try{ localStorage.removeItem("dualgrid-match-totals"); }catch(e){} cloud.ref("leagues/"+code).set({name,created:Date.now(),commishCode:commish}).catch(()=>{}); cloud.ref("leagues/"+code+"/config/commishCode").set(commish).catch(()=>{}); alert("League code: "+code+"\nCommissioner code: "+commish); location.hash="#home"; location.reload(); };
 const enter=document.getElementById("enter-league");
-if(enter) enter.onclick=()=>{if(!load().email){alert("Sign in with your email first."); return;} const code=(document.getElementById("join-league").value||"").toUpperCase().trim(); if(!code){alert("Type the league code."); return;} cloud.ref("leagues/"+code).once("value",snap=>{ if(!snap.val()){alert("No league with that code. Use the LG- code, not EAST-7K2."); return;} const st=load(); rememberLeague(st,snap.val().name||code,code); st.drafts={}; st.records={week:1,rows:{}}; leagueName=st.league.name; save(st); location.hash="#home"; location.reload(); }); };
-document.querySelectorAll("[data-open-league]").forEach(btn=>btn.onclick=()=>{const code=btn.dataset.openLeague; const hit=(load().leagues||[]).find(l=>l.code===code); if(!hit)return; const st=load(); rememberLeague(st,hit.name,hit.code); st.drafts={}; st.records={week:1,rows:{}}; save(st); location.hash="#home"; location.reload(); });
+if(enter) enter.onclick=()=>{if(!load().email){alert("Sign in with your email first."); return;} const code=(document.getElementById("join-league").value||"").toUpperCase().trim(); if(!code){alert("Type the league code."); return;} cloud.ref("leagues/"+code).once("value",snap=>{ if(!snap.val()){alert("No league with that code. Use the LG- code, not EAST-7K2."); return;} const st=load(); rememberLeague(st,snap.val().name||code,code); st.drafts={}; st.records={week:1,rows:{}}; st.rings={}; leagueName=st.league.name; save(st); try{ localStorage.removeItem("dualgrid-match-totals"); }catch(e){} location.hash="#home"; location.reload(); }); };
+document.querySelectorAll("[data-open-league]").forEach(btn=>btn.onclick=()=>{
+  const code=btn.dataset.openLeague; 
+  const hit=(load().leagues||[]).find(l=>l.code===code); 
+  if(!hit)return; 
+  const st=load(); 
+  rememberLeague(st,hit.name,hit.code); 
+  st.drafts={}; 
+  st.records={week:1,rows:{}}; 
+  st.rings={}; 
+  save(st); 
+  try{ localStorage.removeItem("dualgrid-match-totals"); localStorage.removeItem("dualgrid-view-week"); }catch(e){}
+  Object.keys(livePts).forEach(k=>delete livePts[k]);
+  boxCache={}; 
+  location.hash="#home"; 
+  location.reload(); 
+});
 document.querySelectorAll("[data-delete-league]").forEach(btn=>btn.onclick=()=>{const code=btn.dataset.deleteLeague; if(!confirm("Delete "+code+"? This removes the league for everyone."))return; cloud.ref("leagues/"+code).remove().catch(()=>{}); const st=load(); st.leagues=(st.leagues||[]).filter(l=>l.code!==code); if(st.league&&st.league.code===code)delete st.league; if(st.commish)delete st.commish[code]; save(st); renderLobby(); });
 }
 
@@ -3244,7 +3259,7 @@ function rejectTrade(i){
 function loadWeekTicker(){
   const ticker = document.getElementById("week-ticker");
   if(!ticker) return;
-  try{ window._matchTotals = JSON.parse(localStorage.getItem("dualgrid-match-totals")||"{}"); }catch(e){}
+  try{ window._matchTotals = JSON.parse(localStorage.getItem("dualgrid-match-totals-"+ (leagueCode()||"local"))||"{}"); }catch(e){}
   dataRef("config/matchTotals").once("value", snap => { if(snap.val()) window._matchTotals = snap.val(); });
   const hash = location.hash.replace("#","") || "";
   const page = hash.split("/")[0] || "";
