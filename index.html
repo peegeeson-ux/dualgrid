@@ -1272,6 +1272,7 @@ dataRef("config/lockNonPlayoff").on("value", snap => {
   if(snap.val()===null) return;
   const s=load(); if(!s.records)s.records={};
   s.records.lockNonPlayoff = !!snap.val();
+  try{ localStorage.setItem("dualgrid-lock-"+leagueCode(), s.records.lockNonPlayoff?"1":"0"); }catch(e){}
   save(s);
   if((location.hash||"").startsWith("#settings")) renderSettings();
 });
@@ -3373,6 +3374,11 @@ loadScoringRules();
 function renderSettings(){
   const s = load();
   if(!s.owner){ alert("Commissioner only."); location.hash="#home"; return renderHome(); }
+  // Restore lock from local backup if cloud hasn't arrived yet
+  try{
+    const bak = localStorage.getItem("dualgrid-lock-"+leagueCode());
+    if(bak!==null && s.records) s.records.lockNonPlayoff = bak==="1";
+  }catch(e){}
   const rs = window.rosterSettings || {qb:1,rb:2,wr:2,te:1,flex:1,bench:6,ir:1,teamDef:0,defPlayers:0,k:1};
   document.getElementById("app").innerHTML = header('<a class="btn" href="#home">Home</a>')+
   '<div class="page"><div class="eyebrow">'+leagueName+'</div><h1>League Settings</h1><p class="lede">All commissioner options in one place. Changes save to this league.</p>'+
@@ -3476,10 +3482,10 @@ function renderSettings(){
     st.records.showAdvice = !!document.getElementById("set-advice").checked;
     st.records.lockNonPlayoff = !!document.getElementById("set-lock-non").checked;
     st.records.playoffStartWeek = Number(document.getElementById("set-playoff-week").value) || 15;
+    try{ localStorage.setItem("dualgrid-lock-"+leagueCode(), st.records.lockNonPlayoff?"1":"0"); }catch(e){}
     if(!st.records.undroppable) st.records.undroppable = [];
     save(st);
     publishLeague(); publishSize(); publishGames(); publishSpots(); publishTie(); publishSeed(); publishRoster();
-    try{ dataRef("config/waiver").update({lockNonPlayoff:!!st.records.lockNonPlayoff, playoffStartWeek:st.records.playoffStartWeek}); }catch(e){}
     try{ dataRef("config/lockNonPlayoff").set(!!st.records.lockNonPlayoff); }catch(e){}
     try{ dataRef("config/playoffStartWeek").set(st.records.playoffStartWeek); }catch(e){}
     if(td) publishRecords();
