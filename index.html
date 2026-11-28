@@ -1268,6 +1268,19 @@ dataRef("config/waiver").on("value", snap => {
   save(s);
   if((location.hash||"").startsWith("#waiver")) renderWaiver();
 });
+dataRef("config/lockNonPlayoff").on("value", snap => {
+  if(snap.val()===null) return;
+  const s=load(); if(!s.records)s.records={};
+  s.records.lockNonPlayoff = !!snap.val();
+  save(s);
+  if((location.hash||"").startsWith("#settings")) renderSettings();
+});
+dataRef("config/playoffStartWeek").on("value", snap => {
+  const n=Number(snap.val()); if(!n) return;
+  const s=load(); if(!s.records)s.records={};
+  s.records.playoffStartWeek = n;
+  save(s);
+});
 dataRef("config/playoffSpots").on("value", snap => { const n=Number(snap.val()); if(n>=2&&n<=6){playoffSpots=n; if((location.hash||"").startsWith("#bracket"))renderBracket();} });
 function publishSpots(){dataRef("config/playoffSpots").set(playoffSpots).catch(()=>{});}
 let seedMode = "division";
@@ -3467,7 +3480,12 @@ function renderSettings(){
     save(st);
     publishLeague(); publishSize(); publishGames(); publishSpots(); publishTie(); publishSeed(); publishRoster();
     try{ dataRef("config/waiver").update({lockNonPlayoff:!!st.records.lockNonPlayoff, playoffStartWeek:st.records.playoffStartWeek}); }catch(e){}
+    try{ dataRef("config/lockNonPlayoff").set(!!st.records.lockNonPlayoff); }catch(e){}
+    try{ dataRef("config/playoffStartWeek").set(st.records.playoffStartWeek); }catch(e){}
     if(wd || td) publishRecords();
+    alert("Settings saved for this league.");
+    renderSettings();
+    setTimeout(()=>{ const cb=document.getElementById("set-lock-non"); if(cb) cb.checked=!!load().records.lockNonPlayoff; }, 80);
     alert("Settings saved.");
     renderSettings();
   };
