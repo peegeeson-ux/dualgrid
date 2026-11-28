@@ -3384,7 +3384,7 @@ function renderSettings(){
     '<label>Draft format</label><select id="set-format"><option value="snake"'+(s.format!=="auction"?" selected":"")+'>Snake</option><option value="auction"'+(s.format==="auction"?" selected":"")+'>Auction · $200</option></select>'+
     '<label>Tie breakers</label><select id="set-tie"><option value="split"'+(tieRule==="split"?" selected":"")+'>Two teams: H2H. More: PF</option><option value="pf"'+(tieRule==="pf"?" selected":"")+'>Always points for</option><option value="h2h"'+(tieRule==="h2h"?" selected":"")+'>Always head to head</option></select>'+
     '<label>Playoff seeding</label><select id="set-seed"><option value="division"'+(seedMode==="division"?" selected":"")+'>Division only (top vs bottom)</option><option value="league"'+(seedMode==="league"?" selected":"")+'>Full league (top vs bottom)</option></select>'+
-    '<label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input type="checkbox" id="set-lock-non" '+((s.records&&s.records.lockNonPlayoff)?"checked":"")+'> Lock transactions for non-playoff teams once playoffs start</label>'+
+    '<label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input type="checkbox" id="set-lock-non" '+((s.records&&s.records.lockNonPlayoff)?"checked=\"checked\"":"")+'> Lock transactions for non-playoff teams once playoffs start</label>'+
     '<label style="display:flex;align-items:center;gap:8px;margin-top:6px">Playoffs start week <input id="set-playoff-week" type="number" min="14" max="18" value="'+((s.records&&s.records.playoffStartWeek)||15)+'" style="width:70px"></label>'+
     '<div style="margin-top:16px"><button class="btn btn-lime" id="save-settings">Save all settings</button> <a class="btn" href="#scoring">Full scoring rules</a></div>'+
   '</div>'+
@@ -3482,12 +3482,13 @@ function renderSettings(){
     try{ dataRef("config/waiver").update({lockNonPlayoff:!!st.records.lockNonPlayoff, playoffStartWeek:st.records.playoffStartWeek}); }catch(e){}
     try{ dataRef("config/lockNonPlayoff").set(!!st.records.lockNonPlayoff); }catch(e){}
     try{ dataRef("config/playoffStartWeek").set(st.records.playoffStartWeek); }catch(e){}
-    if(wd || td) publishRecords();
+    if(td) publishRecords();
     alert("Settings saved for this league.");
     renderSettings();
-    setTimeout(()=>{ const cb=document.getElementById("set-lock-non"); if(cb) cb.checked=!!load().records.lockNonPlayoff; }, 80);
-    alert("Settings saved.");
-    renderSettings();
+    setTimeout(()=>{
+      const cb = document.getElementById("set-lock-non");
+      if(cb) cb.checked = !!load().records.lockNonPlayoff;
+    }, 100);
   };
 
   const addUndrop = document.getElementById("add-undrop");
