@@ -1815,11 +1815,22 @@ const games=(rec.board&&rec.board.games)||[];
 const weekScores = rec.weekScores || {};
 const weeklyLog = [];
 const weeklyCounts = {};
+const now = new Date();
+const et = new Date(now.toLocaleString("en-US", {timeZone:"America/New_York"}));
+const day = et.getDay();
+const hour = et.getHours();
+const currentWeek = currentNflWeek();
+// A week is locked for payouts once Tuesday 5am ET has passed
+const weekLocked = (wkNum) => {
+  if(wkNum < currentWeek) return true;
+  if(wkNum === currentWeek && day === 2 && hour >= 5) return true;
+  return false;
+};
 podsOf(s).forEach(pod=>{
   const teams = ensureDraft(s,pod).teams;
-  const teamName = id => { const t = teams.find(x=>Number(x.id)===Number(id)); return t ? t.name : "Team"; };
-  // Walk every stored week and find the high scorer in this division
   Object.keys(weekScores).sort().forEach(wk => {
+    const wkNum = Number(wk.replace("w",""));
+    if(!weekLocked(wkNum)) return; // skip open weeks
     const scores = weekScores[wk] || {};
     let topName = null, topPts = -1;
     teams.forEach(t => {
@@ -1829,7 +1840,10 @@ podsOf(s).forEach(pod=>{
       if(pts > topPts){ topPts = pts; topName = t.name; }
     });
     if(topName && topPts > 0){
-      weeklyLog.push({ week: wk.replace("w",""), pod: podName(pod), team: topName, pts: topPts });
+      // de-dupe: one entry per week+pod
+      const already = weeklyLog.some(x => x.week === String(wkNum) && x.pod === podName(pod));
+      if(already) return;
+      weeklyLog.push({ week: String(wkNum), pod: podName(pod), team: topName, pts: topPts });
       const ck = pod + "|" + topName;
       weeklyCounts[ck] = (weeklyCounts[ck] || 0) + 1;
     }
