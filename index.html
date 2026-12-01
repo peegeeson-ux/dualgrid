@@ -872,21 +872,19 @@ function isCurrentWeekGame(g){
 }
 function currentNflWeek(){
   // Flip to next week every Tuesday at 2pm ET
-  // Week 1 starts Thursday Sept 10, 2026
+  // Week 1 starts Wednesday Sept 9, 2026
   const now = new Date();
   const et = new Date(now.toLocaleString("en-US", {timeZone:"America/New_York"}));
-  const seasonStart = new Date("2026-09-10T00:00:00-04:00");
+  const seasonStart = new Date("2026-09-09T00:00:00-04:00");
   const ms = et - seasonStart;
   const days = Math.floor(ms / 86400000);
   let week = Math.floor(days / 7) + 1;
-  // Stay on the current week until Tuesday 2pm after the Monday night game
-  const day = et.getDay(); // 0=Sun, 2=Tue
+  const day = et.getDay();
   const hour = et.getHours();
   if(day === 2 && hour >= 14) week += 1;
-  if(day > 2 && day < 5) week += 1; // Wed/Thu only
+  if(day > 2 && day < 5) week += 1;
   if(week < 1) week = 1;
   if(week > 18) week = 18;
-  // Clear old caches when the week changes
   if(window._lastWeek && window._lastWeek !== week){
     boxCache = {};
     Object.keys(livePts).forEach(k => delete livePts[k]);
@@ -961,10 +959,9 @@ function resetStandings(){
 }
 window.resetStandings = resetStandings;
 function standingsCountWeek(){
-  // Standings count at 5am Tuesday
   const now = new Date();
   const et = new Date(now.toLocaleString("en-US", {timeZone:"America/New_York"}));
-  const seasonStart = new Date("2026-09-10T00:00:00-04:00");
+  const seasonStart = new Date("2026-09-09T00:00:00-04:00");
   const ms = et - seasonStart;
   const days = Math.floor(ms / 86400000);
   let week = Math.floor(days / 7) + 1;
@@ -983,7 +980,13 @@ function autoAdvanceWeek(){
   const stored = Number(s.records.week) || 1;
   const displayWeek = currentNflWeek();
   const countWeek = standingsCountWeek();
-  // Count a week only once, at 5am Tuesday, and only if it has real points
+  // Pull the week back if it got ahead of the real calendar
+  if(stored > displayWeek){
+    s.records.week = displayWeek;
+    save(s);
+    publishRecords();
+  }
+  // Count the finished week only once, at 5am Tuesday
   const weekToCount = countWeek - 1;
   if(weekToCount >= 1 && weekToCount <= 18 && !s.records.counted["w"+weekToCount]){
     const doCount = ()=>{
@@ -1001,8 +1004,8 @@ function autoAdvanceWeek(){
       loadBoxCache().then(()=>{ fillLiveStats(); setTimeout(doCount, 2000); }).catch(()=>setTimeout(doCount, 3000));
     }
   }
-  // Advance display week at 2pm
-  if(stored < displayWeek){
+  // Advance display week at 2pm, never more than one week
+  if(stored < displayWeek && displayWeek === stored + 1){
     s.records.week = displayWeek;
     Object.keys(livePts).forEach(k => delete livePts[k]);
     boxCache = {};
