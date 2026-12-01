@@ -2170,7 +2170,7 @@ seasonSchedule(s).map((week,i)=>{
     const hit=list.some(r=>names.includes(String(r.a||"").toLowerCase())&&names.includes(String(r.b||"").toLowerCase()));
     const homeKey = g.pod+"-"+g.home.id;
     const sc = wkScores[homeKey];
-    const scoreTxt = (sc && sc.pf > 0) ? ' <strong>'+sc.pf.toFixed(1)+' - '+sc.pa.toFixed(1)+'</strong>' : (wk === (Number(rec.week)||1)) ? ' <strong>'+(games.find(gg=>gg.pod===g.pod && gg.home.id===g.home.id)||{}).hs+' - '+((games.find(gg=>gg.pod===g.pod && gg.home.id===g.home.id)||{}).as||0)+'</strong>' : '';
+    const scoreTxt = (sc && sc.pf > 0 && s.records.counted && s.records.counted[wk]) ? ' <strong>'+sc.pf.toFixed(1)+' - '+sc.pa.toFixed(1)+'</strong>' : '';
     return '<div class="team-row" style="'+(hit?"background:#69be2822;border-radius:8px;padding:6px":"")+'"><span>'+(hit?"<strong>Rival Week</strong> · ":"")+(g.pod&&g.pod!=="league"?podName(g.pod)+" · ":"")+g.home.name+' vs '+g.away.name+scoreTxt+'</span></div>';
   }).join("")+'</div>';
 }).join("")+
