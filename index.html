@@ -979,13 +979,19 @@ function standingsCountWeek(){
 function autoAdvanceWeek(){
   const s = load();
   if(!s.records) s.records = {week:1, rows:{}};
+  if(!s.records.counted) s.records.counted = {};
   const stored = Number(s.records.week) || 1;
   const displayWeek = currentNflWeek();
   const countWeek = standingsCountWeek();
-  // Count standings at 5am if we haven't counted yet
-  if(stored < countWeek){
+  // Count a week only once, at 5am Tuesday, and only if it has real points
+  const weekToCount = countWeek - 1;
+  if(weekToCount >= 1 && weekToCount <= 18 && !s.records.counted["w"+weekToCount]){
     const doCount = ()=>{
+      const prev = s.records.week;
+      s.records.week = weekToCount;
       try{ applyWeekResults(s); }catch(e){}
+      s.records.week = prev;
+      s.records.counted["w"+weekToCount] = true;
       save(s);
       publishRecords();
     };
@@ -2172,7 +2178,7 @@ const slg=document.getElementById("scope-league"); if(slg) slg.onclick=()=>{cons
 const ss=document.getElementById("style-standard"); if(ss) ss.onclick=()=>{const st=load(); st.records.board=st.records.board||{}; st.records.board.style="standard"; save(st); publishRecords(); renderScoreboard();};
 const sr=document.getElementById("style-retro"); if(sr) sr.onclick=()=>{const st=load(); st.records.board=st.records.board||{}; st.records.board.style="retro"; save(st); publishRecords(); renderScoreboard();};
 const sb=document.getElementById("save-board"); if(sb) sb.onclick=()=>{const st=load(); st.records.board=st.records.board||{style:style}; const by={}; document.querySelectorAll("[data-game]").forEach(inp=>{by[inp.dataset.game]=by[inp.dataset.game]||{key:inp.dataset.game}; by[inp.dataset.game][inp.dataset.side]=Number(inp.value)||0;}); st.records.board.games=Object.values(by); const sched={}; document.querySelectorAll('[data-sched]').forEach(sel=>{sched[sel.dataset.sched]=sched[sel.dataset.sched]||{}; const slot=sched[sel.dataset.sched][sel.dataset.slot]=sched[sel.dataset.sched][sel.dataset.slot]||[null,null]; slot[sel.dataset.side==='home'?0:1]=Number(sel.value);}); Object.keys(sched).forEach(pod=>sched[pod]=Object.values(sched[pod])); st.records.board.schedule=sched; save(st); publishRecords(); renderScoreboard();};
-const cw=document.getElementById("close-week"); if(cw) cw.onclick=()=>{ if(!load().owner)return; if(!confirm("Close Week "+((load().records&&load().records.week)||1)+" and snapshot the current totals?"))return; cw.textContent="Closing…"; const st=load(); try{ applyWeekResults(st); }catch(e){} save(st); publishRecords(); alert("Week closed. Totals saved."); cw.textContent="Close Week "+((load().records&&load().records.week)||1); renderScoreboard(); };
+const cw=document.getElementById("close-week"); if(cw) cw.onclick=()=>{ if(!load().owner)return; if(!confirm("Close Week "+((load().records&&load().records.week)||1)+" and snapshot the current totals?"))return; cw.textContent="Closing…"; const st=load(); if(!st.records.counted) st.records.counted={}; try{ applyWeekResults(st); }catch(e){} st.records.counted["w"+((st.records.week)||1)]=true; save(st); publishRecords(); alert("Week closed. Totals saved."); cw.textContent="Close Week "+((load().records&&load().records.week)||1); renderScoreboard(); };
   // Load live points so the board and ticker have real numbers
   loadBoxCache().then(()=>{ fillLiveStats(); setTimeout(fillLiveStats, 1500); }).catch(()=>{});
 }
@@ -2818,7 +2824,7 @@ if(added) save(s);
     setTimeout(fillLiveStats, 100); 
     setTimeout(fillLiveStats, 800); 
     setTimeout(fillLiveStats, 2000); 
-    setTimeout(()=>{ fillLiveStats(); updateMatchupTotals(); try{ const s=load(); applyWeekResults(s); save(s); publishRecords(); }catch(e){} loadWeekTicker(); }, 3000); 
+    setTimeout(()=>{ fillLiveStats(); updateMatchupTotals(); loadWeekTicker(); }, 3000); 
     setTimeout(updateMatchupTotals, 500); setTimeout(updateMatchupTotals, 1500); setTimeout(updateMatchupTotals, 3000);
   }).catch(()=>setTimeout(fillLiveStats, 100));
   loadInjuries().then(()=>{ const app = document.getElementById("app"); if(app) app.querySelectorAll(".name").forEach(el=>{ const id = el.getAttribute("data-player-id"); if(!id) return; const p = PLAYERS.find(x=>String(x.id)===id); if(p){ const badge = injuryBadge(p.name); if(badge && !el.querySelector(".injury-badge")) el.insertAdjacentHTML("beforeend", badge); } }); });
