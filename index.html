@@ -703,6 +703,16 @@ function updateMatchupTotals(){
     // Update every live-sum for this card (summary + expanded footer)
     card.querySelectorAll('.live-sum[data-side="home"]').forEach(el => el.textContent = home > 0 ? home.toFixed(1) : "—");
     card.querySelectorAll('.live-sum[data-side="away"]').forEach(el => el.textContent = away > 0 ? away.toFixed(1) : "—");
+    // Update odds from live score if we have it, else keep projection odds
+    const oddsEl = card.querySelector(".odds-line");
+    if(oddsEl && (home > 0 || away > 0)){
+      const total = (home + away) || 1;
+      const hPct = Math.round(home / total * 100);
+      const aPct = 100 - hPct;
+      const homeName = oddsEl.getAttribute("data-home") || "Home";
+      const awayName = oddsEl.getAttribute("data-away") || "Away";
+      oddsEl.textContent = "Odds · "+homeName+" "+hPct+"% · "+awayName+" "+aPct+"%";
+    }
     // Store only real live totals
     if(home > 0 || away > 0){
       const key = card.getAttribute("data-key");
