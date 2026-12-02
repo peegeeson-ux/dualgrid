@@ -1002,6 +1002,7 @@ function closeWeek(week){
   renderStandings();
 }
 window.closeWeek = closeWeek;
+function resetStandings(){
   if(!confirm("Clear all wins, losses, and points for every team?")) return;
   const s = load();
   s.records = s.records || {};
