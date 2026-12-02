@@ -2557,11 +2557,9 @@ function nextWaiverDeadline(rec){
   return d;
 }
 function isWaiverClosed(rec){
-  // Free agent window: after the weekly deadline until the next one
+  // After the deadline, unclaimed players are free agents
   const next = nextWaiverDeadline(rec);
-  const prev = new Date(next.getTime() - 7*24*60*60*1000);
-  const now = Date.now();
-  return now > prev.getTime() && now < next.getTime();
+  return Date.now() > next.getTime();
 }
 function renderWaiver(){
   const s=waiverState();
