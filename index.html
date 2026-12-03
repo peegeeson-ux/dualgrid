@@ -867,7 +867,6 @@ function isCurrentWeekGame(g){
   const day = et.getDay();
   const hour = et.getHours();
   if(day === 2 && hour >= 14) week += 1;
-  if(day > 2 && day < 5) week += 1;
   if(week < 1) week = 1;
   if(week > 18) week = 18;
   // Fantasy week runs Wednesday through the following Tuesday
@@ -891,9 +890,9 @@ function currentNflWeek(){
   let week = Math.floor(days / 7) + 1;
   const day = et.getDay();
   const hour = et.getHours();
-  // Flip to next week Tuesday at 2pm
+  // Fantasy week flips Tuesday at 2pm ET (after MNF).
+  // Do not advance on Wed/Thu — those are still the current week until Tuesday.
   if(day === 2 && hour >= 14) week += 1;
-  if(day > 2) week += 1;
   if(week < 1) week = 1;
   if(week > 18) week = 18;
   if(window._lastWeek && window._lastWeek !== week){
@@ -1080,19 +1079,7 @@ function resetStandings(){
 }
 window.resetStandings = resetStandings;
 function standingsCountWeek(){
-  const now = new Date();
-  const et = new Date(now.toLocaleString("en-US", {timeZone:"America/New_York"}));
-  const seasonStart = new Date("2026-09-09T00:00:00-04:00");
-  const ms = et - seasonStart;
-  const days = Math.floor(ms / 86400000);
-  let week = Math.floor(days / 7) + 1;
-  const day = et.getDay();
-  const hour = et.getHours();
-  if(day === 2 && hour >= 5) week += 1;
-  if(day > 2 && day < 5) week += 1;
-  if(week < 1) week = 1;
-  if(week > 18) week = 18;
-  return week;
+  return currentNflWeek();
 }
 function autoAdvanceWeek(){
   const s = load();
