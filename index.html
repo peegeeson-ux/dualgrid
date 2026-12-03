@@ -2521,7 +2521,7 @@ const std=document.getElementById("preset-std"); if(std) std.onclick=()=>applyPr
 }
 
 function waiverState(){const s=load(); if(!s.records)s.records={}; return s;}
-function saveWaiver(s){save(s); try{dataRef("config/waiver").set({deadline:s.records.waiverDeadline||"", claims:s.records.claims||[], lockNonPlayoff:!!s.records.lockNonPlayoff, playoffStartWeek:Number(s.records.playoffStartWeek)||15});}catch(e){}}
+function saveWaiver(s){save(s); try{dataRef("config/waiver").set({deadline:s.records.waiverDeadline||"", claims:s.records.claims||[], priority:s.records.priority||[], faab:s.records.faab||{}, lockNonPlayoff:!!s.records.lockNonPlayoff, playoffStartWeek:Number(s.records.playoffStartWeek)||15});}catch(e){}}
 function nextWaiverDeadline(rec){
   const day = Number(rec.waiverDay!=null?rec.waiverDay:3);
   const time = rec.waiverTime || "03:00";
@@ -2577,7 +2577,7 @@ const posMatch = !window.waiverPos || p.pos===window.waiverPos || (window.waiver
   return qMatch && posMatch;
 }).sort((a,b)=>(Number(b.projWeek)||0)-(Number(a.projWeek)||0)).slice(0,40);
   const podBtns = s.owner ? ["east","west","north","south"].map(p=>'<button class="btn" style="padding:4px 10px'+(pod===p?";background:var(--lime);color:#111":"")+'" onclick="window.waiverPod=\''+p+'\';renderWaiver()">'+podName(p)+'</button>').join("") : "";
-  document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><div class="eyebrow">WAIVER BUILD 60</div><h1>'+(closed?"Waiver cleared. Free agent pickups.":"Claims close weekly.")+'</h1><div style="display:flex;gap:14px;align-items:center;margin:6px 0 10px;font-size:12px"><span style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#2ecc71"></span> Green = Free agent (immediate pickup)</span><span style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#c9a227"></span> Gold = On waivers (must claim)</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+podBtns+'</div>'+(s.owner?'<div class="card"><p>Next process: '+deadlineLabel+'</p><p style="opacity:.7;font-size:12px;margin-top:6px">Non-playoff lock and start week are in League Settings.</p></div>':'')+'<div class="card"><p>Next process: '+deadlineLabel+'</p><input id="waiver-q" class="search" placeholder="Find a player" value="'+q+'" oninput="filterWaiver(this.value)"><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+["ALL","QB","RB","WR","TE","K","DEF"].concat((Number((window.rosterSettings||{}).defPlayers)>0)?["IDP"]:[]).map(pos=>'<button class="btn" data-wpos="'+pos+'" style="padding:4px 10px;font-size:12px'+(window.waiverPos===pos||(pos==="ALL"&&!window.waiverPos)?" ;background:var(--lime);color:#111":"")+'" onclick="window.waiverPos=\''+(pos==="ALL"?"":pos)+'\';renderWaiver()">'+pos+'</button>').join("")+'</div><table><tr><th>Player</th><th>Status</th><th>Proj</th><th></th></tr>'+shown.map(pl=>{
+  document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><div class="eyebrow">WAIVER BUILD 61</div><h1>'+(closed?"Waiver cleared. Free agent pickups.":"Claims close weekly.")+'</h1><div style="display:flex;gap:14px;align-items:center;margin:6px 0 10px;font-size:12px"><span style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#2ecc71"></span> Green = Free agent (immediate pickup)</span><span style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#c9a227"></span> Gold = On waivers (must claim)</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+podBtns+'</div>'+(s.owner?'<div class="card"><p>Next process: '+deadlineLabel+'</p><p style="opacity:.7;font-size:12px;margin-top:6px">Non-playoff lock and start week are in League Settings.</p></div>':'')+'<div class="card"><p>Next process: '+deadlineLabel+'</p><input id="waiver-q" class="search" placeholder="Find a player" value="'+q+'" oninput="filterWaiver(this.value)"><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+["ALL","QB","RB","WR","TE","K","DEF"].concat((Number((window.rosterSettings||{}).defPlayers)>0)?["IDP"]:[]).map(pos=>'<button class="btn" data-wpos="'+pos+'" style="padding:4px 10px;font-size:12px'+(window.waiverPos===pos||(pos==="ALL"&&!window.waiverPos)?" ;background:var(--lime);color:#111":"")+'" onclick="window.waiverPos=\''+(pos==="ALL"?"":pos)+'\';renderWaiver()">'+pos+'</button>').join("")+'</div><table><tr><th>Player</th><th>Status</th><th>Proj</th><th></th></tr>'+shown.map(pl=>{
     const onClaim = (rec.claims||[]).some(c => Number(c.id)===Number(pl.id) && c.pod===pod);
     const isGold = !closed && !onClaim;
     const badge = '<span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:'+(isGold?"#c9a227":"#2ecc71")+';margin-right:6px;vertical-align:middle" title="'+(isGold?"On waivers":"Free agent")+'"></span>';
@@ -3655,6 +3655,36 @@ function route(){const page=(location.hash.replace("#","").split("/")[0]||"lobby
 }
 ["east","west","north","south"].forEach(pod=>{dataRef("drafts/"+pod).on("value",snap=>{const remote=snap.val();if(!remote||!remote.teams)return; if(window._isMock) return; applyingRemote=true;const s=load();s.drafts[pod]=normalizeDraft(remote);save(s);applyingRemote=false;const page=(location.hash.replace("#","").split("/")[0]||"");const onPod=(location.hash.split("/")[1]||"")===(pod);if((page==="draft"||page==="board"||page==="dash")&&onPod&&window._paint){ clearTimeout(window._paintDebounce); window._paintDebounce=setTimeout(()=>{ if(Date.now()-(window._lastPaint||0)>2000){ window._lastPaint=Date.now(); window._paint&&window._paint(); } }, 1500); }});});
 dataRef("records").on("value",snap=>{const remote=snap.val();if(!remote)return;applyingRemote=true;const s=load(); const localClaims = (s.records&&s.records.claims)||[]; s.records=remote; if(Array.isArray(localClaims) && localClaims.length) s.records.claims = localClaims; save(s);applyingRemote=false;if((location.hash||"").startsWith("#scores"))renderScores(); if((location.hash||"").startsWith("#bracket"))renderBracket();});
+dataRef("season/currentWeek").on("value", snap => {
+  const wk = Number(snap.val());
+  if(!wk || isNaN(wk)) return;
+  applyingRemote=true;
+  const s = load();
+  if(!s.records) s.records = {};
+  s.records.week = wk;
+  save(s);
+  applyingRemote=false;
+  const h = location.hash||"";
+  if(h.startsWith("#scores")||h.startsWith("#scoreboard")||h.startsWith("#matchup")||h.startsWith("#bracket")){
+    if(h.startsWith("#scores")) renderScores();
+    else if(h.startsWith("#scoreboard")) renderScoreboard();
+    else if(h.startsWith("#matchup")) renderMatchup();
+    else renderBracket();
+  }
+});
+dataRef("config/waiver").on("value", snap => {
+  const v = snap.val();
+  if(!v) return;
+  applyingRemote=true;
+  const s = load();
+  if(!s.records) s.records = {};
+  if(v.priority) s.records.priority = v.priority;
+  if(v.faab) s.records.faab = v.faab;
+  if(Array.isArray(v.claims)) s.records.claims = v.claims;
+  save(s);
+  applyingRemote=false;
+  if((location.hash||"").startsWith("#waiver")) renderWaiver();
+});
 dataRef("season/schedule").on("value", snap => {
   const v = snap.val();
   if(Array.isArray(v) && v.length){
