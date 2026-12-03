@@ -456,6 +456,7 @@ function loadScoringRules(){
   });
 }
 function loadBoxCache(){
+  if(!liveNumbersOpen()) return Promise.resolve();
   const week = String(currentNflWeek());
   const cacheKey = "dualgrid-box-"+week;
   // Use memory if already loaded this session
@@ -502,6 +503,7 @@ function loadBoxCache(){
   });
 }
 function fillLiveStats(){
+  if(!liveNumbersOpen()) return;
   const week = String(currentNflWeek());
   const seen = new Set();
   const els = document.querySelectorAll(".live-pts, .live-line");
@@ -876,18 +878,19 @@ function isCurrentWeekGame(g){
   return gameDay >= startStr && gameDay < endStr;
 }
 function currentNflWeek(){
-  // Flip to next week every Tuesday at 2pm ET
-  // Week 1 starts Wednesday Sept 9, 2026
+  // Fantasy week flips every Tuesday at 2pm ET.
+  // Week 1 starts Thursday Sept 10, 2026.
   const now = new Date();
   const et = new Date(now.toLocaleString("en-US", {timeZone:"America/New_York"}));
-  const seasonStart = new Date("2026-09-09T00:00:00-04:00");
+  const seasonStart = new Date("2026-09-10T00:00:00-04:00");
   const ms = et - seasonStart;
   const days = Math.floor(ms / 86400000);
   let week = Math.floor(days / 7) + 1;
   const day = et.getDay();
   const hour = et.getHours();
+  // Flip to next week Tuesday at 2pm
   if(day === 2 && hour >= 14) week += 1;
-  if(day > 2 && day < 5) week += 1;
+  if(day > 2) week += 1;
   if(week < 1) week = 1;
   if(week > 18) week = 18;
   if(window._lastWeek && window._lastWeek !== week){
@@ -897,6 +900,20 @@ function currentNflWeek(){
   }
   window._lastWeek = week;
   return week;
+}
+function liveNumbersOpen(){
+  // Live numbers only start Thursday night, or Wednesday for Thanksgiving week.
+  const now = new Date();
+  const et = new Date(now.toLocaleString("en-US", {timeZone:"America/New_York"}));
+  const day = et.getDay();
+  const hour = et.getHours();
+  const month = et.getMonth();
+  const date = et.getDate();
+  const isThanksgiving = (month === 10 && date >= 25 && date <= 26);
+  if(isThanksgiving && day === 3 && hour >= 12) return true;
+  if(day === 4 && hour >= 20) return true;
+  if(day > 4) return true;
+  return false;
 }
 function applyWeekResults(s){
   if(!s.records) s.records = {week:1, rows:{}};
@@ -1075,8 +1092,14 @@ function standingsCountWeek(){
   return week;
 }
 function autoAdvanceWeek(){
-  // Do not force the league week to the real NFL calendar week.
-  // The commissioner advances the week by closing it.
+  const s = load();
+  if(!s.records) s.records = {week:1, rows:{}};
+  const w = currentNflWeek();
+  if(s.records.week !== w){
+    s.records.week = w;
+    save(s);
+    publishRecords();
+  }
 }
 const FANTASYPROS_KEY = "JYVWx9pdAQ1tdIimRT0wPaIaHpi3t9jJ75oKlj3h";
 let PLAYERS = [];
@@ -2554,7 +2577,7 @@ const posMatch = !window.waiverPos || p.pos===window.waiverPos || (window.waiver
   return qMatch && posMatch;
 }).slice(0,40);
   const podBtns = s.owner ? ["east","west","north","south"].map(p=>'<button class="btn" style="padding:4px 10px'+(pod===p?";background:var(--lime);color:#111":"")+'" onclick="window.waiverPod=\''+p+'\';renderWaiver()">'+podName(p)+'</button>').join("") : "";
-  document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><div class="eyebrow">WAIVER BUILD 56</div><h1>'+(closed?"Waiver cleared. Free agent pickups.":"Claims close weekly.")+'</h1><div style="display:flex;gap:14px;align-items:center;margin:6px 0 10px;font-size:12px"><span style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#2ecc71"></span> Green = Free agent (immediate pickup)</span><span style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#c9a227"></span> Gold = On waivers (must claim)</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+podBtns+'</div>'+(s.owner?'<div class="card"><p>Next process: '+deadlineLabel+'</p><p style="opacity:.7;font-size:12px;margin-top:6px">Non-playoff lock and start week are in League Settings.</p></div>':'')+'<div class="card"><p>Next process: '+deadlineLabel+'</p><input id="waiver-q" class="search" placeholder="Find a player" value="'+q+'" oninput="filterWaiver(this.value)"><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+["ALL","QB","RB","WR","TE","K","DEF"].concat((Number((window.rosterSettings||{}).defPlayers)>0)?["IDP"]:[]).map(pos=>'<button class="btn" data-wpos="'+pos+'" style="padding:4px 10px;font-size:12px'+(window.waiverPos===pos||(pos==="ALL"&&!window.waiverPos)?" ;background:var(--lime);color:#111":"")+'" onclick="window.waiverPos=\''+(pos==="ALL"?"":pos)+'\';renderWaiver()">'+pos+'</button>').join("")+'</div><table><tr><th>Player</th><th>Status</th><th>Proj</th><th></th></tr>'+shown.map(pl=>{
+  document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><div class="eyebrow">WAIVER BUILD 59</div><h1>'+(closed?"Waiver cleared. Free agent pickups.":"Claims close weekly.")+'</h1><div style="display:flex;gap:14px;align-items:center;margin:6px 0 10px;font-size:12px"><span style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#2ecc71"></span> Green = Free agent (immediate pickup)</span><span style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#c9a227"></span> Gold = On waivers (must claim)</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+podBtns+'</div>'+(s.owner?'<div class="card"><p>Next process: '+deadlineLabel+'</p><p style="opacity:.7;font-size:12px;margin-top:6px">Non-playoff lock and start week are in League Settings.</p></div>':'')+'<div class="card"><p>Next process: '+deadlineLabel+'</p><input id="waiver-q" class="search" placeholder="Find a player" value="'+q+'" oninput="filterWaiver(this.value)"><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+["ALL","QB","RB","WR","TE","K","DEF"].concat((Number((window.rosterSettings||{}).defPlayers)>0)?["IDP"]:[]).map(pos=>'<button class="btn" data-wpos="'+pos+'" style="padding:4px 10px;font-size:12px'+(window.waiverPos===pos||(pos==="ALL"&&!window.waiverPos)?" ;background:var(--lime);color:#111":"")+'" onclick="window.waiverPos=\''+(pos==="ALL"?"":pos)+'\';renderWaiver()">'+pos+'</button>').join("")+'</div><table><tr><th>Player</th><th>Status</th><th>Proj</th><th></th></tr>'+shown.map(pl=>{
     const onClaim = (rec.claims||[]).some(c => Number(c.id)===Number(pl.id) && c.pod===pod);
     const isGold = !closed && !onClaim;
     const badge = '<span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:'+(isGold?"#c9a227":"#2ecc71")+';margin-right:6px;vertical-align:middle" title="'+(isGold?"On waivers":"Free agent")+'"></span>';
