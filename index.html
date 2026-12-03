@@ -142,6 +142,7 @@ dataRef("drafts").on("value", snap => {
   });
   save(s);
   if(location.hash.startsWith("#roster")) renderRoster();
+  pulseLive("PICK");
 });
 
 
@@ -167,6 +168,7 @@ dataRef("drafts").on("value", snap => {
   });
   save(s);
   if(location.hash.startsWith("#roster")) renderRoster();
+  pulseLive("PICK");
 });
 
 function openPlayerFromEvent(ev){
@@ -1572,7 +1574,7 @@ root.innerHTML=header('<a class="btn" href="#lobby">League</a><a class="btn" hre
 '<div><img class="hero-mark" src="mark.png" alt="Dualgrid" style="width:48px"><img src="wordmark.png" alt="DUALGRID" style="height:32px;margin-left:8px;vertical-align:middle"></div>'+
 '<div class="eyebrow">'+((s.league&&s.league.name)||leagueName)+' <svg viewBox="0 0 60 40" width="22" height="14" style="vertical-align:middle;margin:0 4px;border-radius:2px"><rect width="60" height="40" fill="#bf0a30"/><rect y="3" width="60" height="3" fill="#fff"/><rect y="9" width="60" height="3" fill="#fff"/><rect y="15" width="60" height="3" fill="#fff"/><rect y="21" width="60" height="3" fill="#fff"/><rect y="27" width="60" height="3" fill="#fff"/><rect y="33" width="60" height="3" fill="#fff"/><rect width="24" height="21" fill="#002868"/></svg></div>'+
 '</div>'+
-'<h1 style="margin:0 0 8px;color:#c6f25a">Command Center</h1>'+
+'<h1 style="margin:0 0 8px;color:#c6f25a">Command Center'+liveBadge()+'</h1>'+
 '<div style="display:flex;gap:12px;flex-wrap:wrap;margin:12px 0"><span class="btn btn-ghost">Draft ready</span><span class="btn btn-ghost">Your seat locked</span><span class="btn btn-ghost">Board live</span></div><p class="lede" style="margin-top:0">League code: <strong>'+((s.league&&s.league.code)||'')+'</strong></p>'+
 '<div style="display:flex;flex-direction:column;gap:4px;margin-top:6px;max-width:360px;border:1px solid #2a3228;border-radius:8px;padding:8px">'+
 '<details class="card" open style="border-top:3px solid var(--lime);max-width:380px"><summary style="font-weight:700;cursor:pointer;font-size:14px;padding:6px 0">Your team</summary>'+(mine&&mine.teamId!=null?'<p>You are locked to '+((ensureDraft(s,mine.pod).teams.find(team=>team.id===Number(mine.teamId))||{}).name||"your team")+'.</p><input id="home-rename" class="search" placeholder="New team name"><button class="btn btn-lime" id="home-rename-btn" style="margin-top:8px">Rename team</button><label style="margin-top:8px">Team logo</label><input id="home-photo" type="file" accept="image/*"><button class="btn" id="home-photo-clear" style="margin-top:8px">Clear logo</button><input id="link-name" class="search" placeholder="Already claimed? Type your name" style="margin-top:8px"><button class="btn" id="link-seat" style="margin-top:8px">Link this phone</button>':'<p>Claim a seat here. You only get one.</p><input id="link-name" class="search" placeholder="Already claimed? Type your name"><button class="btn" id="link-seat" style="margin-top:8px">Link this phone</button><label>Division</label><select id="home-pod" class="search">'+pods.map(p=>'<option value="'+p+'">'+podName(p)+'</option>').join("")+'</select><label>Team</label><select id="home-team" class="search"></select><input id="home-seat-name" class="search" placeholder="Your name" style="margin-top:8px"><button class="btn btn-lime" id="home-claim" style="margin-top:8px">Claim this team</button><input id="home-rename" class="search" placeholder="New team name" style="margin-top:8px"><button class="btn" id="home-rename-btn" style="margin-top:8px">Rename team</button><label style="margin-top:8px">Team logo</label><input id="home-photo" type="file" accept="image/*"><button class="btn" id="home-photo-clear" style="margin-top:8px">Clear logo</button>')+'</div>'+
@@ -1866,7 +1868,7 @@ const orderIds=(draft.order&&Object.values(draft.order).length)?Object.values(dr
 const boardTeams=orderIds.map(id=>draft.teams.find(t=>Number(t.id)===Number(id))).filter(Boolean);
 let cells='<div class="cell head"></div>';boardTeams.forEach((t,idx)=>{cells+='<div class="cell head">'+(t.photo?'<img src="'+t.photo+'" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px;display:block;margin-bottom:6px">':"")+(idx+1)+". "+t.name+(t.ownerName?"<div>"+t.ownerName+"</div>":"")+(state.owner&&t.ownerName?'<button class="btn" data-clear="'+t.id+'" style="margin-top:6px;padding:4px 6px">Clear</button>':"")+"</div>";});
 for(let r=1;r<=draftRounds();r++){cells+='<div class="cell head">RD '+r+"</div>";boardTeams.forEach(team=>{const pick=(team.picks||[])[r-1];const isNew=hold&&pick&&team.picks.length===r&&team.id===draft.teams[snakeSlot(draft.pickIndex-1,draft).teamId].id;const hue=isNew?"#c6f25a":({QB:"#c94b4b",RB:"#3f8f4e",WR:"#3d6fbf",TE:"#c9842a",K:"#8e44ad",DEF:"#7f8c8d"}[pick&&pick.pos]||"#051428");cells+='<div class="cell" style="background:'+hue+';color:'+(isNew?"#111":"#e8f0e4")+'">'+(isNew?"PICK IS IN":(pick?pick.name+"<div>"+pick.pos+"</div>":""))+"</div>";});}
-document.body.classList.remove("draft-room","draft-page"); document.body.classList.add("board-page"); document.getElementById("app").innerHTML=header('<a class="btn" href="#draft/'+pod+'">War Room</a><a class="btn btn-lime" href="#home" id="go-home">Home</a>')+'<div class="page"><img class="hero-mark" src="mark.png" alt="Dualgrid"><div class="eyebrow">'+leagueName+' · '+podName(pod)+' · BIG BOARD <svg viewBox="0 0 60 40" width="22" height="14" style="vertical-align:middle;margin:0 4px;border-radius:2px"><rect width="60" height="40" fill="#bf0a30"/><rect y="3" width="60" height="3" fill="#fff"/><rect y="9" width="60" height="3" fill="#fff"/><rect y="15" width="60" height="3" fill="#fff"/><rect y="21" width="60" height="3" fill="#fff"/><rect y="27" width="60" height="3" fill="#fff"/><rect y="33" width="60" height="3" fill="#fff"/><rect width="24" height="21" fill="#002868"/></svg></div><img src="wordmark.png" alt="DUALGRID" style="height:40px;border-radius:8px">'+'<h1>'+(onClock?onClock.name:"Board")+' <span class="timer">'+fmtTime(clockLeft(draft))+'</span></h1><div style="position:relative">'+ (leagueLogo?'<img src="'+leagueLogo+'" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.28;pointer-events:none">':'') +'<div id="board-fit" style="position:relative;width:100%;overflow:hidden"><div class="board" id="the-board" style="position:relative;background:transparent;grid-template-columns:64px repeat('+boardTeams.length+',minmax(70px,1fr));width:100%;transform-origin:top left">'+cells+"</div></div></div></div>"+ticker(draft);
+document.body.classList.remove("draft-room","draft-page"); document.body.classList.add("board-page"); document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><img class="hero-mark" src="mark.png" alt="Dualgrid"><div class="eyebrow">'+leagueName+' · '+podName(pod)+' · BIG BOARD'+liveBadge()+'<img src="wordmark.png" alt="DUALGRID" style="height:40px;border-radius:8px">'+'<h1>'+(onClock?onClock.name:"Board")+' <span class="timer">'+fmtTime(clockLeft(draft))+'</span></h1><div style="position:relative">'+ (leagueLogo?'<img src="'+leagueLogo+'" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.28;pointer-events:none">':'') +'<div id="board-fit" style="position:relative;width:100%;overflow:hidden"><div class="board" id="the-board" style="position:relative;background:transparent;grid-template-columns:64px repeat('+boardTeams.length+',minmax(70px,1fr));width:100%;transform-origin:top left">'+cells+"</div></div></div></div>"+ticker(draft);
 document.querySelectorAll("[data-clear]").forEach(btn=>btn.onclick=()=>{if(!confirm("Clear this seat for everyone?"))return;claimSeat(load(),pod,Number(btn.dataset.clear),"",true);paint();});
 function fitBoard(){
   const wrap = document.getElementById("board-fit");
@@ -2578,7 +2580,7 @@ const posMatch = !window.waiverPos || p.pos===window.waiverPos || (window.waiver
   return qMatch && posMatch;
 }).sort((a,b)=>(Number(b.projWeek)||0)-(Number(a.projWeek)||0)).slice(0,40);
   const podBtns = s.owner ? ["east","west","north","south"].map(p=>'<button class="btn" style="padding:4px 10px'+(pod===p?";background:var(--lime);color:#111":"")+'" onclick="window.waiverPod=\''+p+'\';renderWaiver()">'+podName(p)+'</button>').join("") : "";
-  document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><div class="eyebrow">WAIVER BUILD 65</div><h1>'+(closed?"Waiver cleared. Free agent pickups.":"Claims close weekly.")+'</h1><div style="display:flex;gap:14px;align-items:center;margin:6px 0 10px;font-size:12px"><span style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#2ecc71"></span> Green = Free agent (immediate pickup)</span><span style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#c9a227"></span> Gold = On waivers (must claim)</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+podBtns+'</div>'+(s.owner?'<div class="card"><p>Next process: '+deadlineLabel+'</p><p style="opacity:.7;font-size:12px;margin-top:6px">Non-playoff lock and start week are in League Settings.</p></div>':'')+'<div class="card"><p>Next process: '+deadlineLabel+'</p><input id="waiver-q" class="search" placeholder="Find a player" value="'+q+'" oninput="filterWaiver(this.value)"><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+["ALL","QB","RB","WR","TE","K","DEF"].concat((Number((window.rosterSettings||{}).defPlayers)>0)?["IDP"]:[]).map(pos=>'<button class="btn" data-wpos="'+pos+'" style="padding:4px 10px;font-size:12px'+(window.waiverPos===pos||(pos==="ALL"&&!window.waiverPos)?" ;background:var(--lime);color:#111":"")+'" onclick="window.waiverPos=\''+(pos==="ALL"?"":pos)+'\';renderWaiver()">'+pos+'</button>').join("")+'</div><table><tr><th>Player</th><th>Status</th><th>Proj</th><th></th></tr>'+shown.map(pl=>{
+  document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><div class="eyebrow">WAIVER BUILD 66</div><h1>'+(closed?"Waiver cleared. Free agent pickups.":"Claims close weekly.")+'</h1><div style="display:flex;gap:14px;align-items:center;margin:6px 0 10px;font-size:12px"><span style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#2ecc71"></span> Green = Free agent (immediate pickup)</span><span style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#c9a227"></span> Gold = On waivers (must claim)</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+podBtns+'</div>'+(s.owner?'<div class="card"><p>Next process: '+deadlineLabel+'</p><p style="opacity:.7;font-size:12px;margin-top:6px">Non-playoff lock and start week are in League Settings.</p></div>':'')+'<div class="card"><p>Next process: '+deadlineLabel+'</p><input id="waiver-q" class="search" placeholder="Find a player" value="'+q+'" oninput="filterWaiver(this.value)"><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+["ALL","QB","RB","WR","TE","K","DEF"].concat((Number((window.rosterSettings||{}).defPlayers)>0)?["IDP"]:[]).map(pos=>'<button class="btn" data-wpos="'+pos+'" style="padding:4px 10px;font-size:12px'+(window.waiverPos===pos||(pos==="ALL"&&!window.waiverPos)?" ;background:var(--lime);color:#111":"")+'" onclick="window.waiverPos=\''+(pos==="ALL"?"":pos)+'\';renderWaiver()">'+pos+'</button>').join("")+'</div><table><tr><th>Player</th><th>Status</th><th>Proj</th><th></th></tr>'+shown.map(pl=>{
     const onClaim = (rec.claims||[]).some(c => Number(c.id)===Number(pl.id) && c.pod===pod);
     const isGold = !closed && !onClaim;
     const badge = '<span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:'+(isGold?"#c9a227":"#2ecc71")+';margin-right:6px;vertical-align:middle" title="'+(isGold?"On waivers":"Free agent")+'"></span>';
@@ -3711,7 +3713,18 @@ dataRef("season/playoffs").on("value", snap => {
   applyingRemote=false;
   if((location.hash||"").startsWith("#bracket")) renderBracket();
 });
-function savePlayoffs(p){
+function pulseLive(label){
+  const el = document.getElementById("live-pulse");
+  if(!el) return;
+  el.textContent = label||"SYNC";
+  el.style.opacity = "1";
+  el.style.transform = "scale(1.15)";
+  clearTimeout(window._pulseTimer);
+  window._pulseTimer = setTimeout(()=>{ el.style.opacity=".55"; el.style.transform="scale(1)"; }, 900);
+}
+function liveBadge(){
+  return '<span id="live-pulse" style="display:inline-flex;align-items:center;gap:6px;margin-left:10px;padding:3px 8px;border-radius:999px;background:rgba(46,204,113,.15);border:1px solid #2ecc71;color:#2ecc71;font-size:10px;letter-spacing:.12em;font-weight:700;transition:all .25s;opacity:.55">● LIVE</span>';
+}
   const s = load();
   if(!s.records) s.records = {};
   s.records.playoffs = p;
@@ -3856,6 +3869,7 @@ dataRef("drafts").on("value", snap => {
   });
   save(s);
   if(location.hash.startsWith("#roster")) renderRoster();
+  pulseLive("PICK");
 });
 
 function openPlayerFromEvent(ev){
