@@ -2293,7 +2293,7 @@ const take=pod=>{
 const left=take(pods[0]||"east");
 const right=take(pods[1]||"west");
 const started=!!(s.records&&s.records.playoffs&&s.records.playoffs.started);
-const chip=team=>'<div class="team-row" style="background:#051428;border:1px solid #1a3a5c;border-radius:8px;margin:4px 0;padding:6px 8px;display:flex;align-items:center;gap:6px">'+(team.photo?'<img src="'+team.photo+'" alt="" style="width:28px;height:28px;border-radius:4px;object-fit:cover">':'')+'<span style="color:#69be28;font-weight:800">'+(team.seed||"")+'</span><strong style="flex:1">'+(team.name||"TBD")+'</strong><span style="opacity:.7;font-size:12px">'+(team.w||0)+'-'+(team.l||0)+'</span></div>';
+const chip=team=>'<div style="background:#051428;border:2px solid #f5c518;border-radius:6px;margin:5px 0;padding:7px 10px;display:flex;align-items:center;gap:8px;box-shadow:0 0 8px #f5c51833">'+(team.photo?'<img src="'+team.photo+'" alt="" style="width:26px;height:26px;border-radius:3px;object-fit:cover;border:1px solid #f5c518">':'<svg viewBox="0 0 24 28" width="18" height="20" style="flex-shrink:0"><path d="M12 1 L22 5 V14 C22 20 12 27 12 27 C12 27 2 20 2 14 V5 Z" fill="none" stroke="#f5c518" stroke-width="1.6"/><path d="M12 8 L14 12 L18 12.5 L15 15.5 L16 19.5 L12 17.5 L8 19.5 L9 15.5 L6 12.5 L10 12 Z" fill="#f5c518"/></svg>')+'<span style="color:#f5c518;font-weight:800;font-size:12px">'+(team.seed||"")+'</span><strong style="flex:1;color:#e8eef4">'+(team.name||"TBD")+'</strong><span style="color:#a5acaf;font-size:11px">'+(team.w||0)+'-'+(team.l||0)+'</span></div>';
 const pairs=list=>{
   const out=[];
   const n=list.length;
@@ -2303,9 +2303,9 @@ const pairs=list=>{
   if(n%2) out.push([list[Math.floor(n/2)]||{name:"TBD"}, {name:"BYE"}]);
   return out;
 };
-const slot=label=>'<div class="team-row" style="background:#051428;border:1px solid #1a3a5c;border-radius:8px;margin:4px 0;padding:6px 8px;min-height:28px">'+label+'</div>';
-const u=flip=>'<div style="width:18px;align-self:stretch;margin:8px 0;border-top:2px solid #69be28;border-bottom:2px solid #69be28;border-'+(flip?"left":"right")+':2px solid #8d8d8d"></div>';
-const line='<div style="width:24px;border-top:2px solid #69be28"></div>';
+const slot=label=>'<div style="background:#051428;border:2px solid #a5acaf;border-radius:6px;margin:5px 0;padding:7px 10px;min-height:32px;color:#a5acaf;font-size:12px">'+label+'</div>';
+const u=flip=>'<div style="width:18px;align-self:stretch;margin:8px 0;border-top:2px solid #f5c518;border-bottom:2px solid #f5c518;border-'+(flip?"left":"right")+':2px solid #f5c518"></div>';
+const line='<div style="width:24px;border-top:2px solid #f5c518"></div>';
 const match=(pair,flip)=>'<div style="display:flex;align-items:center;margin:18px 0">'+(flip?line+u(true):'')+'<div style="flex:1;min-width:140px">'+chip(pair[0])+chip(pair[1])+'</div>'+(flip?'':u(false)+line)+'</div>';
 const group=(list,flip)=>{
 const games=pairs(list); let html="";
@@ -2318,7 +2318,7 @@ for(let i=0;i<games.length;i+=2){
 return html;
 };
 const side=(list,name,flip)=>'<div><h2 style="color:#e6f25a;text-align:center">'+name+'</h2>'+group(list,flip)+'</div>';
-document.getElementById("app").innerHTML=header('<a class="btn btn-lime" href="#home">Home</a>')+'<div class="page" style="background:#0b0b0b;color:#fff;position:relative;overflow:hidden">'+
+document.getElementById("app").innerHTML=header('<a class="btn btn-lime" href="#home">Home</a>')+'<div class="page" style="background:#002244;color:#fff;position:relative;overflow:hidden">'+
 (leagueLogo?'<img src="'+leagueLogo+'" alt="" style="position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);width:48%;height:48%;object-fit:contain;opacity:.08;pointer-events:none;z-index:0">':'')+
 '<div style="position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);width:240px;height:300px;pointer-events:none;z-index:1;opacity:.4"><svg viewBox="0 0 200 260" width="100%" height="100%"><ellipse cx="100" cy="26" rx="24" ry="14" fill="#c8c8c8"/><path d="M88 20 Q100 30 112 20" fill="none" stroke="#666" stroke-width="1"/><path d="M92 38 L86 100 L114 100 L108 38 Z" fill="#b8b8b8"/><path d="M76 62 L124 62 L120 92 L80 92 Z" fill="#222"/><text x="100" y="80" text-anchor="middle" fill="#e6f25a" font-size="9" font-weight="bold">FFL</text><rect x="48" y="98" width="104" height="5" fill="#222"/><rect x="56" y="103" width="7" height="50" fill="#aaa"/><rect x="76" y="103" width="7" height="50" fill="#aaa"/><rect x="117" y="103" width="7" height="50" fill="#aaa"/><rect x="137" y="103" width="7" height="50" fill="#aaa"/><rect x="38" y="153" width="124" height="32" rx="2" fill="#111"/><rect x="46" y="160" width="20" height="18" fill="#333"/><rect x="70" y="160" width="60" height="18" fill="#333"/><rect x="134" y="160" width="20" height="18" fill="#333"/></svg></div>'+
 '<div style="position:relative;z-index:2;overflow-x:auto"><p style="text-align:center">Projected until the game starts.</p><div style="display:grid;grid-template-columns:1fr 1fr 280px 1fr 1fr;gap:8px;align-items:center;min-width:900px;margin:0 auto 0 125px">'+side(left,podName(pods[0]||"east"),false)+'<div style="text-align:center;display:flex;flex-direction:column;align-items:center"><img src="mark.png" alt="Dualgrid" style="width:72px;display:block;margin:0 auto"><img src="wordmark.png" alt="DUALGRID" style="height:28px;display:block;margin:6px auto"><h2 style="color:#e6f25a;margin:6px 0">'+((s.league&&s.league.name)||leagueName||"Your league")+'</h2><h2>CHAMPIONSHIP</h2>'+slot("Winner")+slot("Winner")+'</div>'+side(right,podName(pods[1]||"west"),true)+'</div></div></div>';
