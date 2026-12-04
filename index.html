@@ -3070,16 +3070,24 @@ const assign = (list) => {
 };
 const teamCard = (team, side) => {
   const starters = assign(team.lineup && team.lineup.starters);
+  const liveTotal = starters.reduce((a,p)=>a+(p && livePts[p.id]!=null && String(livePts[p.id+"_wk"])===String(week) ? Number(livePts[p.id]) : 0),0);
+  const hasAnyLive = starters.some(p=>p && livePts[p.id]!=null && String(livePts[p.id+"_wk"])===String(week));
   const proj = starters.reduce((a,p)=>a+(p&&p.projWeek||0),0);
+  const displayTotal = hasAnyLive ? liveTotal : proj;
+  const totalLabel = hasAnyLive ? "LIVE" : "PROJECTED";
+  const totalColor = hasAnyLive ? "#69be28" : "#e6f25a";
   const logo = team.photo ? '<img src="'+team.photo+'" alt="" style="width:48px;height:48px;border-radius:6px;object-fit:cover;border:2px solid #f5c518">' : '<div style="width:48px;height:48px;border-radius:6px;border:2px solid #f5c518;background:#0a1a33;display:flex;align-items:center;justify-content:center;font-size:20px">🛡️</div>';
   const rows = starters.map((p,i)=>{
     const slot = slotOrder[i];
     const color = posColor[slot]||"#666";
     const name = p ? p.name : "—";
-    const pts = p && p.projWeek != null ? Number(p.projWeek).toFixed(1) : "—";
-    return '<div style="display:grid;grid-template-columns:52px 1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #1a3a5c"><div style="background:'+color+';color:#fff;font-family:Oswald,sans-serif;font-weight:700;font-size:11px;letter-spacing:.04em;padding:4px 6px;border-radius:4px;text-align:center;text-shadow:0 1px 1px #000">'+slot+'</div><div class="name" data-player-id="'+(p?p.id:"")+'" style="font-family:Oswald,sans-serif;font-weight:600;font-size:15px;color:#fff;text-shadow:0 1px 0 #444,0 2px 2px #000;cursor:pointer">'+name+'</div><div style="font-family:Oswald,sans-serif;font-weight:700;color:#e6f25a;font-size:14px;text-shadow:0 1px 0 #5c4a0e">'+pts+' <span style="font-size:10px;color:#a5acaf">PROJ</span></div></div>';
+    const hasLive = p && livePts[p.id] != null && String(livePts[p.id+"_wk"]) === String(week);
+    const pts = hasLive ? Number(livePts[p.id]).toFixed(1) : (p && p.projWeek != null ? Number(p.projWeek).toFixed(1) : "—");
+    const label = hasLive ? "LIVE" : "PROJ";
+    const colorPts = hasLive ? "#69be28" : "#e6f25a";
+    return '<div style="display:grid;grid-template-columns:52px 1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #1a3a5c"><div style="background:'+color+';color:#fff;font-family:Oswald,sans-serif;font-weight:700;font-size:11px;letter-spacing:.04em;padding:4px 6px;border-radius:4px;text-align:center;text-shadow:0 1px 1px #000">'+slot+'</div><div class="name" data-player-id="'+(p?p.id:"")+'" style="font-family:Oswald,sans-serif;font-weight:600;font-size:15px;color:#fff;text-shadow:0 1px 0 #444,0 2px 2px #000;cursor:pointer">'+name+'</div><div class="live-pts" data-id="'+(p?p.id:"")+'" style="font-family:Oswald,sans-serif;font-weight:700;color:'+colorPts+';font-size:14px;text-shadow:0 1px 0 #5c4a0e">'+pts+' <span style="font-size:10px;color:#a5acaf">'+label+'</span></div></div>';
   }).join("");
-  return '<div style="background:#051428;border:2px solid #f5c518;border-radius:12px;padding:14px 16px;box-shadow:0 0 16px #f5c51833"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">'+logo+'<div><div style="font-family:Oswald,sans-serif;font-weight:800;font-size:20px;color:#fff;text-transform:uppercase;letter-spacing:.04em;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">'+(team.name||"TBD")+'</div><div style="font-size:12px;color:#a5acaf">Owner: '+(team.owner||"")+'</div></div></div><div style="margin-bottom:8px"><div style="font-size:11px;letter-spacing:.1em;color:#a5acaf">PROJECTED</div><div style="font-family:Oswald,sans-serif;font-weight:800;font-size:28px;color:#e6f25a;text-shadow:0 1px 0 #5c4a0e,0 2px 2px #000">'+(proj?proj.toFixed(1):"—")+'</div></div>'+rows+'</div>';
+  return '<div style="background:#051428;border:2px solid #f5c518;border-radius:12px;padding:14px 16px;box-shadow:0 0 16px #f5c51833"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">'+logo+'<div><div style="font-family:Oswald,sans-serif;font-weight:800;font-size:20px;color:#fff;text-transform:uppercase;letter-spacing:.04em;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">'+(team.name||"TBD")+'</div><div style="font-size:12px;color:#a5acaf">Owner: '+(team.owner||"")+'</div></div></div><div style="margin-bottom:8px"><div style="font-size:11px;letter-spacing:.1em;color:#a5acaf">'+totalLabel+'</div><div style="font-family:Oswald,sans-serif;font-weight:800;font-size:28px;color:'+totalColor+';text-shadow:0 1px 0 #5c4a0e,0 2px 2px #000">'+(displayTotal?displayTotal.toFixed(1):"—")+'</div></div>'+rows+'</div>';
 };
 const cards = games.map(g=>{
   const isMine = seat && g.pod===seat.pod && (Number(g.home.id)===Number(seat.teamId) || Number(g.away.id)===Number(seat.teamId));
