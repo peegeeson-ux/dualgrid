@@ -2033,7 +2033,7 @@ Object.keys(wkScores).forEach(k => {
     bestLoser = (Number(sc.pf) >= Number(sc.pa) ? (oppSeat && oppSeat.label) : (seat && seat.label)) || "Loser";
   }
 });
-const slap = bestGap > 0 ? '<div class="card" style="margin-top:12px;text-align:center;background:linear-gradient(160deg,#1a1208,#0f0c08);border:2px solid #d4a017"><div class="eyebrow" style="color:#f5c518;letter-spacing:.12em">PECKERSLAP OF THE WEEK</div><img src="peckerslap.jpeg" style="width:180px;height:auto;margin:8px auto;display:block;border-radius:12px;filter:drop-shadow(0 4px 12px #d4a01766)"><h2 style="font-family:Oswald,sans-serif;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000;margin:4px 0">'+bestWinner+'</h2><p style="opacity:.8;margin:0">beat '+bestLoser+' by <strong style="color:#69be28">'+bestGap.toFixed(1)+'</strong></p></div>' : '<div class="card" style="margin-top:12px;text-align:center"><div class="eyebrow">PECKERSLAP OF THE WEEK</div><img src="peckerslap.jpeg" style="width:140px;height:auto;margin:8px auto;display:block;border-radius:12px;opacity:.5"><p class="lede">No scores yet this week.</p></div>';
+const slap = bestGap > 0 ? '<div class="card" style="margin-top:16px;text-align:center;background:linear-gradient(160deg,#2a1a08,#1a1008);border:3px solid #f5c518;box-shadow:0 0 24px #f5c51844,inset 0 0 40px #f5c51811;padding:16px"><div class="eyebrow" style="color:#f5c518;letter-spacing:.2em;font-size:13px;font-weight:900">🏆 PECKERSLAP OF THE WEEK 🏆</div><img src="peckerslap.jpeg" style="width:220px;height:auto;margin:12px auto;display:block;border-radius:16px;filter:drop-shadow(0 8px 20px #f5c51888);border:2px solid #f5c518"><h2 style="font-family:Oswald,sans-serif;font-size:32px;text-shadow:0 2px 0 #b8860b,0 4px 0 #8b6914,0 6px 8px #000;margin:8px 0;color:#fff">'+bestWinner+'</h2><p style="opacity:.9;margin:0;font-size:16px">beat '+bestLoser+' by <strong style="color:#69be28;font-size:20px">'+bestGap.toFixed(1)+'</strong></p></div>' : '<div class="card" style="margin-top:16px;text-align:center;background:linear-gradient(160deg,#1a1208,#0f0c08);border:2px solid #d4a017;padding:16px"><div class="eyebrow" style="color:#f5c518;letter-spacing:.2em">PECKERSLAP OF THE WEEK</div><img src="peckerslap.jpeg" style="width:180px;height:auto;margin:12px auto;display:block;border-radius:16px;opacity:.6;filter:grayscale(.3)"><p class="lede">No scores yet this week.</p></div>';
 let sections="";
 pods.forEach(pod=>{
   const d=ensureDraft(s,pod);
@@ -2818,12 +2818,13 @@ function playerLocked(pl){
     return home === team || away === team || home.includes(team) || away.includes(team);
   });
   if(!g) return false;
-  // Lock if game has started (status is not "NS" / not started)
   const status = (g.status && g.status.short) || (g.fixture && g.fixture.status && g.fixture.status.short) || "";
-  if(status && status !== "NS" && status !== "TBD") return true;
-  // Fallback: check kickoff time if available
+  if(status && status !== "NS" && status !== "TBD" && status !== "") return true;
   const kick = g.date || (g.fixture && g.fixture.date);
-  if(kick) return Date.now() >= new Date(kick).getTime();
+  if(kick){
+    const kickTime = new Date(kick).getTime();
+    if(!isNaN(kickTime) && Date.now() >= kickTime) return true;
+  }
   return false;
 }
 function movePlayer(pod, teamId, playerId, to){
@@ -2923,7 +2924,9 @@ if(added) save(s);
       const mineHere = canEditTeam(s, pod, team.id);
       const lineup = team.lineup || {starters:[], bench:[], ir:[]}; lineup.starters = lineup.starters || []; lineup.bench = lineup.bench || []; lineup.ir = lineup.ir || [];
       const override = s.owner && (localStorage.getItem("dualgrid-override-"+pod+"-"+team.id)==="1");
-      const wrapOpen = mineHere ? '' : '<details style="margin:10px 0;background:linear-gradient(135deg,#0f1a2e,#0a101c);border:1px solid #1e2a40;border-radius:12px;overflow:hidden"><summary style="cursor:pointer;font-weight:800;padding:12px 14px;display:flex;align-items:center;gap:10px;letter-spacing:.04em;list-style:none"><span style="width:8px;height:8px;border-radius:50%;background:#c9a227;flex-shrink:0"></span><span style="flex:1">'+(team.name||"Team")+'</span><span style="opacity:.6;font-size:12px;font-weight:600">'+(team.ownerName||"Owner")+'</span><span style="opacity:.4;font-size:11px">▼</span></summary><div style="padding:0 10px 10px">';
+      const openKey = "roster-open-"+pod+"-"+team.id;
+const wasOpen = sessionStorage.getItem(openKey)==="1";
+const wrapOpen = mineHere ? '' : '<details '+(wasOpen?'open ':'')+'data-roster-key="'+openKey+'" style="margin:10px 0;background:linear-gradient(135deg,#0f1a2e,#0a101c);border:1px solid #1e2a40;border-radius:12px;overflow:hidden"><summary style="cursor:pointer;font-weight:800;padding:12px 14px;display:flex;align-items:center;gap:10px;letter-spacing:.04em;list-style:none"><span style="width:8px;height:8px;border-radius:50%;background:#c9a227;flex-shrink:0"></span><span style="flex:1">'+(team.name||"Team")+'</span><span style="opacity:.6;font-size:12px;font-weight:600">'+(team.ownerName||"Owner")+'</span><span style="opacity:.4;font-size:11px">▼</span></summary><div style="padding:0 10px 10px">';
       const wrapClose = mineHere ? '' : '</div></details>';
       html += wrapOpen;
       html+='<div class="card" style="background:linear-gradient(160deg,#14233a,#0d1524);color:#fff;border:1px solid #1a3a5c;border-radius:12px;padding:14px"><div class="eyebrow" style="color:#f5c518;letter-spacing:.1em">'+podName(pod).toUpperCase()+'</div><h2 style="font-size:26px;margin:6px 0;font-family:Oswald,sans-serif;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">'+(team.name||"Team")+'</h2><p>'+(team.ownerName||"Owner")+(mineHere?" · you":"")+'</p><p style="font-size:20px;letter-spacing:1px">'+(row.w||0)+'-'+(row.l||0)+' · '+(row.pf||0)+' PF</p><p style="opacity:.7">Seat '+(team.id+1)+' · '+ (s.season||"2026")+' · Roster '+total+' + '+(rs.ir||1)+' IR</p>'+(s.owner?'<label style="display:flex;align-items:center;gap:8px;margin-top:10px"><input type="checkbox" data-override="'+pod+'-'+team.id+'" '+(override?"checked":"")+'> Commissioner override</label>':'')+'</div>';
@@ -3057,7 +3060,12 @@ if(added) save(s);
       renderRoster();
     };
   });
-  document.querySelectorAll("[data-override]").forEach(cb=>{
+  document.querySelectorAll("details[data-roster-key]").forEach(d=>{
+  d.addEventListener("toggle", ()=>{
+    sessionStorage.setItem(d.dataset.rosterKey, d.open?"1":"0");
+  });
+});
+document.querySelectorAll("[data-override]").forEach(cb=>{
     cb.onchange=()=>{
       const key="dualgrid-override-"+cb.dataset.override;
       localStorage.setItem(key, cb.checked?"1":"0");
