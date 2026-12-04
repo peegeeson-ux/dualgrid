@@ -2054,7 +2054,7 @@ pods.forEach(pod=>{
       '<td><input data-k="'+key+'" data-f="l" value="'+row.l+'" style="width:64px"'+(can?"":" disabled")+'></td>'+
       '<td><input data-k="'+key+'" data-f="pf" value="'+row.pf+'" style="width:80px"'+(can?"":" disabled")+'></td><td><input data-k="'+key+'" data-f="pa" value="'+(row.pa||0)+'" style="width:80px"'+(can?"":" disabled")+'></td><td>'+((Number(row.pf)||0)-(Number(row.pa)||0))+'</td><td>'+gb+'</td><td>'+pct+'%</td></tr>';
   });
-  sections+='<h2 style="margin:16px 0 8px">'+podName(pod)+'</h2><div class="payout"><table><tr><th>Seat</th><th>W</th><th>L</th><th>PF</th><th>PA</th><th>Diff</th><th>GB</th><th>PO%</th></tr>'+rows+'</table></div>';
+  sections+='<h2 style="margin:16px 0 8px;font-family:Oswald,sans-serif;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">'+podName(pod)+'</h2><div class="payout"><table style="width:100%"><tr style="font-family:Oswald,sans-serif;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914"><th>Seat</th><th>W</th><th>L</th><th>PF</th><th>PA</th><th>Diff</th><th>GB</th><th>PO%</th></tr>'+rows+'</table></div>';
 });
 document.getElementById("app").innerHTML=header('<a class="btn btn-lime" href="#home" id="go-home">Home</a>')+
 '<div class="page flat" style="position:relative;border:0;box-shadow:none">'+(leagueLogo?'<img src="'+leagueLogo+'" alt="" style="position:absolute;left:50%;top:80px;transform:translateX(-50%);width:min(520px,80%);opacity:.22;pointer-events:none;border:0;background:transparent">':'')+'<div style="position:relative;z-index:1"><img class="hero-mark" src="mark.png" alt="Dualgrid"><div class="eyebrow">STANDINGS <svg viewBox="0 0 60 40" width="22" height="14" style="vertical-align:middle;margin:0 4px;border-radius:2px"><rect width="60" height="40" fill="#bf0a30"/><rect y="3" width="60" height="3" fill="#fff"/><rect y="9" width="60" height="3" fill="#fff"/><rect y="15" width="60" height="3" fill="#fff"/><rect y="21" width="60" height="3" fill="#fff"/><rect y="27" width="60" height="3" fill="#fff"/><rect y="33" width="60" height="3" fill="#fff"/><rect width="24" height="21" fill="#002868"/></svg></div><img src="wordmark.png" alt="DUALGRID" style="height:40px;border-radius:8px"><button class="btn" onclick="window.print()" style="margin-bottom:8px">Print standings</button>'+(leagueLogo?'<img src="'+leagueLogo+'" alt="League" style="height:64px;border-radius:8px;margin:8px 0">':'')+'<h1 style="font-family:Oswald,sans-serif;font-weight:900;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">'+leagueName+'</h1><p class="lede">Week '+rec.week+'</p>'+
@@ -2810,9 +2810,21 @@ const GAME_TIMES = {
 };
 function playerLocked(pl){
   if(!pl || !pl.team) return false;
-  const t = GAME_TIMES[pl.team];
-  if(!t) return false;
-  return Date.now() >= new Date(t).getTime();
+  const team = (pl.team||"").toUpperCase();
+  const games = nflGamesCache || [];
+  const g = games.find(gm => {
+    const home = ((gm.teams && gm.teams.home && (gm.teams.home.name || gm.teams.home.id)) || "").toUpperCase();
+    const away = ((gm.teams && gm.teams.away && (gm.teams.away.name || gm.teams.away.id)) || "").toUpperCase();
+    return home === team || away === team || home.includes(team) || away.includes(team);
+  });
+  if(!g) return false;
+  // Lock if game has started (status is not "NS" / not started)
+  const status = (g.status && g.status.short) || (g.fixture && g.fixture.status && g.fixture.status.short) || "";
+  if(status && status !== "NS" && status !== "TBD") return true;
+  // Fallback: check kickoff time if available
+  const kick = g.date || (g.fixture && g.fixture.date);
+  if(kick) return Date.now() >= new Date(kick).getTime();
+  return false;
 }
 function movePlayer(pod, teamId, playerId, to){
   try{
@@ -2914,7 +2926,7 @@ if(added) save(s);
       const wrapOpen = mineHere ? '' : '<details style="margin:10px 0;background:linear-gradient(135deg,#0f1a2e,#0a101c);border:1px solid #1e2a40;border-radius:12px;overflow:hidden"><summary style="cursor:pointer;font-weight:800;padding:12px 14px;display:flex;align-items:center;gap:10px;letter-spacing:.04em;list-style:none"><span style="width:8px;height:8px;border-radius:50%;background:#c9a227;flex-shrink:0"></span><span style="flex:1">'+(team.name||"Team")+'</span><span style="opacity:.6;font-size:12px;font-weight:600">'+(team.ownerName||"Owner")+'</span><span style="opacity:.4;font-size:11px">▼</span></summary><div style="padding:0 10px 10px">';
       const wrapClose = mineHere ? '' : '</div></details>';
       html += wrapOpen;
-      html+='<div class="card" style="background:linear-gradient(160deg,#14233a,#0d1524);color:#fff;border-left:8px dashed #c9a227"><div class="eyebrow">SEASON TICKET · '+podName(pod).toUpperCase()+'</div><h2 style="font-size:28px;margin:6px 0;font-family:Oswald,sans-serif;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">'+(team.name||"Team")+'</h2><p>'+(team.ownerName||"Owner")+(mineHere?" · you":"")+'</p><p style="font-size:20px;letter-spacing:1px">'+(row.w||0)+'-'+(row.l||0)+' · '+(row.pf||0)+' PF</p><p style="opacity:.7">Seat '+(team.id+1)+' · '+ (s.season||"2026")+' · Roster '+total+' + '+(rs.ir||1)+' IR</p>'+(s.owner?'<label style="display:flex;align-items:center;gap:8px;margin-top:10px"><input type="checkbox" data-override="'+pod+'-'+team.id+'" '+(override?"checked":"")+'> Commissioner override</label>':'')+'</div>';
+      html+='<div class="card" style="background:linear-gradient(160deg,#14233a,#0d1524);color:#fff;border:1px solid #1a3a5c;border-radius:12px;padding:14px"><div class="eyebrow" style="color:#f5c518;letter-spacing:.1em">'+podName(pod).toUpperCase()+'</div><h2 style="font-size:26px;margin:6px 0;font-family:Oswald,sans-serif;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">'+(team.name||"Team")+'</h2><p>'+(team.ownerName||"Owner")+(mineHere?" · you":"")+'</p><p style="font-size:20px;letter-spacing:1px">'+(row.w||0)+'-'+(row.l||0)+' · '+(row.pf||0)+' PF</p><p style="opacity:.7">Seat '+(team.id+1)+' · '+ (s.season||"2026")+' · Roster '+total+' + '+(rs.ir||1)+' IR</p>'+(s.owner?'<label style="display:flex;align-items:center;gap:8px;margin-top:10px"><input type="checkbox" data-override="'+pod+'-'+team.id+'" '+(override?"checked":"")+'> Commissioner override</label>':'')+'</div>';
       const maxK = Number((s.records||{}).maxKeepers) || 0;
       if(mineHere){
         const ks = team.keepers || [];
