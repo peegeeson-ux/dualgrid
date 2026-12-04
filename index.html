@@ -3058,53 +3058,35 @@ if(!games.length){
   document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><h1>Matchups</h1><p class="lede">No games scheduled for week '+week+' yet.</p></div>';
   return;
 }
-let list="";
-const posOrder = ["QB","RB","RB","WR","WR","TE","FLEX","K","DEF","IDP"];
-const slotLabel = (p,i) => {
-  if(!p || !p.pos) return "";
-  if(p.pos==="DEF"||p.pos==="DST") return "DEF";
-  if(["LB","DB","DL","DE","DT","CB","S","EDGE","IDP"].includes(p.pos)) return "IDP";
-  return p.pos;
+const posColor = {QB:"#8b5cf6",RB:"#3b82f6",WR:"#f59e0b",TE:"#14b8a6",FLEX:"#a855f7",K:"#ef4444",DEF:"#22c55e",DST:"#22c55e"};
+const slotOrder = ["QB","RB","RB","WR","WR","TE","FLEX","K","DEF"];
+const assign = (list) => {
+  const used = new Set();
+  return slotOrder.map(slot => {
+    const pl = (list||[]).find(p => !used.has(p.id) && ((p.pos===slot) || (slot==="DEF" && (p.pos==="DST"||p.pos==="DEF")) || (slot==="FLEX" && ["RB","WR","TE"].includes(p.pos))));
+    if(pl) used.add(pl.id);
+    return pl || null;
+  });
 };
-games.forEach(g=>{
+const teamCard = (team, side) => {
+  const starters = assign(team.lineup && team.lineup.starters);
+  const proj = starters.reduce((a,p)=>a+(p&&p.proj||0),0);
+  const logo = team.photo ? '<img src="'+team.photo+'" alt="" style="width:48px;height:48px;border-radius:6px;object-fit:cover;border:2px solid #f5c518">' : '<div style="width:48px;height:48px;border-radius:6px;border:2px solid #f5c518;background:#0a1a33;display:flex;align-items:center;justify-content:center;font-size:20px">🛡️</div>';
+  const rows = starters.map((p,i)=>{
+    const slot = slotOrder[i];
+    const color = posColor[slot]||"#666";
+    const name = p ? p.name : "—";
+    const pts = p && p.proj != null ? Number(p.proj).toFixed(1) : "—";
+    return '<div style="display:grid;grid-template-columns:52px 1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #1a3a5c"><div style="background:'+color+';color:#fff;font-family:Oswald,sans-serif;font-weight:700;font-size:11px;letter-spacing:.04em;padding:4px 6px;border-radius:4px;text-align:center;text-shadow:0 1px 1px #000">'+slot+'</div><div style="font-family:Oswald,sans-serif;font-weight:600;font-size:15px;color:#fff;text-shadow:0 1px 0 #444,0 2px 2px #000">'+name+'</div><div style="font-family:Oswald,sans-serif;font-weight:700;color:#e6f25a;font-size:14px;text-shadow:0 1px 0 #5c4a0e">'+pts+' <span style="font-size:10px;color:#a5acaf">PROJ</span></div></div>';
+  }).join("");
+  return '<div style="background:#051428;border:2px solid #f5c518;border-radius:12px;padding:14px 16px;box-shadow:0 0 16px #f5c51833"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">'+logo+'<div><div style="font-family:Oswald,sans-serif;font-weight:800;font-size:20px;color:#fff;text-transform:uppercase;letter-spacing:.04em;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">'+(team.name||"TBD")+'</div><div style="font-size:12px;color:#a5acaf">Owner: '+(team.owner||"")+'</div></div></div><div style="margin-bottom:8px"><div style="font-size:11px;letter-spacing:.1em;color:#a5acaf">PROJECTED</div><div style="font-family:Oswald,sans-serif;font-weight:800;font-size:28px;color:#e6f25a;text-shadow:0 1px 0 #5c4a0e,0 2px 2px #000">'+(proj?proj.toFixed(1):"—")+'</div></div>'+rows+'</div>';
+};
+const cards = games.map(g=>{
   const isMine = seat && g.pod===seat.pod && (Number(g.home.id)===Number(seat.teamId) || Number(g.away.id)===Number(seat.teamId));
-  const highlight = isMine ? "border:2px solid #69be28;background:rgba(105,190,40,.08)" : "";
-  const slots = [{pos:"QB"},{pos:"RB"},{pos:"RB"},{pos:"WR"},{pos:"WR"},{pos:"TE"},{pos:"FLEX"},{pos:"K"},{pos:"DEF"}];
-  const assign = (list) => {
-    const used = new Set();
-    return slots.map(slot => {
-      const pl = (list||[]).find(p => !used.has(p.id) && ((p.pos===slot.pos) || (slot.pos==="DEF" && (p.pos==="DST"||p.pos==="DEF")) || (slot.pos==="FLEX" && ["RB","WR","TE"].includes(p.pos)) || (slot.pos==="SUPERFLEX" && ["QB","RB","WR","TE"].includes(p.pos))));
-      if(pl) used.add(pl.id);
-      return pl || null;
-    });
-  };
-  const homeLine = assign(g.home.lineup && g.home.lineup.starters);
-  const awayLine = assign(g.away.lineup && g.away.lineup.starters);
-  const max = slots.length;
-  let rows="";
-  for(let i=0;i<max;i++){
-    const a=enrich(homeLine[i]||{name:"—",pos:""});
-    const b=enrich(awayLine[i]||{name:"—",pos:""});
-    const aLabel = (slots[i] && slots[i].pos === "FLEX") ? "FLEX" : (slotLabel(a) || a.pos || "");
-    const bLabel = (slots[i] && slots[i].pos === "FLEX") ? "FLEX" : (slotLabel(b) || b.pos || "");
-    const aLive = livePts[a.id];
-    const bLive = livePts[b.id];
-    const aOpp = playerOpp(a); const bOpp = playerOpp(b);
-    rows+='<div style="display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #1a3a5c"><div><div class="name" data-player-id="'+(a.id||'')+'">'+a.name+injuryBadge(a.name)+(a.team?' <span style="opacity:.7;font-size:11px">'+a.team+'</span>':'')+(aOpp?' <span style="opacity:.6;font-size:11px">'+aOpp+'</span>':"")+'</div><div class="sub">'+aLabel+(a.projWeek?' · '+a.projWeek:'')+'</div><div class="sub live-line" data-id="'+(a.id||'')+'" style="font-size:11px;color:#7cc8ff"></div><div class="sub game-score" data-id="'+(a.id||'')+'" style="font-size:10px;color:#aaa"></div><div class="live-pts" data-id="'+(a.id||'')+'" style="font-size:12px;color:#69be28;font-weight:700">'+(aLive!=null?aLive:"—")+'</div></div><div class="pos '+(a.pos||"")+'" style="min-width:36px;text-align:center">'+(aLabel||"")+'</div><div style="text-align:right"><div class="name" data-player-id="'+(b.id||'')+'">'+b.name+injuryBadge(b.name)+(b.team?' <span style="opacity:.7;font-size:11px">'+b.team+'</span>':'')+(bOpp?' <span style="opacity:.6;font-size:11px">'+bOpp+'</span>':"")+'</div><div class="sub">'+bLabel+(b.projWeek?' · '+b.projWeek:'')+'</div><div class="sub live-line" data-id="'+(b.id||'')+'" style="font-size:11px;color:#7cc8ff"></div><div class="sub game-score" data-id="'+(b.id||'')+'" style="font-size:10px;color:#aaa"></div><div class="live-pts" data-id="'+(b.id||'')+'" style="font-size:12px;color:#69be28;font-weight:700">'+(bLive!=null?bLive:"—")+'</div></div></div>';
-  }
-  const homeProj = homeLine.reduce((s,p)=>s+((enrich(p)||{}).projWeek||0),0);
-  const awayProj = awayLine.reduce((s,p)=>s+((enrich(p)||{}).projWeek||0),0);
-  const totalProj = homeProj + awayProj || 1;
-  const homeOdds = Math.round(homeProj / totalProj * 100);
-  const awayOdds = 100 - homeOdds;
-  list+='<details class="card" data-key="'+g.home.name+'|'+g.away.name+'" data-pod="'+g.pod+'" data-home="'+g.home.id+'" data-away="'+g.away.id+'" style="margin:10px 0;'+highlight+'"><summary style="font-weight:800;cursor:pointer;padding:4px 0">'+g.home.name+' <span class="proj-sum" data-side="home">'+homeProj.toFixed(1)+'</span> / <span class="live-sum" data-side="home">—</span> vs '+g.away.name+' <span class="proj-sum" data-side="away">'+awayProj.toFixed(1)+'</span> / <span class="live-sum" data-side="away">—</span>'+(isMine?' <span style="color:#69be28">· YOU</span>':'')+'</summary><div style="margin-top:8px"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><strong>'+g.home.name+'</strong><span>vs</span><strong>'+g.away.name+'</strong></div>'+rows+'<div style="margin-top:8px;font-size:13px;color:#7cc8ff"><strong>'+g.home.name+'</strong> Proj <span class="proj-sum" data-side="home">'+homeProj.toFixed(1)+'</span> · Live <span class="live-sum" data-side="home">—</span><br><strong>'+g.away.name+'</strong> Proj <span class="proj-sum" data-side="away">'+awayProj.toFixed(1)+'</span> · Live <span class="live-sum" data-side="away">—</span><div class="odds-line" style="margin-top:6px;font-size:12px;opacity:.85" data-home="'+g.home.name+'" data-away="'+g.away.name+'">Odds · '+g.home.name+' '+homeOdds+'% · '+g.away.name+' '+awayOdds+'%</div></div></div></details>';
-});
-document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a><a class="btn" href="#scoreboard">Scoreboard</a>')+
-'<div class="page"><div class="eyebrow">WEEK '+week+' MATCHUPS</div><h1>All games</h1><p class="lede">Your team is highlighted. Tap a game to see the lineup.</p>'+list+'</div>';
-  loadBoxCache().then(()=>{ fillLiveStats(); updateMatchupTotals(); }).catch(()=>{});
-  loadInjuries().then(()=>{ const app = document.getElementById("app"); if(app) app.querySelectorAll(".name").forEach(el=>{ const id = el.getAttribute("data-player-id"); if(!id) return; const p = PLAYERS.find(x=>String(x.id)===id); if(p){ const badge = injuryBadge(p.name); if(badge && !el.querySelector(".injury-badge")) el.insertAdjacentHTML("beforeend", badge); } }); });
+  return '<details class="card" '+(isMine?'open':'')+' style="margin-bottom:16px;background:transparent;border:none;padding:0"><summary style="font-family:Oswald,sans-serif;font-weight:700;letter-spacing:.08em;color:#f5c518;cursor:pointer;padding:8px 0;text-shadow:0 1px 0 #b8860b,0 2px 2px #000">'+(g.home.name||"Home")+' vs '+(g.away.name||"Away")+(isMine?' · YOUR MATCHUP':'')+'</summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px">'+teamCard(g.home,"home")+teamCard(g.away,"away")+'</div></details>';
+}).join("");
+document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><h1 style="font-family:Oswald,sans-serif;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">Week '+week+' Matchups</h1>'+cards+'</div>';
 }
-
 
 function renderLogin(){
   document.getElementById("app").innerHTML =
