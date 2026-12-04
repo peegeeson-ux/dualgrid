@@ -526,14 +526,17 @@ function matchBox(name){
   if(boxCache[nk]) return boxCache[nk];
   if(boxCache[name.toLowerCase().trim()]) return boxCache[name.toLowerCase().trim()];
   const parts = nk.split(" ").filter(Boolean);
-  const last = parts.pop() || "";
-  const first = parts[0] || "";
+  if(parts.length < 2) return null;
+  const last = parts[parts.length-1];
+  const first = parts[0];
   for(const k in boxCache){
     const kClean = k.replace(/[^a-z ]/g,"").replace(/\s+(ii|iii|iv|jr|sr)$/,"").trim();
     const kParts = kClean.split(" ").filter(Boolean);
-    const kLast = kParts.pop() || "";
-    const kFirst = kParts[0] || "";
-    if(kLast === last && (kFirst === first || kFirst.startsWith(first) || first.startsWith(kFirst) || !first)) return boxCache[k];
+    if(kParts.length < 2) continue;
+    const kLast = kParts[kParts.length-1];
+    const kFirst = kParts[0];
+    // exact last name AND exact first name (or first initial match only if first is 1 char)
+    if(kLast === last && kFirst === first) return boxCache[k];
   }
   return null;
 }
