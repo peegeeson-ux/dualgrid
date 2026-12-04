@@ -322,9 +322,10 @@ function fantasyPoints(stats){
   if(!stats || !stats.teams || !stats.teams.length) return null;
   const s = stats.teams[0] && stats.teams[0].statistics && stats.teams[0].statistics[0];
   if(!s) return null;
-  // Use pre-calculated fantasy points for defense and kickers when raw stats are empty
+  // Use pre-calculated fantasy points only for defense and kickers when raw stats are empty
+  const isDefOrK = /defense|def|dst|kicker|^k$/i.test((stats.player && stats.player.name)||"");
   const pre = s.fantasy && s.fantasy.points && (s.fantasy.points.standard || s.fantasy.points.PPR);
-  if(pre != null && Number(pre) !== 0) return Number(pre);
+  if(isDefOrK && pre != null && Number(pre) !== 0) return Number(pre);
   // Always calculate from raw stats using Dualgrid scoring rules
   // (ignore Tank01 pre-calculated points)
   const rules = scoringRules || {};
