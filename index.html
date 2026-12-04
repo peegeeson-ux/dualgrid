@@ -2825,19 +2825,10 @@ function isOut(name){
   return st.includes("OUT") || st.includes("IR") || st.includes("PUP") || st.includes("SUSP");
 }
 function playerLocked(pl){
-  if(!pl || !pl.team) return false;
-  const team = (pl.team||"").toUpperCase();
-  const games = window._allNflGames || nflGamesCache || [];
-  const g = games.find(gm => {
-    const home = ((gm.teams && gm.teams.home && (gm.teams.home.name || gm.teams.home.id)) || "").toUpperCase();
-    const away = ((gm.teams && gm.teams.away && (gm.teams.away.name || gm.teams.away.id)) || "").toUpperCase();
-    return home === team || away === team;
-  });
-  if(!g) return false;
-  const status = (g.game && g.game.status && g.game.status.short) || (g.status && g.status.short) || "";
-  const st = String(status).toUpperCase();
-  // Only lock if game is completed or in progress
-  if(st === "COMPLETED" || st === "FINAL" || st === "FT" || st === "LIVE" || st === "IN PROGRESS" || st === "1H" || st === "2H" || st === "HT" || st === "OT") return true;
+  if(!pl) return false;
+  // Only lock if this player has live points recorded this week
+  const week = (load().records && load().records.week) || 1;
+  if(livePts[pl.id] != null && String(livePts[pl.id+"_wk"]) === String(week) && Number(livePts[pl.id]) > 0) return true;
   return false;
 }
 function movePlayer(pod, teamId, playerId, to){
