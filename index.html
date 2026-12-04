@@ -1243,9 +1243,11 @@ function showPlayerModal(p){
   }
   const schedBox = card.querySelector("#card-schedule");
   if(schedBox && team){
-    const abv = {"WAS":"WSH","WSH":"WSH"}[team] || team;
+    const map = {"WAS":"WSH","WSH":"WSH","JAX":"JAC","JAC":"JAC"};
+    const abv = map[team] || team;
     fetch("https://dualgrid-players.peegeeson.workers.dev/schedule").then(r=>r.json()).then(d=>{
-      const sched = (d.response && (d.response[abv] || d.response[team] || d.response["WSH"])) || {};
+      const r = d.response || {};
+      const sched = r[abv] || r[team] || r[team.toUpperCase()] || {};
       const weeks = Object.keys(sched).sort((a,b)=>Number(a)-Number(b));
       if(weeks.length){
         schedBox.innerHTML = weeks.map(w=>'<span style="margin-right:8px">Wk '+w+': '+(sched[w].opponent||"—")+'</span>').join("");
@@ -3063,6 +3065,19 @@ function validateMustStart(starters, rs){
   return {ok: missing.length===0, missing};
 }
 
+
+function refreshMatchupLive(){
+  const week = String(currentNflWeek());
+  document.querySelectorAll(".live-pts[data-id]").forEach(el => {
+    const id = el.getAttribute("data-id");
+    if(!id) return;
+    const has = livePts[id] != null && String(livePts[id+"_wk"]) === week;
+    if(!has) return;
+    const pts = Number(livePts[id]).toFixed(1);
+    el.innerHTML = pts + ' <span style="font-size:10px;color:#a5acaf">LIVE</span>';
+    el.style.color = "#69be28";
+  });
+}
 function renderMatchup(){
 loadInjuries();
 autoAdvanceWeek();
@@ -3111,7 +3126,11 @@ const cards = games.map(g=>{
   return '<details class="card" '+(isMine?'open':'')+' style="margin-bottom:16px;background:transparent;border:none;padding:0"><summary style="font-family:Oswald,sans-serif;font-weight:700;letter-spacing:.08em;color:#f5c518;cursor:pointer;padding:8px 0;text-shadow:0 1px 0 #b8860b,0 2px 2px #000">'+(g.home.name||"Home")+' vs '+(g.away.name||"Away")+(isMine?' · YOUR MATCHUP':'')+'</summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px">'+teamCard(g.home,"home")+teamCard(g.away,"away")+'</div></details>';
 }).join("");
 document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><h1 style="font-family:Oswald,sans-serif;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">Week '+week+' Matchups</h1>'+cards+'</div>';
-loadBoxCache().then(()=>{ fillLiveStats(); setTimeout(fillLiveStats, 800); setTimeout(fillLiveStats, 2000); }).catch(()=>{});
+loadBoxCache().then(()=>{
+  fillLiveStats();
+  setTimeout(fillLiveStats, 800);
+  setTimeout(()=>{ fillLiveStats(); refreshMatchupLive(); }, 2000);
+}).catch(()=>{});
 }
 
 function renderLogin(){
