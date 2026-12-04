@@ -2308,21 +2308,21 @@ const u=flip=>'<div style="width:28px;align-self:stretch;margin:10px 0;border-to
 const line='<div style="width:36px;border-top:3px solid #f5c518"></div>';
 const match=(pair,flip)=>'<div style="display:flex;align-items:center;margin:18px 0">'+(flip?line+u(true):'')+'<div style="flex:1;min-width:140px">'+chip(pair[0])+chip(pair[1])+'</div>'+(flip?'':u(false)+line)+'</div>';
 const group=(list,flip)=>{
-  const games=pairs(list);
+  const games=pairs(list).slice(0,2);
   if(games.length===0) return "";
-  // For 4 teams: two R1 matchups stacked, one semi winner slot between them toward center
-  const r1 = games.slice(0,2);
-  const r1html = r1.map(pair=>{
-    const teams = '<div style="min-width:180px">'+chip(pair[0])+chip(pair[1])+'</div>';
-    const bracket = '<div style="width:32px;align-self:stretch;margin:8px 0;border-top:3px solid #f5c518;border-bottom:3px solid #f5c518;border-'+(flip?"left":"right")+':3px solid #f5c518"></div>';
-    const line = '<div style="width:28px;border-top:3px solid #f5c518"></div>';
-    if(flip) return '<div style="display:flex;align-items:center;margin:16px 0">'+line+bracket+teams+'</div>';
-    return '<div style="display:flex;align-items:center;margin:16px 0">'+teams+bracket+line+'</div>';
+  // Each R1 matchup: two teams + bracket + winner slot
+  const r1 = games.map(pair=>{
+    const teams = '<div style="min-width:170px">'+chip(pair[0])+chip(pair[1])+'</div>';
+    const br = '<div style="width:24px;height:88px;border-top:3px solid #f5c518;border-bottom:3px solid #f5c518;border-'+(flip?"left":"right")+':3px solid #f5c518;margin:0 6px"></div>';
+    const win = '<div style="min-width:140px">'+slot("Winner")+'</div>';
+    if(flip) return '<div style="display:flex;align-items:center;margin:10px 0">'+win+br+teams+'</div>';
+    return '<div style="display:flex;align-items:center;margin:10px 0">'+teams+br+win+'</div>';
   }).join("");
-  const semi = '<div style="min-width:160px">'+slot("Winner")+'</div>';
-  const semiLine = '<div style="width:24px;border-top:3px solid #f5c518"></div>';
-  if(flip) return '<div style="display:flex;align-items:center;gap:8px">'+semi+semiLine+'<div>'+r1html+'</div></div>';
-  return '<div style="display:flex;align-items:center;gap:8px"><div>'+r1html+'</div>'+semiLine+semi+'</div>';
+  // Then those two winners feed one final winner toward center
+  const finalWin = '<div style="min-width:140px">'+slot("Winner")+'</div>';
+  const conn = '<div style="width:20px;border-top:3px solid #f5c518"></div>';
+  if(flip) return '<div style="display:flex;align-items:center;gap:6px">'+finalWin+conn+'<div>'+r1+'</div></div>';
+  return '<div style="display:flex;align-items:center;gap:6px"><div>'+r1+'</div>'+conn+finalWin+'</div>';
 };
 const side=(list,name,flip)=>'<div style="display:flex;flex-direction:column;align-items:'+(flip?"flex-end":"flex-start")+'"><h2 style="font-family:Oswald,sans-serif;font-weight:700;letter-spacing:.14em;color:#f5c518;text-align:center;text-transform:uppercase;margin:0 0 16px;width:100%">'+name+'</h2>'+group(list,flip)+'</div>';
 document.getElementById("app").innerHTML=header('<a class="btn btn-lime" href="#home">Home</a>')+'<div class="page" style="background:#002244;color:#fff;position:relative;overflow:hidden">'+
