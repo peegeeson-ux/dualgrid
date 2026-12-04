@@ -632,7 +632,7 @@ function fillLiveStats(){
   });
 }
 function fillGameScores(){
-  const games = nflGamesCache || [];
+  const games = window._allNflGames || nflGamesCache || [];
   console.log("fillGameScores", games.length, "games, sample", games[0] && games[0].teams);
   document.querySelectorAll(".game-score").forEach(el => {
     const id = el.getAttribute("data-id");
@@ -748,8 +748,9 @@ function fetchNflGames(force){
     .then(r => r.json()).then(d => {
       if(d.errors && (d.errors.rateLimit || d.errors.requests)) throw new Error("rate");
       const games = d.response || [];
+      window._allNflGames = games;
       const current = games.filter(g => isCurrentWeekGame(g));
-      nflGamesCache = current.slice(0, 16);
+      nflGamesCache = current.length ? current.slice(0, 16) : games.slice(0, 16);
       fillGameScores();
       nflCacheTime = Date.now();
       // Clear box cache so old week stats don't stick
@@ -2833,8 +2834,8 @@ function playerLocked(pl){
     return home === team || away === team || home.includes(team) || away.includes(team);
   });
   if(!g) return false;
-  const status = (g.status && g.status.short) || (g.fixture && g.fixture.status && g.fixture.status.short) || "";
-  if(status && status !== "NS" && status !== "TBD" && status !== "") return true;
+  const status = (g.game && g.game.status && g.game.status.short) || (g.status && g.status.short) || (g.fixture && g.fixture.status && g.fixture.status.short) || "";
+  if(status && status !== "NS" && status !== "TBD" && status !== "" && status !== "Scheduled") return true;
   const kick = g.date || (g.fixture && g.fixture.date);
   if(kick){
     const kickTime = new Date(kick).getTime();
@@ -2908,7 +2909,7 @@ function removeUndrop(name){
 }
 window.removeUndrop = removeUndrop;
 function renderRoster(){
-  loadInjuries();
+  Promise.all([loadInjuries(), fetchNflGames(false)]).then(()=>{
   const s=load();
   const colors={QB:"#e85d4c",RB:"#3d9a6a",WR:"#3d7ea6",TE:"#c9842a",K:"#7a6bb5",DEF:"#5c6b7a"};
   const mine=s.actingAs||{};
@@ -3124,6 +3125,7 @@ document.querySelectorAll("[data-override]").forEach(cb=>{
       }
     };
   });
+  }); // end Promise.all
 
 }
 
