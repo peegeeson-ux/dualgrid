@@ -3163,6 +3163,12 @@ function refreshMatchupByName(){
       const abv = defAbv(raw);
       if(abv) hit = boxCache[abv.toLowerCase()+" defense"] || boxCache[abv.toLowerCase()];
     }
+    if(!hit){
+      const last = raw.toLowerCase().split(" ").pop();
+      if(last && last.length > 3){
+        for(const k in boxCache){ if(k.endsWith(last) || k.includes(" "+last)){ hit = boxCache[k]; break; } }
+      }
+    }
     if(!hit) return;
     const pts = fantasyPoints(hit);
     if(pts == null) return;
@@ -3175,6 +3181,25 @@ function refreshMatchupByName(){
     }
   });
   updateMatchupTotals();
+}
+
+function updateCardTotals(){
+  const week = String(currentNflWeek());
+  document.querySelectorAll("div[style*='border:2px solid #f5c518']").forEach(card => {
+    let liveSum = 0, hasLive = false;
+    card.querySelectorAll(".live-pts[data-id]").forEach(el => {
+      const id = el.getAttribute("data-id");
+      if(id && livePts[id] != null && String(livePts[id+"_wk"]) === week){
+        liveSum += Number(livePts[id]) || 0;
+        hasLive = true;
+      }
+    });
+    if(!hasLive) return;
+    const label = card.querySelector("div[style*='letter-spacing:.1em']");
+    const total = card.querySelector("div[style*='font-size:28px']");
+    if(label) label.textContent = "LIVE";
+    if(total){ total.textContent = liveSum.toFixed(1); total.style.color = "#69be28"; }
+  });
 }
 function renderMatchup(){
 loadInjuries();
@@ -3228,10 +3253,11 @@ function doLive(){
   loadBoxCache().then(()=>{
     fillLiveStats();
     refreshMatchupByName();
+    updateCardTotals();
   }).catch(()=>{});
 }
 doLive();
-setInterval(doLive, 30000);
+setInterval(doLive, 20000);
 }
 
 function renderLogin(){
