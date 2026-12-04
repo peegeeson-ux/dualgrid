@@ -2033,7 +2033,7 @@ Object.keys(wkScores).forEach(k => {
     bestLoser = (Number(sc.pf) >= Number(sc.pa) ? (oppSeat && oppSeat.label) : (seat && seat.label)) || "Loser";
   }
 });
-const slap = bestGap > 0 ? '<div class="card" style="margin-top:16px;text-align:center;background:linear-gradient(160deg,#2a1a08,#1a1008);border:3px solid #f5c518;box-shadow:0 0 24px #f5c51844,inset 0 0 40px #f5c51811;padding:16px"><div class="eyebrow" style="color:#f5c518;letter-spacing:.2em;font-size:13px;font-weight:900">🏆 PECKERSLAP OF THE WEEK 🏆</div><img src="peckerslap.jpeg" style="width:220px;height:auto;margin:12px auto;display:block;border-radius:16px;filter:drop-shadow(0 8px 20px #f5c51888);border:2px solid #f5c518"><h2 style="font-family:Oswald,sans-serif;font-size:32px;text-shadow:0 2px 0 #b8860b,0 4px 0 #8b6914,0 6px 8px #000;margin:8px 0;color:#fff">'+bestWinner+'</h2><p style="opacity:.9;margin:0;font-size:16px">beat '+bestLoser+' by <strong style="color:#69be28;font-size:20px">'+bestGap.toFixed(1)+'</strong></p></div>' : '<div class="card" style="margin-top:16px;text-align:center;background:linear-gradient(160deg,#1a1208,#0f0c08);border:2px solid #d4a017;padding:16px"><div class="eyebrow" style="color:#f5c518;letter-spacing:.2em">PECKERSLAP OF THE WEEK</div><img src="peckerslap.jpeg" style="width:180px;height:auto;margin:12px auto;display:block;border-radius:16px;opacity:.6;filter:grayscale(.3)"><p class="lede">No scores yet this week.</p></div>';
+const slap = bestGap > 0 ? '<div class="card" style="margin-top:16px;text-align:center;background:linear-gradient(160deg,#2a1a08,#1a1008);border:3px solid #f5c518;box-shadow:0 0 24px #f5c51844,inset 0 0 40px #f5c51811;padding:20px;min-height:320px;display:flex;flex-direction:column;align-items:center;justify-content:center"><div class="eyebrow" style="color:#f5c518;letter-spacing:.2em;font-size:14px;font-weight:900;margin-bottom:8px">🏆 PECKERSLAP OF THE WEEK 🏆</div><img src="peckerslap.jpeg" style="width:100%;max-width:280px;height:auto;margin:8px auto;display:block;border-radius:16px;filter:drop-shadow(0 8px 20px #f5c51888);border:2px solid #f5c518"><div style="margin-top:12px;font-family:Oswald,sans-serif;font-size:22px;font-weight:800;color:#fff;text-shadow:0 2px 4px #000">'+bestWinner+'</div><div style="font-size:18px;color:#69be28;font-weight:700;margin:4px 0">+'+bestGap.toFixed(1)+'</div><div style="font-size:14px;opacity:.8;margin-top:4px">over '+bestLoser+'</div></div>' : '<div class="card" style="margin-top:16px;text-align:center;background:linear-gradient(160deg,#1a1208,#0f0c08);border:2px solid #d4a017;padding:20px;min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center"><div class="eyebrow" style="color:#f5c518;letter-spacing:.2em">PECKERSLAP OF THE WEEK</div><img src="peckerslap.jpeg" style="width:100%;max-width:240px;height:auto;margin:12px auto;display:block;border-radius:16px;opacity:.5;filter:grayscale(.4)"><p class="lede">No scores yet this week.</p></div>';
 let sections="";
 pods.forEach(pod=>{
   const d=ensureDraft(s,pod);
@@ -2808,8 +2808,23 @@ const GAME_TIMES = {
   "LV": "2026-11-29T20:20:00-05:00", "CLE": "2026-11-29T20:20:00-05:00",
   "CAR": "2026-11-30T20:15:00-05:00", "TB": "2026-11-30T20:15:00-05:00"
 };
+function isOut(name){
+  if(!injuryCache || !name) return false;
+  const n = name.toLowerCase().trim();
+  const hit = injuryCache.find(p => {
+    const pn = (p.name||"").toLowerCase().trim();
+    return pn && (pn === n || pn.includes(n) || n.includes(pn));
+  });
+  if(!hit) return false;
+  const st = (hit.status||"").toUpperCase();
+  return st.includes("OUT") || st.includes("IR") || st.includes("PUP") || st.includes("SUSP");
+}
 function playerLocked(pl){
-  if(!pl || !pl.team) return false;
+  if(!pl) return false;
+  // Fallback: if we have any points for this player this week, lock them
+  const week = (load().records && load().records.week) || 1;
+  if(livePts[pl.id] != null && String(livePts[pl.id+"_wk"]) === String(week) && Number(livePts[pl.id]) > 0) return true;
+  if(!pl.team) return false;
   const team = (pl.team||"").toUpperCase();
   const games = nflGamesCache || [];
   const g = games.find(gm => {
@@ -2844,7 +2859,11 @@ function movePlayer(pod, teamId, playerId, to){
     lineup.starters = (existing.starters||[]).filter(p=>Number(p.id)!==Number(playerId));
     lineup.bench = (existing.bench||[]).filter(p=>Number(p.id)!==Number(playerId));
     lineup.ir = (existing.ir||[]).filter(p=>Number(p.id)!==Number(playerId));
+    if(to==="ir"){
+      if(!isOut(pl.name) && !st.owner){ alert(pl.name + " is not listed OUT/IR. Only injured players can go to IR."); return; }
+    }
     if(to==="starter"){
+      if(isOut(pl.name) && !st.owner){ alert(pl.name + " is listed OUT. Move to IR instead."); return; }
       const isFlex = ["RB","WR","TE"].includes(pl.pos);
       const alreadyFlex = lineup.starters.filter(p=>["RB","WR","TE"].includes(p.pos)).length > ((window.rosterSettings||{}).rb||0)+((window.rosterSettings||{}).wr||0)+((window.rosterSettings||{}).te||0);
       if(!isFlex && alreadyFlex){ alert("Flex is RB/WR/TE only."); return; }
