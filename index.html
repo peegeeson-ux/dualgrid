@@ -2810,7 +2810,11 @@ const GAME_TIMES = {
   "CAR": "2026-11-30T20:15:00-05:00", "TB": "2026-11-30T20:15:00-05:00"
 };
 function isOut(name){
-  if(!injuryCache || !name) return false;
+  if(!name) return false;
+  // Check rendered badge first
+  const badge = document.querySelector('.injury-badge[title*="'+name+'"], .injury-badge');
+  if(badge && /OUT|IR|PUP|SUSP/i.test(badge.textContent||"")) return true;
+  if(!injuryCache) return false;
   const n = name.toLowerCase().trim();
   const hit = injuryCache.find(p => {
     const pn = (p.name||"").toLowerCase().trim();
@@ -2822,12 +2826,11 @@ function isOut(name){
 }
 function playerLocked(pl){
   if(!pl) return false;
-  // Fallback: if we have any points for this player this week, lock them
   const week = (load().records && load().records.week) || 1;
   if(livePts[pl.id] != null && String(livePts[pl.id+"_wk"]) === String(week) && Number(livePts[pl.id]) > 0) return true;
   if(!pl.team) return false;
   const team = (pl.team||"").toUpperCase();
-  const games = nflGamesCache || [];
+  const games = window._allNflGames || nflGamesCache || [];
   const g = games.find(gm => {
     const home = ((gm.teams && gm.teams.home && (gm.teams.home.name || gm.teams.home.id)) || "").toUpperCase();
     const away = ((gm.teams && gm.teams.away && (gm.teams.away.name || gm.teams.away.id)) || "").toUpperCase();
@@ -2835,7 +2838,8 @@ function playerLocked(pl){
   });
   if(!g) return false;
   const status = (g.game && g.game.status && g.game.status.short) || (g.status && g.status.short) || (g.fixture && g.fixture.status && g.fixture.status.short) || "";
-  if(status && status !== "NS" && status !== "TBD" && status !== "" && status !== "Scheduled") return true;
+  const st = String(status).toUpperCase();
+  if(st && st !== "NS" && st !== "TBD" && st !== "" && st !== "SCHEDULED" && st !== "NOT STARTED") return true;
   const kick = g.date || (g.fixture && g.fixture.date);
   if(kick){
     const kickTime = new Date(kick).getTime();
@@ -2909,7 +2913,7 @@ function removeUndrop(name){
 }
 window.removeUndrop = removeUndrop;
 function renderRoster(){
-  Promise.all([loadInjuries(), fetchNflGames(false)]).then(()=>{
+  Promise.all([loadInjuries(true), fetchNflGames(true)]).then(()=>{
   const s=load();
   const colors={QB:"#e85d4c",RB:"#3d9a6a",WR:"#3d7ea6",TE:"#c9842a",K:"#7a6bb5",DEF:"#5c6b7a"};
   const mine=s.actingAs||{};
