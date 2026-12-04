@@ -3122,12 +3122,6 @@ function refreshMatchupByName(){
       const abv = defAbv(raw);
       if(abv) hit = boxCache[abv.toLowerCase()+" defense"] || boxCache[abv.toLowerCase()];
     }
-    if(!hit){
-      const last = raw.toLowerCase().split(" ").pop();
-      if(last && last.length > 3){
-        for(const k in boxCache){ if(k.endsWith(last) || k.includes(" "+last)){ hit = boxCache[k]; break; } }
-      }
-    }
     if(!hit) return;
     const pts = fantasyPoints(hit);
     if(pts == null) return;
