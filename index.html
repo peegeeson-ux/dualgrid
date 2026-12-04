@@ -585,6 +585,7 @@ function fillLiveStats(){
         ptsEls.forEach(el => { el.textContent = show; el.setAttribute("data-live","1"); });
         livePts[id] = show;
         livePts[id+"_wk"] = week;
+        if(typeof saveWeekScore==="function" && p && p.name) saveWeekScore(id, p.name, week, show);
         if(line) lineEls.forEach(el => el.textContent = line);
         updateMatchupTotals(); updateRosterTotal(); loadWeekTicker();
       }
@@ -1144,6 +1145,18 @@ function dropPlayer(id){
   alert(player.name + " dropped to waivers.");
 }
 
+
+function saveWeekScore(playerId, name, week, pts){
+  if(!playerId || pts==null || isNaN(Number(pts))) return;
+  const key = "playerHistory";
+  let hist = {};
+  try{ hist = JSON.parse(localStorage.getItem(key)||"{}"); }catch(e){}
+  const nk = (name||"").toLowerCase().trim();
+  if(!nk) return;
+  hist[nk] = hist[nk] || {};
+  hist[nk][String(week)] = Number(pts);
+  try{ localStorage.setItem(key, JSON.stringify(hist)); }catch(e){}
+}
 function showPlayerModal(p){
   const e = enrich(p) || p;
   const week = String(currentNflWeek());
@@ -1222,7 +1235,10 @@ function showPlayerModal(p){
     const keys = Object.keys(weeks).sort((a,b)=>Number(a)-Number(b));
     if(keys.length){
       const current = String(currentNflWeek());
-      histBox.innerHTML = '<strong>Past weeks:</strong> ' + keys.filter(w => w !== current).map(w=>'<span style="margin-right:8px">Wk '+w+': '+weeks[w]+'</span>').join("");
+      histBox.innerHTML = '<strong>Past weeks:</strong> ' + keys.map(w=>'<span style="margin-right:8px">Wk '+w+': '+weeks[w]+'</span>').join("");
+    } else if(e.weeks){
+      const wk = Object.keys(e.weeks).sort((a,b)=>Number(a)-Number(b));
+      if(wk.length) histBox.innerHTML = '<strong>Past weeks:</strong> ' + wk.map(w=>'<span style="margin-right:8px">Wk '+w+': '+(e.weeks[w]||"—")+'</span>').join("");
     }
   }
   const schedBox = card.querySelector("#card-schedule");
@@ -1252,7 +1268,8 @@ async function loadFantasyProsPlayers(attempt) {
   attempt = attempt || 1;
   window.PLAYERS_ERROR = attempt > 1 ? "retrying..." : "";
   try {
-    const res = await fetch("https://dualgrid-players.peegeeson.workers.dev?v="+Date.now(), {cache:"no-store", mode:"cors"});
+    let res = await fetch("https://dualgrid-players.peegeeson.workers.dev/players?v="+Date.now(), {cache:"no-store", mode:"cors"});
+    if(!res.ok) res = await fetch("https://dualgrid-players.peegeeson.workers.dev?v="+Date.now(), {cache:"no-store", mode:"cors"});
     if (!res.ok) throw new Error("HTTP "+res.status);
     const data = await res.json();
     if (data.players && data.players.length) {
@@ -3094,6 +3111,7 @@ const cards = games.map(g=>{
   return '<details class="card" '+(isMine?'open':'')+' style="margin-bottom:16px;background:transparent;border:none;padding:0"><summary style="font-family:Oswald,sans-serif;font-weight:700;letter-spacing:.08em;color:#f5c518;cursor:pointer;padding:8px 0;text-shadow:0 1px 0 #b8860b,0 2px 2px #000">'+(g.home.name||"Home")+' vs '+(g.away.name||"Away")+(isMine?' · YOUR MATCHUP':'')+'</summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px">'+teamCard(g.home,"home")+teamCard(g.away,"away")+'</div></details>';
 }).join("");
 document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><h1 style="font-family:Oswald,sans-serif;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">Week '+week+' Matchups</h1>'+cards+'</div>';
+loadBoxCache().then(()=>{ fillLiveStats(); setTimeout(fillLiveStats, 800); setTimeout(fillLiveStats, 2000); }).catch(()=>{});
 }
 
 function renderLogin(){
