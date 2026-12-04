@@ -464,21 +464,11 @@ function loadBoxCache(){
   if(!liveNumbersOpen()) return Promise.resolve();
   const week = String(currentNflWeek());
   const cacheKey = "dualgrid-box-"+week;
-  // Use memory if already loaded this session
-  if(Object.keys(boxCache).length > 20) return Promise.resolve();
-  // Use localStorage if fresh (under 2 minutes)
-  try{
-    const saved = JSON.parse(localStorage.getItem(cacheKey)||"null");
-    if(saved && saved.t && (Date.now()-saved.t) < 120000 && saved.data){
-      boxCache = saved.data;
-      return Promise.resolve();
-    }
-  }catch(e){}
   return fetchNflGames(false).then(games => {
     const done = (games||[]).filter(g => g.game && (g.game.status.short === "Completed" || g.game.status.short === "Live - In Progress"));
     return Promise.all(done.map(g => {
       const id = g.game.id;
-      return fetch("https://dualgrid-players.peegeeson.workers.dev/box?game="+encodeURIComponent(id), {cache:"force-cache"})
+      return fetch("https://dualgrid-players.peegeeson.workers.dev/box?game="+encodeURIComponent(id)+"&t="+Date.now(), {cache:"no-store"})
         .then(r=>r.json()).then(d => {
           (d.response||[]).forEach(p => {
             const name = (p.player && p.player.name)||"";
@@ -3178,6 +3168,21 @@ function refreshMatchupByName(){
       ptsEl.innerHTML = Number(pts).toFixed(1) + ' <span style="font-size:10px;color:#a5acaf">LIVE</span>';
       ptsEl.style.color = "#69be28";
       if(id){ livePts[id] = pts; livePts[id+"_wk"] = week; }
+      const lineEl = nameEl.parentElement && nameEl.parentElement.querySelector(".live-line");
+      if(lineEl){
+        const s = hit.teams && hit.teams[0] && hit.teams[0].statistics && hit.teams[0].statistics[0];
+        if(s){
+          const parts = [];
+          if(s.pass && s.pass.yards) parts.push(s.pass.yards+" pass yds");
+          if(s.pass && s.pass.touchdowns) parts.push(s.pass.touchdowns+" pass TD");
+          if(s.rush && s.rush.yards) parts.push(s.rush.yards+" rush yds");
+          if(s.rush && s.rush.touchdowns) parts.push(s.rush.touchdowns+" rush TD");
+          if(s.rec && s.rec.receptions) parts.push(s.rec.receptions+" rec");
+          if(s.rec && s.rec.yards) parts.push(s.rec.yards+" rec yds");
+          if(s.rec && s.rec.touchdowns) parts.push(s.rec.touchdowns+" rec TD");
+          lineEl.textContent = parts.join(" · ");
+        }
+      }
     }
   });
   updateMatchupTotals();
@@ -3240,7 +3245,7 @@ const teamCard = (team, side) => {
     const pts = hasLive ? Number(livePts[p.id]).toFixed(1) : (p && p.projWeek != null ? Number(p.projWeek).toFixed(1) : "—");
     const label = hasLive ? "LIVE" : "PROJ";
     const colorPts = hasLive ? "#69be28" : "#e6f25a";
-    return '<div style="display:grid;grid-template-columns:52px 1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #1a3a5c"><div style="background:'+color+';color:#fff;font-family:Oswald,sans-serif;font-weight:700;font-size:11px;letter-spacing:.04em;padding:4px 6px;border-radius:4px;text-align:center;text-shadow:0 1px 1px #000">'+slot+'</div><div class="name" data-player-id="'+(p?p.id:"")+'" style="font-family:Oswald,sans-serif;font-weight:600;font-size:15px;color:#fff;text-shadow:0 1px 0 #444,0 2px 2px #000;cursor:pointer">'+name+'</div><div class="live-pts" data-id="'+(p?p.id:"")+'" style="font-family:Oswald,sans-serif;font-weight:700;color:'+colorPts+';font-size:14px;text-shadow:0 1px 0 #5c4a0e">'+pts+' <span style="font-size:10px;color:#a5acaf">'+label+'</span></div></div>';
+    return '<div style="display:grid;grid-template-columns:52px 1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #1a3a5c"><div style="background:'+color+';color:#fff;font-family:Oswald,sans-serif;font-weight:700;font-size:11px;letter-spacing:.04em;padding:4px 6px;border-radius:4px;text-align:center;text-shadow:0 1px 1px #000">'+slot+'</div><div class="name" data-player-id="'+(p?p.id:"")+'" style="font-family:Oswald,sans-serif;font-weight:600;font-size:15px;color:#fff;text-shadow:0 1px 0 #444,0 2px 2px #000;cursor:pointer">'+name+'</div><div class="live-pts" data-id="'+(p?p.id:"")+'" style="font-family:Oswald,sans-serif;font-weight:700;color:'+colorPts+';font-size:14px;text-shadow:0 1px 0 #5c4a0e">'+pts+' <span style="font-size:10px;color:#a5acaf">'+label+'</span></div><div class="live-line" data-id="'+(p?p.id:"")+'" style="font-size:10px;color:#7cc8ff;margin-top:2px"></div></div>';
   }).join("");
   return '<div style="background:#051428;border:2px solid #f5c518;border-radius:12px;padding:14px 16px;box-shadow:0 0 16px #f5c51833"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">'+logo+'<div><div style="font-family:Oswald,sans-serif;font-weight:800;font-size:20px;color:#fff;text-transform:uppercase;letter-spacing:.04em;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">'+(team.name||"TBD")+'</div><div style="font-size:12px;color:#a5acaf">Owner: '+(team.owner||"")+'</div></div></div><div style="margin-bottom:8px"><div style="font-size:11px;letter-spacing:.1em;color:#a5acaf">'+totalLabel+'</div><div style="font-family:Oswald,sans-serif;font-weight:800;font-size:28px;color:'+totalColor+';text-shadow:0 1px 0 #5c4a0e,0 2px 2px #000">'+(displayTotal?displayTotal.toFixed(1):"—")+'</div></div>'+rows+'</div>';
 };
