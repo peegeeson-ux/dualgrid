@@ -1158,7 +1158,12 @@ function saveWeekScore(playerId, name, week, pts){
   try{ localStorage.setItem(key, JSON.stringify(hist)); }catch(e){}
 }
 function showPlayerModal(p){
-  const e = enrich(p) || p;
+  let e = enrich(p) || p;
+  if((!e.team || !e.pos) && p && p.name){
+    const nk = p.name.toLowerCase().trim();
+    const hit = PLAYERS.find(x => (x.name||"").toLowerCase().trim() === nk);
+    if(hit) e = Object.assign({}, e, hit);
+  }
   const week = String(currentNflWeek());
   const name = e.name || "Player";
   const pos = e.pos || "";
@@ -1259,10 +1264,15 @@ function showPlayerModal(p){
 }
 
 function enrich(p){
-  if(!p || !p.id) return p;
-  const full = PLAYERS.find(x => Number(x.id) === Number(p.id));
+  if(!p) return p;
+  let full = null;
+  if(p.id) full = PLAYERS.find(x => String(x.id) === String(p.id));
+  if(!full && p.name){
+    const nk = p.name.toLowerCase().trim();
+    full = PLAYERS.find(x => (x.name||"").toLowerCase().trim() === nk);
+  }
   if(!full) return p;
-  return Object.assign({}, p, { name: full.name, pos: full.pos, proj: full.proj || 0, projWeek: full.projWeek || 0, points: full.points, weeks: full.weeks });
+  return Object.assign({}, p, { id: full.id || p.id, name: full.name, pos: full.pos, team: full.team, proj: full.proj || 0, projWeek: full.projWeek || 0, points: full.points, weeks: full.weeks });
 }
 
 
@@ -1275,8 +1285,18 @@ async function loadFantasyProsPlayers(attempt) {
     if (!res.ok) throw new Error("HTTP "+res.status);
     const data = await res.json();
     if (data.players && data.players.length) {
-      PLAYERS = data.players;
-      console.log("Loaded", PLAYERS.length, "players from FantasyPros");
+      // Keep fallback projections by name
+      const byName = {};
+      (PLAYERS_FALLBACK||[]).forEach(fp => { if(fp.name) byName[fp.name.toLowerCase().trim()] = fp; });
+      PLAYERS = data.players.map(pl => {
+        const fb = byName[(pl.name||"").toLowerCase().trim()];
+        if(fb && (!pl.proj || pl.proj === 0)){
+          pl.proj = fb.proj;
+          pl.projWeek = fb.projWeek;
+        }
+        return pl;
+      });
+      console.log("Loaded", PLAYERS.length, "players");
       window.PLAYERS_LIVE = true;
       window.PLAYERS_ERROR = "";
       if (window._paint) window._paint();
