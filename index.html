@@ -2293,7 +2293,7 @@ const take=pod=>{
 const left=take(pods[0]||"east");
 const right=take(pods[1]||"west");
 const started=!!(s.records&&s.records.playoffs&&s.records.playoffs.started);
-const chip=team=>'<div style="background:#051428;border:2px solid #f5c518;border-radius:6px;margin:5px 0;padding:7px 10px;display:flex;align-items:center;gap:8px;box-shadow:0 0 8px #f5c51833">'+(team.photo?'<img src="'+team.photo+'" alt="" style="width:26px;height:26px;border-radius:3px;object-fit:cover;border:1px solid #f5c518">':'<svg viewBox="0 0 24 28" width="18" height="20" style="flex-shrink:0"><path d="M12 1 L22 5 V14 C22 20 12 27 12 27 C12 27 2 20 2 14 V5 Z" fill="none" stroke="#f5c518" stroke-width="1.6"/><path d="M12 8 L14 12 L18 12.5 L15 15.5 L16 19.5 L12 17.5 L8 19.5 L9 15.5 L6 12.5 L10 12 Z" fill="#f5c518"/></svg>')+'<span style="color:#f5c518;font-weight:800;font-size:12px">'+(team.seed||"")+'</span><strong style="flex:1;color:#e8eef4">'+(team.name||"TBD")+'</strong><span style="color:#a5acaf;font-size:11px">'+(team.w||0)+'-'+(team.l||0)+'</span></div>';
+const chip=team=>'<div style="background:#051428;border:2px solid #f5c518;border-radius:8px;margin:6px 0;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 0 12px #f5c51844;min-height:52px">'+(team.photo?'<img src="'+team.photo+'" alt="" style="width:36px;height:36px;border-radius:4px;object-fit:cover;border:1px solid #f5c518">':'<svg viewBox="0 0 24 28" width="24" height="28" style="flex-shrink:0"><path d="M12 1 L22 5 V14 C22 20 12 27 12 27 C12 27 2 20 2 14 V5 Z" fill="none" stroke="#f5c518" stroke-width="1.8"/><path d="M12 8 L14 12 L18 12.5 L15 15.5 L16 19.5 L12 17.5 L8 19.5 L9 15.5 L6 12.5 L10 12 Z" fill="#f5c518"/></svg>')+'<div style="flex:1"><div style="font-family:Oswald,sans-serif;font-weight:700;font-size:16px;letter-spacing:.04em;color:#fff;text-transform:uppercase">'+(team.name||"TBD")+'</div><div style="font-size:11px;color:#f5c518;font-weight:700">#'+(team.seed||"")+' · '+(team.w||0)+'-'+(team.l||0)+'</div></div></div>';
 const pairs=list=>{
   const out=[];
   const n=list.length;
@@ -2303,9 +2303,9 @@ const pairs=list=>{
   if(n%2) out.push([list[Math.floor(n/2)]||{name:"TBD"}, {name:"BYE"}]);
   return out;
 };
-const slot=label=>'<div style="background:#051428;border:2px solid #a5acaf;border-radius:6px;margin:5px 0;padding:7px 10px;min-height:32px;color:#a5acaf;font-size:12px">'+label+'</div>';
-const u=flip=>'<div style="width:18px;align-self:stretch;margin:8px 0;border-top:2px solid #f5c518;border-bottom:2px solid #f5c518;border-'+(flip?"left":"right")+':2px solid #f5c518"></div>';
-const line='<div style="width:24px;border-top:2px solid #f5c518"></div>';
+const slot=label=>'<div style="background:#051428;border:2px solid #a5acaf;border-radius:8px;margin:6px 0;padding:10px 12px;min-height:52px;display:flex;align-items:center;font-family:Oswald,sans-serif;font-weight:600;font-size:14px;letter-spacing:.06em;color:#a5acaf;text-transform:uppercase">'+label+'</div>';
+const u=flip=>'<div style="width:28px;align-self:stretch;margin:10px 0;border-top:3px solid #f5c518;border-bottom:3px solid #f5c518;border-'+(flip?"left":"right")+':3px solid #f5c518;border-radius:2px"></div>';
+const line='<div style="width:36px;border-top:3px solid #f5c518"></div>';
 const match=(pair,flip)=>'<div style="display:flex;align-items:center;margin:18px 0">'+(flip?line+u(true):'')+'<div style="flex:1;min-width:140px">'+chip(pair[0])+chip(pair[1])+'</div>'+(flip?'':u(false)+line)+'</div>';
 const group=(list,flip)=>{
 const games=pairs(list); let html="";
@@ -2317,11 +2317,11 @@ for(let i=0;i<games.length;i+=2){
 }
 return html;
 };
-const side=(list,name,flip)=>'<div><h2 style="color:#e6f25a;text-align:center">'+name+'</h2>'+group(list,flip)+'</div>';
+const side=(list,name,flip)=>'<div><h2 style="font-family:Oswald,sans-serif;font-weight:700;letter-spacing:.14em;color:#f5c518;text-align:center;text-transform:uppercase;margin:0 0 12px">'+name+'</h2>'+group(list,flip)+'</div>';
 document.getElementById("app").innerHTML=header('<a class="btn btn-lime" href="#home">Home</a>')+'<div class="page" style="background:#002244;color:#fff;position:relative;overflow:hidden">'+
 (leagueLogo?'<img src="'+leagueLogo+'" alt="" style="position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);width:48%;height:48%;object-fit:contain;opacity:.08;pointer-events:none;z-index:0">':'')+
-'<div style="position:absolute;left:50%;top:55%;transform:translate(-50%,-50%);width:280px;pointer-events:none;z-index:1;opacity:.85"><img src="trophy.png" alt="Championship Trophy" style="width:100%;height:auto;filter:drop-shadow(0 8px 24px #000)"></div>'+
-'<div style="position:relative;z-index:2;overflow-x:auto"><p style="text-align:center">Projected until the game starts.</p><div style="display:grid;grid-template-columns:1fr 1fr 280px 1fr 1fr;gap:8px;align-items:center;min-width:900px;margin:0 auto 0 125px">'+side(left,podName(pods[0]||"east"),false)+'<div style="text-align:center;display:flex;flex-direction:column;align-items:center"><img src="mark.png" alt="Dualgrid" style="width:72px;display:block;margin:0 auto"><img src="wordmark.png" alt="DUALGRID" style="height:28px;display:block;margin:6px auto"><h2 style="color:#e6f25a;margin:6px 0">'+((s.league&&s.league.name)||leagueName||"Your league")+'</h2><h2>CHAMPIONSHIP</h2>'+slot("Winner")+slot("Winner")+'</div>'+side(right,podName(pods[1]||"west"),true)+'</div></div></div>';
+'<div style="position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);width:420px;pointer-events:none;z-index:1;opacity:.9"><img src="trophy.png" alt="Championship Trophy" style="width:100%;height:auto;filter:drop-shadow(0 12px 32px #000)"></div>'+
+'<div style="position:relative;z-index:2;overflow-x:auto;padding:24px 0"><p style="text-align:center;font-family:Oswald,sans-serif;letter-spacing:.12em;color:#f5c518;font-weight:700">PROJECTED UNTIL THE GAME STARTS</p><div style="display:grid;grid-template-columns:1.2fr 1.2fr 380px 1.2fr 1.2fr;gap:16px;align-items:center;min-width:1200px;margin:0 auto">'+side(left,podName(pods[0]||"east"),false)+'<div style="text-align:center;display:flex;flex-direction:column;align-items:center"><img src="mark.png" alt="Dualgrid" style="width:72px;display:block;margin:0 auto"><img src="wordmark.png" alt="DUALGRID" style="height:28px;display:block;margin:6px auto"><h2 style="color:#e6f25a;margin:6px 0">'+((s.league&&s.league.name)||leagueName||"Your league")+'</h2><h2>CHAMPIONSHIP</h2>'+slot("Winner")+slot("Winner")+'</div>'+side(right,podName(pods[1]||"west"),true)+'</div></div></div>';
 }catch(err){document.getElementById("app").innerHTML='<div class="page"><h1>Bracket error</h1><p>'+err.message+'</p></div>';}
 }
 
