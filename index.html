@@ -508,6 +508,13 @@ function loadBoxCache(){
   });
 }
 
+
+const TEAM_FULL = {"arizona cardinals":"ARI","atlanta falcons":"ATL","baltimore ravens":"BAL","buffalo bills":"BUF","carolina panthers":"CAR","chicago bears":"CHI","cincinnati bengals":"CIN","cleveland browns":"CLE","dallas cowboys":"DAL","denver broncos":"DEN","detroit lions":"DET","green bay packers":"GB","houston texans":"HOU","indianapolis colts":"IND","jacksonville jaguars":"JAX","kansas city chiefs":"KC","las vegas raiders":"LV","los angeles chargers":"LAC","los angeles rams":"LAR","miami dolphins":"MIA","minnesota vikings":"MIN","new england patriots":"NE","new orleans saints":"NO","new york giants":"NYG","new york jets":"NYJ","philadelphia eagles":"PHI","pittsburgh steelers":"PIT","san francisco 49ers":"SF","seattle seahawks":"SEA","tampa bay buccaneers":"TB","tennessee titans":"TEN","washington commanders":"WSH"};
+function defAbv(name){
+  if(!name) return "";
+  const n = name.toLowerCase().replace(/ defense| def| dst| d\/st/g,"").trim();
+  return TEAM_FULL[n] || "";
+}
 function matchBox(name){
   if(!name) return null;
   const nk = name.toLowerCase().trim().replace(/[^a-z ]/g,"").replace(/\s+(ii|iii|iv|jr|sr)$/,"").trim();
@@ -1287,6 +1294,7 @@ function showPlayerModal(p){
       const nk = name.toLowerCase().trim();
       const hit = PLAYERS.find(x => (x.name||"").toLowerCase().trim() === nk);
       if(hit) teamUse = hit.team || "";
+      if(!teamUse) teamUse = defAbv(name);
     }
     const map = {"WAS":"WSH","WSH":"WSH","JAX":"JAC","JAC":"JAC"};
     const abv = map[teamUse] || teamUse;
@@ -3144,7 +3152,11 @@ function refreshMatchupByName(){
   document.querySelectorAll(".name[data-player-id]").forEach(nameEl => {
     const raw = (nameEl.textContent||"").replace(/[^a-zA-Z ]/g,"").trim();
     if(!raw) return;
-    const hit = (typeof matchBox==="function") ? matchBox(raw) : null;
+    let hit = (typeof matchBox==="function") ? matchBox(raw) : null;
+    if(!hit && /vikings|seahawks|rams|eagles|chiefs|defense|def/i.test(raw)){
+      const abv = defAbv(raw);
+      if(abv) hit = boxCache[abv.toLowerCase()+" defense"] || boxCache[abv.toLowerCase()];
+    }
     if(!hit) return;
     const pts = fantasyPoints(hit);
     if(pts == null) return;
