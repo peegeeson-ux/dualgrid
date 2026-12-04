@@ -322,6 +322,9 @@ function fantasyPoints(stats){
   if(!stats || !stats.teams || !stats.teams.length) return null;
   const s = stats.teams[0] && stats.teams[0].statistics && stats.teams[0].statistics[0];
   if(!s) return null;
+  // Use pre-calculated fantasy points for defense and kickers when raw stats are empty
+  const pre = s.fantasy && s.fantasy.points && (s.fantasy.points.standard || s.fantasy.points.PPR);
+  if(pre != null && Number(pre) !== 0) return Number(pre);
   // Always calculate from raw stats using Dualgrid scoring rules
   // (ignore Tank01 pre-calculated points)
   const rules = scoringRules || {};
@@ -1244,7 +1247,7 @@ function showPlayerModal(p){
   const box = card.querySelector("#live-card-stats");
   const showStats = () => {
     const key = name.toLowerCase().trim().replace(/[^a-z ]/g,"").replace(/\s+(ii|iii|iv|jr|sr)$/,"").trim();
-    const cached = boxCache[key] || boxCache[name.toLowerCase().trim()];
+    const cached = (typeof matchBox==="function" ? matchBox(name) : null) || boxCache[key] || boxCache[name.toLowerCase().trim()];
     const currentWeek = String(currentNflWeek());
     if(cached){
       const pts = fantasyPoints(cached);
@@ -1278,12 +1281,18 @@ function showPlayerModal(p){
     }
   }
   const schedBox = card.querySelector("#card-schedule");
-  if(schedBox && team){
+  if(schedBox){
+    let teamUse = team;
+    if(!teamUse && name){
+      const nk = name.toLowerCase().trim();
+      const hit = PLAYERS.find(x => (x.name||"").toLowerCase().trim() === nk);
+      if(hit) teamUse = hit.team || "";
+    }
     const map = {"WAS":"WSH","WSH":"WSH","JAX":"JAC","JAC":"JAC"};
-    const abv = map[team] || team;
+    const abv = map[teamUse] || teamUse;
     fetch("https://dualgrid-players.peegeeson.workers.dev/schedule").then(r=>r.json()).then(d=>{
       const r = d.response || {};
-      const sched = r[abv] || r[team] || r[team.toUpperCase()] || {};
+      const sched = r[abv] || r[teamUse] || r[(teamUse||"").toUpperCase()] || {};
       const weeks = Object.keys(sched).sort((a,b)=>Number(a)-Number(b));
       if(weeks.length){
         schedBox.innerHTML = weeks.map(w=>'<span style="margin-right:8px">Wk '+w+': '+(sched[w].opponent||"—")+'</span>').join("");
@@ -3129,6 +3138,26 @@ function refreshMatchupLive(){
     el.style.color = "#69be28";
   });
 }
+
+function refreshMatchupByName(){
+  const week = String(currentNflWeek());
+  document.querySelectorAll(".name[data-player-id]").forEach(nameEl => {
+    const raw = (nameEl.textContent||"").replace(/[^a-zA-Z ]/g,"").trim();
+    if(!raw) return;
+    const hit = (typeof matchBox==="function") ? matchBox(raw) : null;
+    if(!hit) return;
+    const pts = fantasyPoints(hit);
+    if(pts == null) return;
+    const id = nameEl.getAttribute("data-player-id");
+    const ptsEl = nameEl.parentElement && nameEl.parentElement.querySelector(".live-pts");
+    if(ptsEl){
+      ptsEl.innerHTML = Number(pts).toFixed(1) + ' <span style="font-size:10px;color:#a5acaf">LIVE</span>';
+      ptsEl.style.color = "#69be28";
+      if(id){ livePts[id] = pts; livePts[id+"_wk"] = week; }
+    }
+  });
+  updateMatchupTotals();
+}
 function renderMatchup(){
 loadInjuries();
 autoAdvanceWeek();
@@ -3180,7 +3209,7 @@ document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Hom
 loadBoxCache().then(()=>{
   fillLiveStats();
   setTimeout(fillLiveStats, 800);
-  setTimeout(()=>{ fillLiveStats(); refreshMatchupLive(); }, 2000);
+  setTimeout(()=>{ fillLiveStats(); refreshMatchupLive(); refreshMatchupByName(); }, 2000);
 }).catch(()=>{});
 }
 
