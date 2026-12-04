@@ -2826,9 +2826,11 @@ function isOut(name){
 }
 function playerLocked(pl){
   if(!pl) return false;
-  // Only lock if this player has live points recorded this week
   const week = (load().records && load().records.week) || 1;
   if(livePts[pl.id] != null && String(livePts[pl.id+"_wk"]) === String(week) && Number(livePts[pl.id]) > 0) return true;
+  // Manual lock for teams that have played (until live feed is reliable)
+  const played = (load().records && load().records.playedTeams) || [];
+  if(pl.team && played.includes(pl.team.toUpperCase())) return true;
   return false;
 }
 function movePlayer(pod, teamId, playerId, to){
@@ -2849,10 +2851,10 @@ function movePlayer(pod, teamId, playerId, to){
     lineup.bench = (existing.bench||[]).filter(p=>Number(p.id)!==Number(playerId));
     lineup.ir = (existing.ir||[]).filter(p=>Number(p.id)!==Number(playerId));
     if(to==="ir"){
-      if(!isOut(pl.name) && !st.owner){ alert(pl.name + " is not listed OUT/IR. Only injured players can go to IR."); return; }
+      if(!isOut(pl.name)){ alert(pl.name + " is not listed OUT/IR. Only injured players can go to IR."); return; }
     }
     if(to==="starter"){
-      if(isOut(pl.name) && !st.owner){ alert(pl.name + " is listed OUT. Move to IR instead."); return; }
+      if(isOut(pl.name)){ alert(pl.name + " is listed OUT. Move to IR instead."); return; }
       const isFlex = ["RB","WR","TE"].includes(pl.pos);
       const alreadyFlex = lineup.starters.filter(p=>["RB","WR","TE"].includes(p.pos)).length > ((window.rosterSettings||{}).rb||0)+((window.rosterSettings||{}).wr||0)+((window.rosterSettings||{}).te||0);
       if(!isFlex && alreadyFlex){ alert("Flex is RB/WR/TE only."); return; }
@@ -2897,7 +2899,7 @@ function removeUndrop(name){
 }
 window.removeUndrop = removeUndrop;
 function renderRoster(){
-  Promise.all([loadInjuries(true), fetchNflGames(true)]).then(()=>{
+  Promise.all([loadInjuries(true)]).then(()=>{
   const s=load();
   const colors={QB:"#e85d4c",RB:"#3d9a6a",WR:"#3d7ea6",TE:"#c9842a",K:"#7a6bb5",DEF:"#5c6b7a"};
   const mine=s.actingAs||{};
@@ -3073,6 +3075,23 @@ const wrapOpen = mineHere ? '' : '<details '+(wasOpen?'open ':'')+'data-roster-k
     sessionStorage.setItem(d.dataset.rosterKey, d.open?"1":"0");
   });
 });
+  if(load().owner){
+    const box = document.createElement("div");
+    box.className = "card";
+    box.style.cssText = "margin-top:12px";
+    const played = (load().records && load().records.playedTeams) || [];
+    box.innerHTML = '<h3>Lock teams that have played</h3><input id="played-teams" class="search" placeholder="IND, NYG" value="'+played.join(", ")+'" style="margin:6px 0"><button class="btn" id="save-played">Save</button>';
+    const app = document.getElementById("app");
+    if(app) app.appendChild(box);
+    const btn = document.getElementById("save-played");
+    if(btn) btn.onclick = ()=>{
+      const st = load();
+      st.records = st.records || {};
+      st.records.playedTeams = document.getElementById("played-teams").value.split(",").map(s=>s.trim().toUpperCase()).filter(Boolean);
+      save(st);
+      renderRoster();
+    };
+  }
 document.querySelectorAll("[data-override]").forEach(cb=>{
     cb.onchange=()=>{
       const key="dualgrid-override-"+cb.dataset.override;
