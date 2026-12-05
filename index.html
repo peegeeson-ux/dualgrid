@@ -2620,6 +2620,7 @@ function renderWaiver(){
   const pod = (s.owner && window.waiverPod) || myPod || "east";
   window.waiverPod = pod;
   const claims=(rec.claims||[]).filter(c=>c.pod===pod);
+  const d=ensureDraft(s,pod);
   const taken=new Set(claims.map(c=>c.id));
   // hide players rostered in ANY division
   ["east","west","north","south"].forEach(div=>{
