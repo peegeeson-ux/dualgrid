@@ -1613,23 +1613,19 @@ function resizeImage(file, maxW, maxH, quality, cb){
       c.width = w; c.height = h;
       const ctx = c.getContext("2d");
       ctx.drawImage(img, 0, 0, w, h);
-      // Remove solid background (sample corners, remove similar pixels)
+      // Remove solid/near-solid backgrounds
       try{
         const id = ctx.getImageData(0,0,w,h);
         const d = id.data;
-        const corners = [
-          [0,0],[w-1,0],[0,h-1],[w-1,h-1]
-        ];
-        const bg = [];
-        corners.forEach(([x,y])=>{
-          const i = (y*w+x)*4;
-          bg.push([d[i],d[i+1],d[i+2]]);
-        });
-        const avg = bg.reduce((a,c)=>[a[0]+c[0],a[1]+c[1],a[2]+c[2]],[0,0,0]).map(v=>v/4);
-        const thresh = 40;
         for(let i=0;i<d.length;i+=4){
-          const dist = Math.abs(d[i]-avg[0])+Math.abs(d[i+1]-avg[1])+Math.abs(d[i+2]-avg[2]);
-          if(dist < thresh) d[i+3] = 0;
+          const r=d[i],g=d[i+1],b=d[i+2];
+          const max=Math.max(r,g,b), min=Math.min(r,g,b);
+          // Remove near-white
+          if(r>230 && g>230 && b>230) d[i+3]=0;
+          // Remove near-black
+          else if(r<30 && g<30 && b<30) d[i+3]=0;
+          // Remove low-saturation (grayish) edges
+          else if(max-min < 18 && max > 200) d[i+3]=0;
         }
         ctx.putImageData(id,0,0);
       }catch(e){}
@@ -1658,7 +1654,7 @@ root.innerHTML=header('<a class="btn" href="#lobby">League</a><a class="btn" hre
 '<h1 style="margin:0 0 8px;color:#c6f25a">Command Center'+liveBadge()+'</h1>'+
 '<div style="display:flex;gap:12px;flex-wrap:wrap;margin:12px 0"><span class="btn btn-ghost">Draft ready</span><span class="btn btn-ghost">Your seat locked</span><span class="btn btn-ghost">Board live</span></div><p class="lede" style="margin-top:0">League code: <strong>'+((s.league&&s.league.code)||'')+'</strong></p>'+
 '<div style="display:flex;flex-direction:column;gap:4px;margin-top:6px;max-width:360px;border:1px solid #2a3228;border-radius:8px;padding:8px">'+
-'<details class="card" open style="border-top:3px solid var(--lime);max-width:380px"><summary style="font-weight:700;cursor:pointer;font-size:14px;padding:6px 0">Your team</summary>'+(mine&&mine.teamId!=null?'<p>You are locked to '+((ensureDraft(s,mine.pod).teams.find(team=>team.id===Number(mine.teamId))||{}).name||"your team")+'.</p><input id="home-rename" class="search" placeholder="New team name"><button class="btn btn-lime" id="home-rename-btn" style="margin-top:8px">Rename team</button><label style="margin-top:8px">Team logo</label><input id="home-photo" type="file" accept="image/*"><button class="btn" id="home-photo-clear" style="margin-top:8px">Clear logo</button><input id="link-name" class="search" placeholder="Already claimed? Type your name" style="margin-top:8px"><button class="btn" id="link-seat" style="margin-top:8px">Link this phone</button>':'<p>Claim a seat here. You only get one.</p><input id="link-name" class="search" placeholder="Already claimed? Type your name"><button class="btn" id="link-seat" style="margin-top:8px">Link this phone</button><label>Division</label><select id="home-pod" class="search">'+pods.map(p=>'<option value="'+p+'">'+podName(p)+'</option>').join("")+'</select><label>Team</label><select id="home-team" class="search"></select><input id="home-seat-name" class="search" placeholder="Your name" style="margin-top:8px"><button class="btn btn-lime" id="home-claim" style="margin-top:8px">Claim this team</button><input id="home-rename" class="search" placeholder="New team name" style="margin-top:8px"><button class="btn" id="home-rename-btn" style="margin-top:8px">Rename team</button><label style="margin-top:8px">Team logo</label><input id="home-photo" type="file" accept="image/*"><button class="btn" id="home-photo-clear" style="margin-top:8px">Clear logo</button>')+'</div>'+
+'<details class="card" open style="border-top:3px solid var(--lime);max-width:380px"><summary style="font-weight:700;cursor:pointer;font-size:14px;padding:6px 0">Your team</summary>'+(mine&&mine.teamId!=null?'<p>You are locked to '+((ensureDraft(s,mine.pod).teams.find(team=>team.id===Number(mine.teamId))||{}).name||"your team")+'.</p><input id="home-rename" class="search" placeholder="New team name"><button class="btn btn-lime" id="home-rename-btn" style="margin-top:8px">Rename team</button><label style="margin-top:8px;font-weight:700;color:#f5c518">Upload team logo</label><input id="home-photo" type="file" accept="image/*" style="margin-top:4px"><button class="btn" id="home-photo-clear" style="margin-top:8px">Clear logo</button><input id="link-name" class="search" placeholder="Already claimed? Type your name" style="margin-top:8px"><button class="btn" id="link-seat" style="margin-top:8px">Link this phone</button>':'<p>Claim a seat here. You only get one.</p><input id="link-name" class="search" placeholder="Already claimed? Type your name"><button class="btn" id="link-seat" style="margin-top:8px">Link this phone</button><label>Division</label><select id="home-pod" class="search">'+pods.map(p=>'<option value="'+p+'">'+podName(p)+'</option>').join("")+'</select><label>Team</label><select id="home-team" class="search"></select><input id="home-seat-name" class="search" placeholder="Your name" style="margin-top:8px"><button class="btn btn-lime" id="home-claim" style="margin-top:8px">Claim this team</button><input id="home-rename" class="search" placeholder="New team name" style="margin-top:8px"><button class="btn" id="home-rename-btn" style="margin-top:8px">Rename team</button><label style="margin-top:8px">Team logo</label><input id="home-photo" type="file" accept="image/*"><button class="btn" id="home-photo-clear" style="margin-top:8px">Clear logo</button>')+'</div>'+
 '<div class="command-center">'+
 '<details class="card" open><summary>Draft <svg viewBox="0 0 60 40" width="22" height="14" style="vertical-align:middle;margin:0 4px;border-radius:2px"><rect width="60" height="40" fill="#bf0a30"/><rect y="3" width="60" height="3" fill="#fff"/><rect y="9" width="60" height="3" fill="#fff"/><rect y="15" width="60" height="3" fill="#fff"/><rect y="21" width="60" height="3" fill="#fff"/><rect y="27" width="60" height="3" fill="#fff"/><rect y="33" width="60" height="3" fill="#fff"/><rect width="24" height="21" fill="#002868"/></svg></summary><p>Join a room or watch the board.</p><div class="join-row"><input id="join-code" placeholder="EAST-7K2"/><button class="btn btn-lime" id="join-btn">Join</button></div><div style="margin-top:10px">'+rooms+'</div></details>'+
 '<details class="card"><summary>League</summary><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn" href="#scores">Standings</a><a class="btn" href="#scoreboard">Scoreboard</a><a class="btn" href="#bracket">Bracket</a><a class="btn" href="#talk">Talk</a><a class="btn" href="#waiver">Waiver</a><a class="btn" href="#trade">Trades</a><a class="btn" href="#roster">Roster</a><a class="btn" href="#history">History</a><a class="btn" href="#matchup">Matchup</a><a class="btn" href="#payout">Payouts</a></div>'+( (Array.isArray(rivals)?rivals:Object.values(rivals||{})).length ? '<h2 style="margin:12px 0 6px">Rival Week</h2>'+(Array.isArray(rivals)?rivals:Object.values(rivals||{})).map(r=>'<div class="team-row"><strong>'+r.a+'</strong><span>vs</span><strong>'+r.b+'</strong></div>').join('') : '' )+'</details>'+
