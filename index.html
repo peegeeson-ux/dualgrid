@@ -2857,6 +2857,8 @@ function movePlayer(pod, teamId, playerId, to){
     lineup.ir = (existing.ir||[]).filter(p=>Number(p.id)!==Number(playerId));
     if(to==="ir"){
       if(!isOut(pl.name)){ alert(pl.name + " is not listed OUT/IR. Only injured players can go to IR."); return; }
+      const irCap = (rosterSettings && rosterSettings.ir) || 1;
+      if(lineup.ir.length >= irCap){ alert("IR is full (" + irCap + " spot" + (irCap>1?"s":"") + ")."); return; }
     }
     if(to==="starter"){
       if(isOut(pl.name)){ alert(pl.name + " is listed OUT. Move to IR instead."); return; }
@@ -3058,9 +3060,15 @@ const wrapOpen = mineHere ? '' : '<details '+(wasOpen?'open ':'')+'data-roster-k
       team.lineup.starters=(team.lineup.starters||[]).filter(p=>Number(p.id)!==id);
       team.lineup.bench=(team.lineup.bench||[]).filter(p=>Number(p.id)!==id);
       team.lineup.ir=(team.lineup.ir||[]).filter(p=>Number(p.id)!==id);
-      if(to==="starter") team.lineup.starters.push(pl);
-      else if(to==="ir") team.lineup.ir.push(pl);
-      else team.lineup.bench.push(pl);
+      if(to==="ir"){
+        if(!isOut(pl.name)){ alert(pl.name + " is not listed OUT/IR."); return; }
+        const irCap = (rosterSettings && rosterSettings.ir) || 1;
+        if(team.lineup.ir.length >= irCap){ alert("IR is full (" + irCap + " spot" + (irCap>1?"s":"") + ")."); return; }
+        team.lineup.ir.push(pl);
+      } else if(to==="starter"){
+        if(isOut(pl.name)){ alert(pl.name + " is listed OUT. Move to IR instead."); return; }
+        team.lineup.starters.push(pl);
+      } else team.lineup.bench.push(pl);
       // fail-safe check when moving to starter
       if(to==="starter" || true){
         const check = validateMustStart(team.lineup.starters, rosterSettings);
