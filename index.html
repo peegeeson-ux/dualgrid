@@ -1598,7 +1598,7 @@ function mySeat(pod){try{const v=(JSON.parse(localStorage.getItem('dualgrid-my-s
 function canEditTeam(state,pod,teamId){if(state.owner){ const mine=mySeat(pod); return !!(mine&&Number(mine.teamId)===Number(teamId)); } const mine=mySeat(pod); return !!(mine&&Number(mine.teamId)===Number(teamId));}
 function renameTeam(state,pod,teamId,name){if(!canEditTeam(state,pod,teamId)){alert('You can only rename your own team.');return;}const d=ensureDraft(state,pod);const team=d.teams[teamId];if(!team)return;const next=String(name||'').trim().slice(0,24);if(!next)return;team.name=next;save(state);publish(pod);}
 function setTeamPhoto(state,pod,teamId,photo){if(!canEditTeam(state,pod,teamId)){alert('You can only change your own picture.');return;}const d=ensureDraft(state,pod);const team=d.teams[teamId];if(!team)return;if(photo)team.photo=photo;else delete team.photo;save(state);publish(pod);}
-function resizeImage(file, maxW, maxH, quality, cb){
+function resizeImage(file, maxW, maxH, quality, cb, removeBg){
   const r = new FileReader();
   r.onload = ()=>{
     const img = new Image();
@@ -1613,22 +1613,17 @@ function resizeImage(file, maxW, maxH, quality, cb){
       c.width = w; c.height = h;
       const ctx = c.getContext("2d");
       ctx.drawImage(img, 0, 0, w, h);
-      // Remove solid/near-solid backgrounds
-      try{
-        const id = ctx.getImageData(0,0,w,h);
-        const d = id.data;
-        for(let i=0;i<d.length;i+=4){
-          const r=d[i],g=d[i+1],b=d[i+2];
-          const max=Math.max(r,g,b), min=Math.min(r,g,b);
-          // Remove near-white
-          if(r>230 && g>230 && b>230) d[i+3]=0;
-          // Remove near-black
-          else if(r<30 && g<30 && b<30) d[i+3]=0;
-          // Remove low-saturation (grayish) edges
-          else if(max-min < 18 && max > 200) d[i+3]=0;
-        }
-        ctx.putImageData(id,0,0);
-      }catch(e){}
+      if(removeBg){
+        try{
+          const id = ctx.getImageData(0,0,w,h);
+          const d = id.data;
+          for(let i=0;i<d.length;i+=4){
+            const r=d[i],g=d[i+1],b=d[i+2];
+            if(r>245 && g>245 && b>245) d[i+3]=0;
+          }
+          ctx.putImageData(id,0,0);
+        }catch(e){}
+      }
       cb(c.toDataURL("image/png"));
     };
     img.src = r.result;
@@ -1713,6 +1708,7 @@ root.innerHTML=header('<a class="btn btn-lime" href="#home">Home</a><a class="bt
 '<input id="league-name" class="search" value="'+leagueName+'" style="width:100%;margin-bottom:6px">'+
 '<button class="btn btn-lime" id="save-league" style="width:100%;margin-bottom:8px">Save name</button>'+
 '<label>League logo</label><input id="league-logo" type="file" accept="image/*" style="width:100%;margin-bottom:6px">'+
+'<label style="font-size:12px;color:#a5acaf"><input type="checkbox" id="league-remove-bg"> Remove white background</label>'+
 '<button class="btn" id="clear-logo" style="width:100%;margin-bottom:8px">Clear logo</button>'+
 (leagueLogo?'<img src="'+leagueLogo+'" alt="League" style="max-height:80px;border-radius:8px">':'')+
 '</div>'+
@@ -1761,7 +1757,7 @@ const ss=document.getElementById("save-size"); if(ss) ss.onclick=()=>{ if(!load(
 const sr=document.getElementById("save-rival"); if(sr) sr.onclick=()=>{ if(!load().owner)return; const a=(document.getElementById("rival-a").value||"").trim(); const b=(document.getElementById("rival-b").value||"").trim(); if(!a||!b)return; rivals=(Array.isArray(rivals)?rivals:Object.values(rivals||{})).concat([{a:a,b:b}]); publishRivals(); renderHome(); };
 document.querySelectorAll("[data-drop-rival]").forEach(btn=>btn.onclick=()=>{ if(!load().owner)return; const list=Array.isArray(rivals)?rivals:Object.values(rivals||{}); list.splice(Number(btn.dataset.dropRival),1); rivals=list; publishRivals(); renderHome(); });
 const sl=document.getElementById("save-league"); if(sl) sl.onclick=()=>{ if(!load().owner)return; const v=(document.getElementById("league-name").value||"").trim().slice(0,28); if(v){leagueName=v; const st=load(); const code=leagueCode(); if(st.league)st.league.name=v; (st.leagues||[]).forEach(l=>{if(l.code===code)l.name=v;}); save(st); publishLeague(); if(code)cloud.ref("leagues/"+code+"/name").set(v).catch(()=>{}); renderHome();} };
-const ll=document.getElementById("league-logo"); if(ll) ll.onchange=()=>{ if(!load().owner)return; const file=ll.files&&ll.files[0]; if(!file)return; resizeImage(file, 600, 600, 0.75, (dataUrl)=>{leagueLogo=dataUrl; const st=load(); const code=leagueCode(); (st.leagues||[]).forEach(l=>{if(l.code===code)l.logo=leagueLogo;}); save(st); publishLogo(); renderHome();}); };
+const ll=document.getElementById("league-logo"); if(ll) ll.onchange=()=>{ if(!load().owner)return; const file=ll.files&&ll.files[0]; if(!file)return; const removeBg=!!(document.getElementById("league-remove-bg")||{}).checked; resizeImage(file, 600, 600, 0.75, (dataUrl)=>{leagueLogo=dataUrl; const st=load(); const code=leagueCode(); (st.leagues||[]).forEach(l=>{if(l.code===code)l.logo=leagueLogo;}); save(st); publishLogo(); renderHome();}, removeBg); };
 const cl=document.getElementById("clear-logo"); if(cl) cl.onclick=()=>{ if(!load().owner)return; leagueLogo=""; publishLogo(); renderHome(); };
 }
 function renderPay(){
