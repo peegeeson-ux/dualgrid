@@ -1304,9 +1304,9 @@ async function loadFantasyProsPlayers(attempt) {
       (PLAYERS_FALLBACK||[]).forEach(fp => { if(fp.name) byName[fp.name.toLowerCase().trim()] = fp; });
       PLAYERS = data.players.map(pl => {
         const fb = byName[(pl.name||"").toLowerCase().trim()];
-        if(fb && (!pl.proj || pl.proj === 0)){
-          pl.proj = fb.proj;
-          pl.projWeek = fb.projWeek;
+        if(fb){
+          if(!pl.proj || pl.proj === 0) pl.proj = fb.proj;
+          if(!pl.projWeek || pl.projWeek === 0) pl.projWeek = fb.projWeek;
         }
         return pl;
       });
