@@ -3049,12 +3049,12 @@ const wrapOpen = mineHere ? '' : '<details '+(wasOpen?'open ':'')+'data-roster-k
       html+='<div class="card" style="background:#0a0a0a;border:1px solid #333;padding:10px">'+
         '<div style="font-size:11px;letter-spacing:1px;color:#c9a227;margin-bottom:8px">CHAMPIONSHIP RINGS</div>'+
         '<div style="display:flex;gap:8px;flex-wrap:wrap;min-height:40px;align-items:center;margin-bottom:12px">'+
-          (rings.length ? rings.map((r,i)=>'<div style="position:relative;width:42px;height:42px;border-radius:50%;border:3px solid #c9a227;background:#111;display:flex;align-items:center;justify-content:center;overflow:hidden" title="'+(r.year||"")+' Champion">'+(r.img?'<img src="'+r.img+'" style="width:100%;height:100%;object-fit:cover">':'<span style="font-size:10px;font-weight:800;color:#c9a227">'+(r.year||"★")+'</span>')+(s.owner?'<button data-del-ring="'+pod+'-'+team.id+'-'+i+'" style="position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:#c0392b;color:#fff;border:none;font-size:10px;line-height:1;cursor:pointer;padding:0">×</button>':'')+'</div>').join("") : '<span style="opacity:.5;font-size:12px">No rings yet</span>')+
+          (rings.length ? rings.map((r,i)=>'<div style="position:relative;width:52px;height:52px;border-radius:50%;border:3px solid #c9a227;background:#111;display:flex;align-items:center;justify-content:center;overflow:hidden" title="'+(r.year||"")+' Champion"><img src="'+(r.img||"championship-ring.png")+'" style="width:100%;height:100%;object-fit:cover">'+(s.owner?'<button data-del-ring="'+pod+'-'+team.id+'-'+i+'" style="position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:#c0392b;color:#fff;border:none;font-size:10px;line-height:1;cursor:pointer;padding:0">×</button>':'')+'</div>').join("") : '<span style="opacity:.5;font-size:12px">No rings yet</span>')+
           (s.owner ? '<button class="btn" data-add-ring="'+pod+'-'+team.id+'" style="margin-left:auto;font-size:11px">Add ring</button>' : '')+
         '</div>'+
         '<div style="font-size:11px;letter-spacing:1px;color:#c9a227;margin-bottom:8px">DIVISION BANNERS</div>'+
         '<div style="display:flex;gap:8px;flex-wrap:wrap;min-height:40px;align-items:center">'+
-          (banners.length ? banners.map((b,i)=>'<div style="position:relative;height:36px;border-radius:4px;border:2px solid #c9a227;background:#111;display:flex;align-items:center;overflow:hidden;padding:0 4px" title="'+(b.year||"")+' Division Champion">'+(b.img?'<img src="'+b.img+'" style="height:100%;object-fit:cover">':'<span style="font-size:10px;font-weight:800;color:#c9a227">'+(b.year||"BANNER")+'</span>')+(s.owner?'<button data-del-banner="'+pod+'-'+team.id+'-'+i+'" style="position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:#c0392b;color:#fff;border:none;font-size:10px;line-height:1;cursor:pointer;padding:0">×</button>':'')+'</div>').join("") : '<span style="opacity:.5;font-size:12px">No banners yet</span>')+
+          (banners.length ? banners.map((b,i)=>'<div style="position:relative;height:42px;border-radius:4px;border:2px solid #c9a227;background:#111;display:flex;align-items:center;overflow:hidden" title="'+(b.year||"")+' Division Champion"><img src="'+(b.img||"division-banner.png")+'" style="height:100%;object-fit:cover">'+(s.owner?'<button data-del-banner="'+pod+'-'+team.id+'-'+i+'" style="position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:#c0392b;color:#fff;border:none;font-size:10px;line-height:1;cursor:pointer;padding:0">×</button>':'')+'</div>').join("") : '<span style="opacity:.5;font-size:12px">No banners yet</span>')+
           (s.owner ? '<button class="btn" data-add-banner="'+pod+'-'+team.id+'" style="margin-left:auto;font-size:11px">Add banner</button>' : '')+
         '</div></div>';
 
@@ -3184,23 +3184,13 @@ document.querySelectorAll("[data-override]").forEach(cb=>{
       const key = btn.dataset.addRing;
       const year = prompt("Year of the ring? (e.g. 2026)") || "";
       if(!year) return;
-      const input = document.createElement("input");
-      input.type = "file";
-      input.accept = "image/*";
-      input.onchange = ()=>{
-        const f = input.files && input.files[0];
-        if(!f) return;
-        resizeImage(f, 200, 200, 0.7, (dataUrl)=>{
-          const st = load();
-          st.rings = st.rings || {};
-          st.rings[key] = st.rings[key] || [];
-          st.rings[key].push({ year: year.slice(0,4), img: dataUrl });
-          save(st);
-          publishRings();
-          renderRoster();
-        }, false);
-      };
-      input.click();
+      const st = load();
+      st.rings = st.rings || {};
+      st.rings[key] = st.rings[key] || [];
+      st.rings[key].push({ year: year.slice(0,4) });
+      save(st);
+      publishRings();
+      renderRoster();
     };
   });
   document.querySelectorAll("[data-add-banner]").forEach(btn=>{
@@ -3209,23 +3199,13 @@ document.querySelectorAll("[data-override]").forEach(cb=>{
       const key = btn.dataset.addBanner;
       const year = prompt("Year of the banner? (e.g. 2026)") || "";
       if(!year) return;
-      const input = document.createElement("input");
-      input.type = "file";
-      input.accept = "image/*";
-      input.onchange = ()=>{
-        const f = input.files && input.files[0];
-        if(!f) return;
-        resizeImage(f, 400, 150, 0.7, (dataUrl)=>{
-          const st = load();
-          st.banners = st.banners || {};
-          st.banners[key] = st.banners[key] || [];
-          st.banners[key].push({ year: year.slice(0,4), img: dataUrl });
-          save(st);
-          publishBanners();
-          renderRoster();
-        }, false);
-      };
-      input.click();
+      const st = load();
+      st.banners = st.banners || {};
+      st.banners[key] = st.banners[key] || [];
+      st.banners[key].push({ year: year.slice(0,4) });
+      save(st);
+      publishBanners();
+      renderRoster();
     };
   });
   document.querySelectorAll("[data-del-banner]").forEach(btn=>{
