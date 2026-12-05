@@ -1598,6 +1598,48 @@ function mySeat(pod){try{const v=(JSON.parse(localStorage.getItem('dualgrid-my-s
 function canEditTeam(state,pod,teamId){if(state.owner){ const mine=mySeat(pod); return !!(mine&&Number(mine.teamId)===Number(teamId)); } const mine=mySeat(pod); return !!(mine&&Number(mine.teamId)===Number(teamId));}
 function renameTeam(state,pod,teamId,name){if(!canEditTeam(state,pod,teamId)){alert('You can only rename your own team.');return;}const d=ensureDraft(state,pod);const team=d.teams[teamId];if(!team)return;const next=String(name||'').trim().slice(0,24);if(!next)return;team.name=next;save(state);publish(pod);}
 function setTeamPhoto(state,pod,teamId,photo){if(!canEditTeam(state,pod,teamId)){alert('You can only change your own picture.');return;}const d=ensureDraft(state,pod);const team=d.teams[teamId];if(!team)return;if(photo)team.photo=photo;else delete team.photo;save(state);publish(pod);}
+function resizeImage(file, maxW, maxH, quality, cb){
+  const r = new FileReader();
+  r.onload = ()=>{
+    const img = new Image();
+    img.onload = ()=>{
+      let w = img.width, h = img.height;
+      if(w > maxW || h > maxH){
+        const ratio = Math.min(maxW/w, maxH/h);
+        w = Math.round(w * ratio);
+        h = Math.round(h * ratio);
+      }
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      const ctx = c.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+      // Remove solid background (sample corners, remove similar pixels)
+      try{
+        const id = ctx.getImageData(0,0,w,h);
+        const d = id.data;
+        const corners = [
+          [0,0],[w-1,0],[0,h-1],[w-1,h-1]
+        ];
+        const bg = [];
+        corners.forEach(([x,y])=>{
+          const i = (y*w+x)*4;
+          bg.push([d[i],d[i+1],d[i+2]]);
+        });
+        const avg = bg.reduce((a,c)=>[a[0]+c[0],a[1]+c[1],a[2]+c[2]],[0,0,0]).map(v=>v/4);
+        const thresh = 40;
+        for(let i=0;i<d.length;i+=4){
+          const dist = Math.abs(d[i]-avg[0])+Math.abs(d[i+1]-avg[1])+Math.abs(d[i+2]-avg[2]);
+          if(dist < thresh) d[i+3] = 0;
+        }
+        ctx.putImageData(id,0,0);
+      }catch(e){}
+      cb(c.toDataURL("image/png"));
+    };
+    img.src = r.result;
+  };
+  r.readAsDataURL(file);
+}
+
 function seatCount(s){return podsOf(s).length*teamCount();}
 function pot(s){return seatCount(s)*(Number(s.payout.buyIn)||0);}
 function commishTake(s){return s.payout.useCommish?pot(s)*((Number(s.payout.commishPct)||0)/100):0;}
@@ -1631,7 +1673,7 @@ const claimed=document.getElementById("claimed-names"); if(claimed){const names=
 const dlink=document.getElementById("desk-link"); if(dlink) dlink.onclick=()=>linkByName(document.getElementById("desk-link-name").value);
 const hc=document.getElementById("home-claim"); if(hc) hc.onclick=()=>{ if((JSON.parse(localStorage.getItem("dualgrid-my-seats")||"{}")[leagueCode()])){alert("You already have a team."); return;} const pod=document.getElementById("home-pod").value; const teamId=Number(document.getElementById("home-team").value); const name=document.getElementById("home-seat-name").value; const st=load(); claimSeat(st,pod,teamId,name); save(st); publish(pod); renderHome();};
 const hr=document.getElementById("home-rename-btn"); if(hr) hr.onclick=()=>{const mine=JSON.parse(localStorage.getItem("dualgrid-my-seat")||"null"); if(!mine)return; const st=load(); const team=ensureDraft(st,mine.pod).teams.find(team=>team.id===Number(mine.teamId)); const next=(document.getElementById("home-rename").value||"").trim().slice(0,24); if(team&&next){team.name=next; save(st); publish(mine.pod); renderHome();}};
-const hp=document.getElementById("home-photo"); if(hp) hp.onchange=()=>{const f=hp.files[0]; if(!f)return; const r=new FileReader(); r.onload=()=>{const mine=JSON.parse(localStorage.getItem("dualgrid-my-seat")||"null"); if(!mine)return; const st=load(); setTeamPhoto(st,mine.pod,mine.teamId,r.result); renderHome();}; r.readAsDataURL(f);};
+const hp=document.getElementById("home-photo"); if(hp) hp.onchange=()=>{const f=hp.files[0]; if(!f)return; resizeImage(f, 400, 400, 0.7, (dataUrl)=>{const mine=JSON.parse(localStorage.getItem("dualgrid-my-seat")||"null"); if(!mine)return; const st=load(); setTeamPhoto(st,mine.pod,mine.teamId,dataUrl); renderHome();});};
 const hpc=document.getElementById("home-photo-clear"); if(hpc) hpc.onclick=()=>{const mine=JSON.parse(localStorage.getItem("dualgrid-my-seat")||"null"); if(!mine)return; const st=load(); setTeamPhoto(st,mine.pod,mine.teamId,""); renderHome();};
 const homePod=document.getElementById("home-pod"); if(homePod){}
 const cb=document.getElementById("commish-btn"); if(cb) cb.onclick=()=>{ if(grantCommish(document.getElementById("commish-code").value)) renderHome(); }; const easy=document.getElementById("easy-unlock"); if(easy) easy.onclick=()=>{ const s=load(); s.owner=true; s.commish=s.commish||{}; s.commish[leagueCode()||"default"]=true; save(s); try{localStorage.setItem("dualgrid_owner","1");}catch(e){} alert("Unlocked as commissioner."); renderHome(); };
@@ -1707,7 +1749,7 @@ const cb=document.getElementById("commish-btn"); if(cb) cb.onclick=()=>{ if(gran
 const fillDesk=()=>{const sel=document.getElementById("desk-pod"); if(!sel)return; const d=ensureDraft(load(),sel.value); const isOwner=!!load().owner; document.getElementById("desk-team").innerHTML=d.teams.map(team=>{ const locked=!!team.ownerName && !isOwner; return '<option value="'+team.id+'"'+(locked?' disabled':'')+'>'+team.name+(team.ownerName?" · LOCKED · "+team.ownerName:"")+'</option>'; }).join("");};
 const dp=document.getElementById("desk-pod"); if(dp){dp.onchange=fillDesk; fillDesk();}
 const dr=document.getElementById("desk-rename-btn"); if(dr) dr.onclick=()=>{if(!load().owner)return; const pod=document.getElementById("desk-pod").value; const teamId=Number(document.getElementById("desk-team").value); const next=(document.getElementById("desk-rename").value||"").trim().slice(0,24); if(!next)return; const st=load(); const team=ensureDraft(st,pod).teams.find(team=>team.id===teamId); if(team){team.name=next; save(st); publish(pod); renderHome();}};
-const deskPhoto=document.getElementById("desk-photo"); if(deskPhoto) deskPhoto.onchange=()=>{const f=deskPhoto.files[0]; if(!f)return; const r=new FileReader(); r.onload=()=>{const pod=document.getElementById("desk-pod").value; const teamId=Number(document.getElementById("desk-team").value); const st=load(); setTeamPhoto(st,pod,teamId,r.result); renderHome();}; r.readAsDataURL(f);};
+const deskPhoto=document.getElementById("desk-photo"); if(deskPhoto) deskPhoto.onchange=()=>{const f=deskPhoto.files[0]; if(!f)return; resizeImage(f, 400, 400, 0.7, (dataUrl)=>{const pod=document.getElementById("desk-pod").value; const teamId=Number(document.getElementById("desk-team").value); const st=load(); setTeamPhoto(st,pod,teamId,dataUrl); renderHome();});};
 const dpc=document.getElementById("desk-photo-clear"); if(dpc) dpc.onclick=()=>{const pod=document.getElementById("desk-pod").value; const teamId=Number(document.getElementById("desk-team").value); const st=load(); setTeamPhoto(st,pod,teamId,""); renderHome();};
 const dc=document.getElementById("desk-claim"); if(dc) dc.onclick=()=>{const st=load(); const pod=document.getElementById("desk-pod").value; claimSeat(st,pod,Number(document.getElementById("desk-team").value),document.getElementById("desk-seat-name").value); save(st); publish(pod); renderHome();};
 const dclear=document.getElementById("desk-clear"); if(dclear) dclear.onclick=()=>{if(!load().owner)return; const pod=document.getElementById("desk-pod").value; const teamId=Number(document.getElementById("desk-team").value); const st=load(); claimSeat(st,pod,teamId,"",true); save(st); publish(pod); renderHome();};
@@ -1721,7 +1763,7 @@ const ss=document.getElementById("save-size"); if(ss) ss.onclick=()=>{ if(!load(
 const sr=document.getElementById("save-rival"); if(sr) sr.onclick=()=>{ if(!load().owner)return; const a=(document.getElementById("rival-a").value||"").trim(); const b=(document.getElementById("rival-b").value||"").trim(); if(!a||!b)return; rivals=(Array.isArray(rivals)?rivals:Object.values(rivals||{})).concat([{a:a,b:b}]); publishRivals(); renderHome(); };
 document.querySelectorAll("[data-drop-rival]").forEach(btn=>btn.onclick=()=>{ if(!load().owner)return; const list=Array.isArray(rivals)?rivals:Object.values(rivals||{}); list.splice(Number(btn.dataset.dropRival),1); rivals=list; publishRivals(); renderHome(); });
 const sl=document.getElementById("save-league"); if(sl) sl.onclick=()=>{ if(!load().owner)return; const v=(document.getElementById("league-name").value||"").trim().slice(0,28); if(v){leagueName=v; const st=load(); const code=leagueCode(); if(st.league)st.league.name=v; (st.leagues||[]).forEach(l=>{if(l.code===code)l.name=v;}); save(st); publishLeague(); if(code)cloud.ref("leagues/"+code+"/name").set(v).catch(()=>{}); renderHome();} };
-const ll=document.getElementById("league-logo"); if(ll) ll.onchange=()=>{ if(!load().owner)return; const file=ll.files&&ll.files[0]; if(!file)return; if(file.size>350000){alert("Use a smaller picture, under 350k."); return;} const reader=new FileReader(); reader.onload=()=>{leagueLogo=String(reader.result||""); const st=load(); const code=leagueCode(); (st.leagues||[]).forEach(l=>{if(l.code===code)l.logo=leagueLogo;}); save(st); publishLogo(); renderHome();}; reader.readAsDataURL(file); };
+const ll=document.getElementById("league-logo"); if(ll) ll.onchange=()=>{ if(!load().owner)return; const file=ll.files&&ll.files[0]; if(!file)return; resizeImage(file, 600, 600, 0.75, (dataUrl)=>{leagueLogo=dataUrl; const st=load(); const code=leagueCode(); (st.leagues||[]).forEach(l=>{if(l.code===code)l.logo=leagueLogo;}); save(st); publishLogo(); renderHome();}); };
 const cl=document.getElementById("clear-logo"); if(cl) cl.onclick=()=>{ if(!load().owner)return; leagueLogo=""; publishLogo(); renderHome(); };
 }
 function renderPay(){
@@ -1890,7 +1932,7 @@ const fc=document.getElementById("force-clear"); if(fc){ fc.onclick=()=>{ if(win
 const claim=document.getElementById("claim"); if(claim) claim.onclick=()=>{ const st=load(); const id=Number((document.getElementById("actor")||{}).value||0); claimSeat(st,pod,id,(document.getElementById("seat-name")||{}).value||""); paint(); };
 const clearer=document.getElementById("clear-seat"); if(clearer) clearer.onclick=()=>{ if(!confirm("Clear this seat for everyone?"))return; const st=load(); const id=Number((document.getElementById("actor")||{}).value||0); claimSeat(st,pod,id,"",true); paint(); };
 const rn=document.getElementById("save-team-name"); if(rn) rn.onclick=()=>{const st=load(); const id=Number((document.getElementById("actor")||{}).value||0); renameTeam(st,pod,id,(document.getElementById("team-rename")||{}).value||""); paint();};
-const tp=document.getElementById("team-photo"); if(tp) tp.onchange=()=>{const file=tp.files&&tp.files[0]; if(!file)return; if(file.size>350000){alert("Use a smaller picture, under 350k."); return;} const reader=new FileReader(); reader.onload=()=>{setTeamPhoto(load(),pod,Number((document.getElementById("actor")||{}).value||0),String(reader.result||"")); paint();}; reader.readAsDataURL(file);};
+const tp=document.getElementById("team-photo"); if(tp) tp.onchange=()=>{const file=tp.files&&tp.files[0]; if(!file)return; resizeImage(file, 400, 400, 0.7, (dataUrl)=>{setTeamPhoto(load(),pod,Number((document.getElementById("actor")||{}).value||0),dataUrl); paint();});};
 };
 window._paint=paint;paint();
 }
@@ -3826,16 +3868,13 @@ function renderSettings(){
   const tlf = document.getElementById("team-logo-file");
   if(tlf) tlf.onchange = ()=>{
     const f = tlf.files && tlf.files[0]; if(!f) return;
-    if(f.size > 350000){ alert("Use a smaller picture, under 350k."); return; }
-    const r = new FileReader();
-    r.onload = ()=>{
+    resizeImage(f, 400, 400, 0.7, (dataUrl)=>{
       const pod = logoPod.value;
       const teamId = Number(logoTeam.value);
-      setTeamPhoto(load(), pod, teamId, String(r.result||""));
+      setTeamPhoto(load(), pod, teamId, dataUrl);
       alert("Team logo updated.");
       renderSettings();
-    };
-    r.readAsDataURL(f);
+    });
   };
   const ctl = document.getElementById("clear-team-logo");
   if(ctl) ctl.onclick = ()=>{
