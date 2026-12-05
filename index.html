@@ -2626,7 +2626,7 @@ function renderWaiver(){
   ["east","west","north","south"].forEach(div=>{
     const dd=ensureDraft(s,div);
     (dd.teams||[]).forEach(t=>{
-      (t.picks||[]).forEach(p=>{ if(p&&p.id) taken.add(Number(p.id)); });
+      (t.picks||[]).forEach(p=>{ if(p&&p.id!=null) taken.add(Number(p.id)); });
       if(t.lineup){
         ["starters","bench","ir"].forEach(slot=>{
           (t.lineup[slot]||[]).forEach(p=>{ if(p&&p.id) taken.add(Number(p.id)); });
@@ -2634,7 +2634,8 @@ function renderWaiver(){
       }
     });
   });
-  const free=PLAYERS.filter(p=>!taken.has(p.id));
+  const free=PLAYERS.filter(p=>!taken.has(Number(p.id)));
+  console.log("Rostered count:", taken.size, "Free:", free.length, "Sample rostered:", Array.from(taken).slice(0,5));
   const q=rec.waiverQ||"";
   const shown=free.filter(p=>{
   const qMatch = !q || (p.name||"").toLowerCase().includes(q.toLowerCase());
