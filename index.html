@@ -2076,7 +2076,7 @@ if(btn) btn.onclick=()=>{
     if(!rows[k])rows[k]={w:0,l:0,pf:0,pa:0};
     rows[k][f]=Number(inp.value)||0;
   });
-  st.records.slap={home:document.getElementById("slap-home").value,away:document.getElementById("slap-away").value};
+  const sh=document.getElementById("slap-home"), sa=document.getElementById("slap-away"); if(sh&&sa) st.records.slap={home:sh.value,away:sa.value};
   save(st);
   publishRecords();
   alert("Week saved for every phone.");
