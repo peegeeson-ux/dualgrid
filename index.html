@@ -2621,10 +2621,17 @@ function renderWaiver(){
   window.waiverPod = pod;
   const claims=(rec.claims||[]).filter(c=>c.pod===pod);
   const taken=new Set(claims.map(c=>c.id));
-  // only hide players rostered in THIS division
-  const d=ensureDraft(s,pod);
-  (d.teams||[]).forEach(t=>{
-    (t.picks||[]).forEach(p=>{ if(p&&p.id) taken.add(Number(p.id)); });
+  // hide players rostered in ANY division
+  ["east","west","north","south"].forEach(div=>{
+    const dd=ensureDraft(s,div);
+    (dd.teams||[]).forEach(t=>{
+      (t.picks||[]).forEach(p=>{ if(p&&p.id) taken.add(Number(p.id)); });
+      if(t.lineup){
+        ["starters","bench","ir"].forEach(slot=>{
+          (t.lineup[slot]||[]).forEach(p=>{ if(p&&p.id) taken.add(Number(p.id)); });
+        });
+      }
+    });
   });
   const free=PLAYERS.filter(p=>!taken.has(p.id));
   const q=rec.waiverQ||"";
