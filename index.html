@@ -172,6 +172,10 @@ dataRef("drafts").on("value", snap => {
 
 
 
+
+setTimeout(autoCloseIfNeeded, 2000);
+setInterval(autoCloseIfNeeded, 5*60*1000);
+
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js">
 dataRef("drafts").on("value", snap => {
@@ -1051,8 +1055,21 @@ function closeWeek(week){
   renderStandings();
 }
 function autoCloseIfNeeded(){
-  // Disabled — commissioner closes weeks manually
-  return;
+  // Automatically close the finished week at Tuesday 5am ET
+  const now = new Date();
+  const et = new Date(now.toLocaleString("en-US", {timeZone:"America/New_York"}));
+  const day = et.getDay();
+  const hour = et.getHours();
+  if(day !== 2 || hour < 5) return;
+  const s = load();
+  if(!s.records) return;
+  // Before 2pm the week number is still the one that just finished
+  const finishedWeek = currentNflWeek();
+  const key = "w"+finishedWeek;
+  if(s.records.counted && s.records.counted[key]) return;
+  // Only the commissioner device should write the close
+  if(!s.owner) return;
+  closeWeek(finishedWeek);
 }
 function autoProcessWaivers(){
   if(!load().owner) return;
