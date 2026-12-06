@@ -2203,7 +2203,7 @@ function startVisualLottery(pod){
   const s=load(); const d=ensureDraft(s,pod);
   const teams=d.teams.slice();
   const weighted=[];
-  teams.forEach((team,i)=>{
+  teams.forEach((team)=>{
     const key=pod+"-"+team.id;
     const row=(s.records&&s.records.rows&&s.records.rows[key])||{w:0,l:0};
     const useWeight=document.getElementById("lottery-weighted") ? document.getElementById("lottery-weighted").checked : true;
@@ -2211,18 +2211,33 @@ function startVisualLottery(pod){
     for(let n=0;n<weight;n++) weighted.push({id:team.id, name:team.name});
   });
   const overlay=document.createElement("div");
-  overlay.style.cssText="position:fixed;inset:0;background:#000c;z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px";
-  overlay.innerHTML='<div style="text-align:center;color:#fff"><img src="'+(leagueLogo||"")+'" style="height:80px;object-fit:contain;margin-bottom:8px" onerror="this.style.display=\'none\'"><div style="font-size:28px;font-weight:900;font-family:Oswald,sans-serif">'+(leagueName||"LEAGUE")+' DRAFT LOTTERY</div></div><div id="lottery-machine" style="position:relative;width:320px;height:420px;background:linear-gradient(#1e3a8a,#1e40af);border-radius:16px;box-shadow:0 20px 40px #000;overflow:hidden"><div id="tumbler" style="position:absolute;left:40px;top:40px;width:240px;height:240px;background:radial-gradient(circle at 40% 40%,#fff3,#0003);border:4px solid #fff;border-radius:50%;overflow:hidden"></div><div style="position:absolute;bottom:20px;left:0;right:0;text-align:center;color:#fff;font-weight:900;font-size:18px" id="lottery-status">DRAWING...</div></div><div id="lottery-results" style="color:#fff;font-weight:700;font-size:16px;text-align:center;min-height:40px"></div>';
+  overlay.style.cssText="position:fixed;inset:0;background:radial-gradient(circle at 50% 40%,#1a1a2e,#0a0a0f);z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:30px;font-family:Oswald,sans-serif";
+  overlay.innerHTML=`
+    <div style="text-align:center">
+      <img src="${leagueLogo||''}" style="height:90px;object-fit:contain;filter:drop-shadow(0 0 20px #c6f25a)" onerror="this.style.display='none'">
+      <div style="font-size:36px;font-weight:900;color:#fff;letter-spacing:2px;text-shadow:0 0 20px #c6f25a;margin-top:8px">${leagueName||'LEAGUE'} DRAFT LOTTERY</div>
+    </div>
+    <div id="lottery-machine" style="position:relative;width:380px;height:480px;background:linear-gradient(180deg,#1e3a8a 0%,#0f172a 100%);border-radius:20px;box-shadow:0 30px 60px rgba(0,0,0,.6), inset 0 0 30px rgba(198,242,90,.1);border:3px solid #334155">
+      <div style="position:absolute;top:12px;left:0;right:0;text-align:center;color:#c6f25a;font-weight:900;font-size:14px;letter-spacing:3px">DRAFT LOTTERY</div>
+      <div id="tumbler" style="position:absolute;left:50px;top:50px;width:280px;height:280px;background:radial-gradient(circle at 35% 35%, rgba(255,255,255,.15), rgba(0,0,0,.4));border:6px solid rgba(255,255,255,.3);border-radius:50%;box-shadow:inset 0 0 40px rgba(0,0,0,.5), 0 0 30px rgba(198,242,90,.2);overflow:hidden"></div>
+      <div style="position:absolute;bottom:24px;left:0;right:0;text-align:center">
+        <div id="lottery-status" style="color:#fff;font-weight:900;font-size:22px;letter-spacing:1px">TUMBLING...</div>
+      </div>
+    </div>
+    <div id="lottery-results" style="color:#fff;font-weight:700;font-size:18px;text-align:center;min-height:60px;max-width:500px"></div>
+  `;
   document.body.appendChild(overlay);
   const tumbler=overlay.querySelector("#tumbler");
   const balls=[];
+  const colors=["#ef4444","#f97316","#eab308","#22c55e","#3b82f6","#8b5cf6","#ec4899","#14b8a6"];
   weighted.forEach((b,i)=>{
     const el=document.createElement("div");
-    el.style.cssText="position:absolute;width:28px;height:28px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;font-size:9px;font-weight:900;box-shadow:0 2px 4px #000";
+    const col=colors[i%colors.length];
+    el.style.cssText=`position:absolute;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,${col});color:#111;display:grid;place-items:center;font-size:10px;font-weight:900;box-shadow:0 3px 8px rgba(0,0,0,.5), inset 0 -2px 4px rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.4)`;
     el.textContent=b.name.slice(0,3).toUpperCase();
     el.dataset.id=b.id;
     tumbler.appendChild(el);
-    balls.push({el,x:Math.random()*180,y:Math.random()*180,vx:(Math.random()-0.5)*4,vy:(Math.random()-0.5)*4,id:b.id,name:b.name});
+    balls.push({el,x:40+Math.random()*180,y:40+Math.random()*180,vx:(Math.random()-0.5)*2.2,vy:(Math.random()-0.5)*2.2,id:b.id,name:b.name});
   });
   let drawn=[];
   let drawing=true;
@@ -2230,8 +2245,9 @@ function startVisualLottery(pod){
     if(!drawing)return;
     balls.forEach(b=>{
       b.x+=b.vx; b.y+=b.vy;
-      if(b.x<0||b.x>200)b.vx*=-1;
-      if(b.y<0||b.y>200)b.vy*=-1;
+      if(b.x<8||b.x>230)b.vx*=-0.95;
+      if(b.y<8||b.y>230)b.vy*=-0.95;
+      b.vx*=0.995; b.vy*=0.995;
       b.el.style.left=b.x+"px"; b.el.style.top=b.y+"px";
     });
     requestAnimationFrame(animate);
@@ -2244,18 +2260,22 @@ function startVisualLottery(pod){
       const st=load(); const draft=ensureDraft(st,pod);
       draft.order=drawn.map(d=>d.id); draft.racing=false; save(st); publish(pod);
       overlay.querySelector("#lottery-status").textContent="COMPLETE";
-      setTimeout(()=>{overlay.remove(); if(window._paint)window._paint();}, 2500);
+      overlay.querySelector("#lottery-status").style.color="#c6f25a";
+      setTimeout(()=>{overlay.remove(); if(window._paint)window._paint();}, 3000);
       return;
     }
     const remaining=balls.filter(b=>!drawn.find(d=>d.id===b.id));
     if(!remaining.length)return;
     const pick=remaining[Math.floor(Math.random()*remaining.length)];
     drawn.push(pick);
-    overlay.querySelector("#lottery-results").innerHTML+='<div>Pick '+pickNum+': <b>'+pick.name+'</b></div>';
+    pick.el.style.transform="scale(1.4)";
+    pick.el.style.boxShadow="0 0 20px #c6f25a";
+    overlay.querySelector("#lottery-status").textContent="PICK "+pickNum;
+    overlay.querySelector("#lottery-results").innerHTML+='<div style="margin:6px 0;font-size:20px">'+pickNum+'. <b style="color:#c6f25a">'+pick.name+'</b></div>';
     pickNum++;
-    setTimeout(drawNext, 1200);
+    setTimeout(drawNext, 1800);
   }
-  setTimeout(drawNext, 800);
+  setTimeout(drawNext, 2500);
 }
 
 function renderDash(){
