@@ -2211,27 +2211,39 @@ function startVisualLottery(pod){
     for(let n=0;n<weight;n++) weighted.push({id:team.id, name:team.name});
   });
   const overlay=document.createElement("div");
-  overlay.style.cssText="position:fixed;inset:0;background:#000;z-index:9999;display:flex;align-items:center;justify-content:center;gap:40px;font-family:Oswald,sans-serif;overflow:hidden";
+  overlay.style.cssText="position:fixed;inset:0;background:linear-gradient(180deg,#1e293b,#0f172a);z-index:9999;display:flex;align-items:center;justify-content:center;gap:30px;font-family:Oswald,sans-serif;overflow:hidden";
   overlay.innerHTML=`
-    <div style="position:absolute;inset:0;background:radial-gradient(circle at 30% 40%, rgba(30,58,138,.4), #000 70%)"></div>
+    <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 40%, rgba(30,41,59,.6), transparent 70%)"></div>
+    <div id="desks" style="position:absolute;inset:0;z-index:1;pointer-events:none"></div>
     <div style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center">
-      <div style="font-size:28px;font-weight:900;color:#fff;letter-spacing:3px;text-shadow:0 0 20px #c6f25a;margin-bottom:12px">OFFICIAL DRAW</div>
-      <div id="lottery-machine" style="position:relative;width:280px;height:360px">
-        <div style="position:absolute;left:20px;top:0;width:240px;height:280px;background:linear-gradient(180deg,#1e3a8a,#0f172a);border-radius:120px 120px 40px 40px;border:6px solid #475569;box-shadow:inset 0 0 40px rgba(0,0,0,.5), 0 0 40px rgba(198,242,90,.2);overflow:hidden" id="tumbler"></div>
-        <div style="position:absolute;left:110px;top:260px;width:60px;height:80px;background:linear-gradient(180deg,#334155,#1e293b);border-radius:0 0 20px 20px;border:4px solid #64748b"></div>
-        <div id="exit-tube" style="position:absolute;left:125px;top:320px;width:30px;height:40px;background:#0f172a;border-radius:0 0 15px 15px;border:3px solid #64748b;overflow:hidden"></div>
+      <div style="font-size:24px;font-weight:900;color:#c6f25a;letter-spacing:4px;margin-bottom:8px">DRAFT LOTTERY</div>
+      <div id="lottery-machine" style="position:relative;width:260px;height:340px">
+        <div style="position:absolute;left:10px;top:0;width:240px;height:260px;background:radial-gradient(circle at 40% 30%, rgba(255,255,255,.15), rgba(15,23,42,.8));border-radius:120px 120px 30px 30px;border:8px solid #64748b;box-shadow:inset 0 0 50px rgba(0,0,0,.6), 0 10px 30px rgba(0,0,0,.5);overflow:hidden" id="tumbler"></div>
+        <div style="position:absolute;left:100px;top:240px;width:60px;height:70px;background:linear-gradient(180deg,#475569,#334155);border-radius:0 0 16px 16px;border:5px solid #94a3b8"></div>
+        <div id="exit-tube" style="position:absolute;left:112px;top:300px;width:36px;height:40px;background:#1e293b;border-radius:0 0 18px 18px;border:4px solid #94a3b8;overflow:hidden"></div>
       </div>
     </div>
-    <div style="position:relative;z-index:2;width:320px;background:rgba(15,23,42,.9);border:3px solid #c6f25a;border-radius:16px;padding:16px;box-shadow:0 0 30px rgba(198,242,90,.3)">
-      <div style="text-align:center;margin-bottom:12px">
-        <img src="${leagueLogo||''}" style="height:60px;object-fit:contain" onerror="this.style.display='none'">
-        <div style="font-size:20px;font-weight:900;color:#c6f25a">${leagueName||'LEAGUE'}</div>
-        <div style="font-size:12px;color:#fff;letter-spacing:2px">DRAFT ORDER</div>
+    <div style="position:relative;z-index:2;width:300px;background:rgba(15,23,42,.95);border:3px solid #c6f25a;border-radius:12px;padding:14px;box-shadow:0 0 25px rgba(198,242,90,.25)">
+      <div style="text-align:center;margin-bottom:10px">
+        <img src="${leagueLogo||''}" style="height:50px;object-fit:contain" onerror="this.style.display='none'">
+        <div style="font-size:18px;font-weight:900;color:#c6f25a">${leagueName||'LEAGUE'}</div>
+        <div style="font-size:11px;color:#94a3b8;letter-spacing:1px">DRAFT ORDER</div>
       </div>
-      <div id="lottery-board" style="display:flex;flex-direction:column;gap:6px"></div>
+      <div id="lottery-board" style="display:flex;flex-direction:column;gap:5px"></div>
     </div>
   `;
   document.body.appendChild(overlay);
+  const desks=overlay.querySelector("#desks");
+  teams.forEach((team,i)=>{
+    const desk=document.createElement("div");
+    const angle=(i/teams.length)*Math.PI*2;
+    const radius=42;
+    const x=50+Math.cos(angle)*radius;
+    const y=50+Math.sin(angle)*radius*0.6;
+    desk.style.cssText=`position:absolute;left:${x}%;top:${y}%;transform:translate(-50%,-50%);background:#1e293b;border:2px solid #475569;border-radius:6px;padding:6px 10px;font-size:11px;font-weight:700;color:#fff;white-space:nowrap;opacity:.7`;
+    desk.textContent=team.name;
+    desks.appendChild(desk);
+  });
   const tumbler=overlay.querySelector("#tumbler");
   const board=overlay.querySelector("#lottery-board");
   const balls=[];
@@ -2239,11 +2251,11 @@ function startVisualLottery(pod){
   weighted.forEach((b,i)=>{
     const el=document.createElement("div");
     const col=colors[i%colors.length];
-    el.style.cssText=`position:absolute;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,${col});color:#111;display:grid;place-items:center;font-size:9px;font-weight:900;box-shadow:0 2px 6px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.4)`;
+    el.style.cssText=`position:absolute;width:32px;height:32px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,${col});color:#111;display:grid;place-items:center;font-size:8px;font-weight:900;box-shadow:0 2px 4px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.3)`;
     el.textContent=b.name.slice(0,3).toUpperCase();
     el.dataset.id=b.id;
     tumbler.appendChild(el);
-    balls.push({el,x:20+Math.random()*160,y:20+Math.random()*180,vx:(Math.random()-0.5)*1.5,vy:(Math.random()-0.5)*1.5,id:b.id,name:b.name,col});
+    balls.push({el,x:15+Math.random()*170,y:15+Math.random()*170,vx:(Math.random()-0.5)*1.4,vy:(Math.random()-0.5)*1.4,id:b.id,name:b.name,col});
   });
   let drawn=[];
   let drawing=true;
@@ -2252,20 +2264,21 @@ function startVisualLottery(pod){
     balls.forEach(b=>{
       if(drawn.find(d=>d.id===b.id))return;
       b.x+=b.vx; b.y+=b.vy;
-      if(b.x<10||b.x>180)b.vx*=-0.9;
-      if(b.y<10||b.y>200)b.vy*=-0.9;
-      b.vx*=0.998; b.vy*=0.998;
+      if(b.x<8||b.x>180)b.vx*=-0.88;
+      if(b.y<8||b.y>190)b.vy*=-0.88;
+      b.vx*=0.997; b.vy*=0.997;
       b.el.style.left=b.x+"px"; b.el.style.top=b.y+"px";
     });
     requestAnimationFrame(animate);
   }
   animate();
-  let pickNum=1;
+  let pickNum=teams.length;
   function drawNext(){
     if(drawn.length>=teams.length){
       drawing=false;
       const st=load(); const draft=ensureDraft(st,pod);
-      draft.order=drawn.map(d=>d.id); draft.racing=false; save(st); publish(pod);
+      const order=drawn.slice().reverse().map(d=>d.id);
+      draft.order=order; draft.racing=false; save(st); publish(pod);
       setTimeout(()=>{overlay.remove(); if(window._paint)window._paint();}, 4000);
       return;
     }
@@ -2273,26 +2286,26 @@ function startVisualLottery(pod){
     if(!remaining.length)return;
     const pick=remaining[Math.floor(Math.random()*remaining.length)];
     drawn.push(pick);
-    pick.el.style.transition="all .8s";
-    pick.el.style.left="102px";
-    pick.el.style.top="220px";
-    pick.el.style.transform="scale(1.2)";
+    pick.el.style.transition="all .7s";
+    pick.el.style.left="104px";
+    pick.el.style.top="200px";
+    pick.el.style.transform="scale(1.15)";
     setTimeout(()=>{
       const exit=overlay.querySelector("#exit-tube");
       const ball=document.createElement("div");
-      ball.style.cssText=`position:absolute;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,${pick.col});left:1px;top:-30px;transition:top .6s;display:grid;place-items:center;font-size:8px;font-weight:900;color:#111`;
+      ball.style.cssText=`position:absolute;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,${pick.col});left:5px;top:-28px;transition:top .5s;display:grid;place-items:center;font-size:7px;font-weight:900;color:#111`;
       ball.textContent=pick.name.slice(0,3).toUpperCase();
       exit.appendChild(ball);
-      setTimeout(()=>{ball.style.top="6px";},50);
+      setTimeout(()=>{ball.style.top="4px";},40);
       const row=document.createElement("div");
-      row.style.cssText="display:flex;align-items:center;gap:10px;background:#1e293b;padding:8px 12px;border-radius:8px;border-left:4px solid #c6f25a";
-      row.innerHTML=`<span style="color:#c6f25a;font-weight:900;width:28px">${pickNum}.</span><span style="color:#fff;font-weight:700">${pick.name}</span>`;
-      board.appendChild(row);
-      pickNum++;
-      setTimeout(drawNext, 2200);
-    }, 800);
+      row.style.cssText="display:flex;align-items:center;gap:8px;background:#1e293b;padding:7px 10px;border-radius:6px;border-left:3px solid #c6f25a";
+      row.innerHTML=`<span style="color:#c6f25a;font-weight:900;width:24px">${pickNum}.</span><span style="color:#fff;font-weight:700">${pick.name}</span>`;
+      board.prepend(row);
+      pickNum--;
+      setTimeout(drawNext, 2000);
+    }, 700);
   }
-  setTimeout(drawNext, 3000);
+  setTimeout(drawNext, 2800);
 }
 
 function renderDash(){
