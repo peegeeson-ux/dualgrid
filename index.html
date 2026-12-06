@@ -170,13 +170,7 @@ dataRef("drafts").on("value", snap => {
 
 
 
-document.addEventListener("click", function(e){
-  if(e.target && e.target.id==="open-lottery"){
-    e.preventDefault();
-    const pod = "east";
-    if(typeof startVisualLottery === "function") startVisualLottery(pod);
-  }
-});
+
 
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js">
@@ -4038,6 +4032,14 @@ function renderSettings(){
   };
 }
 
+document.addEventListener("click", function(e){
+  const t = e.target.closest ? e.target.closest("#open-lottery") : null;
+  if(t){
+    e.preventDefault();
+    const pod = "east";
+    if(typeof startVisualLottery === "function") startVisualLottery(pod);
+  }
+});
 function route(){const page=(location.hash.replace("#","").split("/")[0]||"lobby"); if(page!=="mock") window._isMock=false; const st=load(); if(!st.email && page!=="login"){ location.hash="#login"; return renderLogin(); } if(page==="login"){ return renderLogin(); } if(page!=="lobby"&&!leagueCode()&&page!=="draft"&&page!=="board"&&page!=="trade"&&page!=="mock"){location.hash="#lobby"; return renderLobby();}if(page==="pay")renderPay();else if(page==="draft")renderDraft();else if(page==="mock")renderMock();else if(page==="board")renderBoard();else if(page==="wall")renderWall();else if(page==="payout"){ if(!unlocked(load())){ alert("Commissioner code required."); location.hash="#home"; return;} renderPayout(); }else if(page==="scores")renderScores();else if(page==="scoreboard")renderScoreboard();else if(page==="bracket")renderBracket();else if(page==="talk")renderTalk();else if(page==="waiver")renderWaiver();else if(page==="roster")renderRoster();else if(page==="history")renderHistory();else if(page==="scoring")renderScoring();else if(page==="settings")renderSettings();else if(page==="matchup")renderMatchup();else if(page==="trade")renderTrade();else if(page==="dash")renderDash();else if(page==="nfl")renderNflScoreboard();else if(page==="injuries")renderInjuries();else if(page==="lobby"||page==="")renderLobby();else renderHome();
   setTimeout(loadWeekTicker, 50);
   setTimeout(loadNflTicker, 80);
