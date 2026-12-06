@@ -26,18 +26,18 @@ body { margin:0; background:#000; font-family:Oswald,sans-serif; overflow:hidden
 <body>
 <div class="scene"></div>
 <div class="banner"><h1>DRAFT LOTTERY</h1></div>
-<div class="nameplate" style="left:10%; top:40%">Team 1</div>
-<div class="nameplate" style="left:22%; top:40%">Team 2</div>
-<div class="nameplate" style="left:34%; top:40%">Team 3</div>
-<div class="nameplate" style="left:66%; top:40%">Team 4</div>
-<div class="nameplate" style="left:78%; top:40%">Team 5</div>
-<div class="nameplate" style="left:90%; top:40%">Team 6</div>
-<div class="nameplate" style="left:6%; top:75%">Team 7</div>
-<div class="nameplate" style="left:18%; top:75%">Team 8</div>
-<div class="nameplate" style="left:30%; top:75%">Team 9</div>
-<div class="nameplate" style="left:70%; top:75%">Team 10</div>
-<div class="nameplate" style="left:82%; top:75%">Team 11</div>
-<div class="nameplate" style="left:94%; top:75%">Team 12</div>
+<div class="nameplate" style="left:10%; top:40%">Iron Hawks</div>
+<div class="nameplate" style="left:22%; top:40%">Blacktop Brigade</div>
+<div class="nameplate" style="left:34%; top:40%">Empire X</div>
+<div class="nameplate" style="left:66%; top:40%">Street Sweepers</div>
+<div class="nameplate" style="left:78%; top:40%">Queens Kings</div>
+<div class="nameplate" style="left:90%; top:40%">Gridiron Ghosts</div>
+<div class="nameplate" style="left:6%; top:75%">Night Owls</div>
+<div class="nameplate" style="left:18%; top:75%">Red Zone Raiders</div>
+<div class="nameplate" style="left:30%; top:75%">Deep Threat</div>
+<div class="nameplate" style="left:70%; top:75%">Blitz Force</div>
+<div class="nameplate" style="left:82%; top:75%">End Zone Elite</div>
+<div class="nameplate" style="left:94%; top:75%">Final Drive</div>
 <div class="board">
   <h2>DRAFT ORDER</h2>
   <div class="pick"><span>10.</span> Team 10</div>
@@ -50,7 +50,7 @@ body { margin:0; background:#000; font-family:Oswald,sans-serif; overflow:hidden
 
 <button id="startBtn" style="position:absolute; bottom:18px; left:50%; transform:translateX(-50%); z-index:20; background:#ef4444; color:#fff; border:none; padding:10px 22px; font-family:Oswald,sans-serif; font-size:16px; letter-spacing:1px; border-radius:6px; cursor:pointer;">START LOTTERY</button>
 <script>
-const teams = ["Team 1","Team 2","Team 3","Team 4","Team 5","Team 6","Team 7","Team 8","Team 9","Team 10","Team 11","Team 12"];
+const teams = ["Iron Hawks","Blacktop Brigade","Empire X","Street Sweepers","Queens Kings","Gridiron Ghosts","Night Owls","Red Zone Raiders","Deep Threat","Blitz Force","End Zone Elite","Final Drive"];
 let remaining = [...teams];
 let order = [];
 const board = document.querySelector(".board");
@@ -75,7 +75,7 @@ function drawOne() {
   const row = document.createElement("div");
   row.className = "pick";
   row.innerHTML = `<span>${order.length}.</span> ${pick}`;
-  board.appendChild(row);
+  board.insertBefore(row, board.children[1] || null);
 
   // rise a ball
   const ball = document.createElement("div");
