@@ -1713,7 +1713,7 @@ root.innerHTML=header('<a class="btn btn-lime" href="#home">Home</a><a class="bt
 // LEFT: League Settings
 '<div class="card" style="border-top:3px solid var(--lime);padding:12px">'+
 '<h2 style="margin:0 0 12px;color:#c6f25a;font-size:16px">League Settings <svg viewBox="0 0 60 40" width="22" height="14" style="vertical-align:middle;margin:0 4px;border-radius:2px"><rect width="60" height="40" fill="#bf0a30"/><rect y="3" width="60" height="3" fill="#fff"/><rect y="9" width="60" height="3" fill="#fff"/><rect y="15" width="60" height="3" fill="#fff"/><rect y="21" width="60" height="3" fill="#fff"/><rect y="27" width="60" height="3" fill="#fff"/><rect y="33" width="60" height="3" fill="#fff"/><rect width="24" height="21" fill="#002868"/></svg></h2>'+
-'<div style="margin-top:12px"><a class="btn" href="#settings" style="width:100%;display:block;text-align:center;margin-bottom:4px">League Settings</a><a class="btn" href="#scoring" style="width:100%;display:block;text-align:center;margin-bottom:4px">Scoring</a><a class="btn" href="#roster" style="width:100%;display:block;text-align:center;margin-bottom:4px">Roster rules</a><a class="btn" href="#payout" style="width:100%;display:block;text-align:center">Payouts</a></div>'+
+'<div style="margin-top:12px"><a class="btn" href="#settings" style="width:100%;display:block;text-align:center;margin-bottom:4px">League Settings</a><a class="btn" href="#scoring" style="width:100%;display:block;text-align:center;margin-bottom:4px">Scoring</a><a class="btn" href="#roster" style="width:100%;display:block;text-align:center;margin-bottom:4px">Roster rules</a><a class="btn" href="#payout" style="width:100%;display:block;text-align:center;margin-bottom:8px">Payouts</a><a class="btn" href="#dash/east" style="width:100%;display:block;text-align:center;margin-bottom:4px">100 Yard Dash</a><a class="btn" href="#dash/east" style="width:100%;display:block;text-align:center">Draft Lottery</a></div>'+
 '</div>'+
 
 // CENTER: Commissioner Desk
@@ -2195,6 +2195,66 @@ if(applyBtn) applyBtn.onclick=()=>{
 };
 }
 
+
+function startVisualLottery(pod){
+  const s=load(); const d=ensureDraft(s,pod);
+  const teams=d.teams.slice();
+  const weighted=[];
+  teams.forEach((team,i)=>{
+    const key=pod+"-"+team.id;
+    const row=(s.records&&s.records.rows&&s.records.rows[key])||{w:0,l:0};
+    const useWeight=document.getElementById("lottery-weighted") ? document.getElementById("lottery-weighted").checked : true;
+    const weight=useWeight ? Math.max(1, (row.l||0) - (row.w||0) + teams.length) : 1;
+    for(let n=0;n<weight;n++) weighted.push({id:team.id, name:team.name});
+  });
+  const overlay=document.createElement("div");
+  overlay.style.cssText="position:fixed;inset:0;background:#000c;z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px";
+  overlay.innerHTML='<div style="text-align:center;color:#fff"><img src="'+(leagueLogo||"")+'" style="height:80px;object-fit:contain;margin-bottom:8px" onerror="this.style.display=\'none\'"><div style="font-size:28px;font-weight:900;font-family:Oswald,sans-serif">'+(leagueName||"LEAGUE")+' DRAFT LOTTERY</div></div><div id="lottery-machine" style="position:relative;width:320px;height:420px;background:linear-gradient(#1e3a8a,#1e40af);border-radius:16px;box-shadow:0 20px 40px #000;overflow:hidden"><div id="tumbler" style="position:absolute;left:40px;top:40px;width:240px;height:240px;background:radial-gradient(circle at 40% 40%,#fff3,#0003);border:4px solid #fff;border-radius:50%;overflow:hidden"></div><div style="position:absolute;bottom:20px;left:0;right:0;text-align:center;color:#fff;font-weight:900;font-size:18px" id="lottery-status">DRAWING...</div></div><div id="lottery-results" style="color:#fff;font-weight:700;font-size:16px;text-align:center;min-height:40px"></div>';
+  document.body.appendChild(overlay);
+  const tumbler=overlay.querySelector("#tumbler");
+  const balls=[];
+  weighted.forEach((b,i)=>{
+    const el=document.createElement("div");
+    el.style.cssText="position:absolute;width:28px;height:28px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;font-size:9px;font-weight:900;box-shadow:0 2px 4px #000";
+    el.textContent=b.name.slice(0,3).toUpperCase();
+    el.dataset.id=b.id;
+    tumbler.appendChild(el);
+    balls.push({el,x:Math.random()*180,y:Math.random()*180,vx:(Math.random()-0.5)*4,vy:(Math.random()-0.5)*4,id:b.id,name:b.name});
+  });
+  let drawn=[];
+  let drawing=true;
+  function animate(){
+    if(!drawing)return;
+    balls.forEach(b=>{
+      b.x+=b.vx; b.y+=b.vy;
+      if(b.x<0||b.x>200)b.vx*=-1;
+      if(b.y<0||b.y>200)b.vy*=-1;
+      b.el.style.left=b.x+"px"; b.el.style.top=b.y+"px";
+    });
+    requestAnimationFrame(animate);
+  }
+  animate();
+  let pickNum=1;
+  function drawNext(){
+    if(drawn.length>=teams.length){
+      drawing=false;
+      const st=load(); const draft=ensureDraft(st,pod);
+      draft.order=drawn.map(d=>d.id); draft.racing=false; save(st); publish(pod);
+      overlay.querySelector("#lottery-status").textContent="COMPLETE";
+      setTimeout(()=>{overlay.remove(); if(window._paint)window._paint();}, 2500);
+      return;
+    }
+    const remaining=balls.filter(b=>!drawn.find(d=>d.id===b.id));
+    if(!remaining.length)return;
+    const pick=remaining[Math.floor(Math.random()*remaining.length)];
+    drawn.push(pick);
+    overlay.querySelector("#lottery-results").innerHTML+='<div>Pick '+pickNum+': <b>'+pick.name+'</b></div>';
+    pickNum++;
+    setTimeout(drawNext, 1200);
+  }
+  setTimeout(drawNext, 800);
+}
+
 function renderDash(){
 const pod=podFromHash();
 const paint=()=>{
@@ -2212,7 +2272,7 @@ return '<div style="position:relative;height:48px;border-bottom:2px dashed rgba(
 const marks='<div style="display:flex;justify-content:space-between;font-size:10px;font-weight:800;padding:0 8px 4px">'+[0,10,20,30,40,50,60,70,80,90,100].map(n=>'<span>'+n+'</span>').join("")+'</div>';
 const field=marks+'<div style="position:relative;background:repeating-linear-gradient(0deg,#1a7a32 0px,#1a7a32 12px,#15802a 12px,#15802a 24px);border:6px solid #d4c89a;border-radius:4px;overflow:hidden;box-shadow:inset 0 0 0 4px #0a4a1a,0 4px 0 #000;image-rendering:pixelated"><div style="position:absolute;left:0;top:0;bottom:0;width:8%;background:#2456a6"></div><div style="position:absolute;right:0;top:0;bottom:0;width:8%;background:#2456a6;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;writing-mode:vertical-rl;letter-spacing:.2em;font-size:12px">FINISH</div><div style="position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 8.8%,rgba(255,255,255,.55) 8.8% 9.2%);pointer-events:none"></div><div style="position:absolute;left:50%;top:0;bottom:0;width:3px;background:#fff;opacity:.8"></div><div style="position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 9%;pointer-events:none;font-weight:900;color:#fff;opacity:.55;font-size:28px">'+[10,20,30,40,50,40,30,20,10].map(n=>'<span>'+n+'</span>').join("")+'</div>'+lanes+'</div>';
 const results=(d.order&&d.order.length)?('<div class="card" style="margin-top:12px"><h2>Race results · draft order</h2>'+Object.values(d.order).map((id,i)=>{const team=d.teams.find(t=>Number(t.id)===Number(id));return '<div class="team-row"><strong>'+(i+1)+'</strong><span>'+(team?team.name:"Seat")+'</span></div>';}).join("")+'</div>'):'';
-document.getElementById("app").innerHTML=header('<a class="btn btn-lime" href="#home" id="go-home">Home</a><a class="btn" href="#draft/'+pod+'">War Room</a><a class="btn" href="#board/'+pod+'">Board</a>')+'<div class="page"><div class="eyebrow">'+podName(pod)+' · 100 YARD DASH</div><h1>First to 100 sets pick 1.01.</h1><p class="lede">A number lands on each runner as they finish. The list at the end is the draft order.</p>'+field+results+(s.owner?'<div class="card" style="margin-top:12px"><h2>Dash start</h2><p>Set relative to the draft time.</p><select id="dash-offset" class="search"><option value="15">15 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option><option value="1440">1 day before</option></select><button class="btn btn-lime" id="save-dash-time" style="margin-top:8px">Save dash time</button><p id="dash-when"></p></div><button class="btn btn-lime" id="start-dash" style="margin-top:12px">Start dash</button> <button class="btn" id="random-order">Random order</button> <button class="btn" id="lottery-order">Draft lottery</button><div class="card" style="margin-top:12px"><h2>Manual order</h2><p>Type the teams in pick order. One name must match a seat.</p>'+d.teams.map((team,i)=>{const id=d.order?Object.values(d.order)[i]:team.id;const named=(d.teams.find(x=>Number(x.id)===Number(id))||team).name;return '<label>Pick '+(i+1)+'</label><input class="search" data-manual="'+i+'" value="'+named+'">';}).join("")+'<button class="btn btn-lime" id="save-manual" style="margin-top:8px">Save manual order</button></div>':'<p id="dash-when">Dash starts '+(d.dashOffset? (d.dashOffset>=1440? "1 day" : d.dashOffset>=60? (d.dashOffset/60)+" hour" : d.dashOffset+" minutes")+" before the draft." : "when the commissioner starts it.")+'</p>')+'</div>';
+document.getElementById("app").innerHTML=header('<a class="btn btn-lime" href="#home" id="go-home">Home</a><a class="btn" href="#draft/'+pod+'">War Room</a><a class="btn" href="#board/'+pod+'">Board</a>')+'<div class="page"><div class="eyebrow">'+podName(pod)+' · 100 YARD DASH</div><h1>First to 100 sets pick 1.01.</h1><p class="lede">A number lands on each runner as they finish. The list at the end is the draft order.</p>'+field+results+(s.owner?'<div class="card" style="margin-top:12px"><h2>Dash start</h2><p>Set relative to the draft time.</p><select id="dash-offset" class="search"><option value="15">15 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option><option value="1440">1 day before</option></select><button class="btn btn-lime" id="save-dash-time" style="margin-top:8px">Save dash time</button><p id="dash-when"></p></div><button class="btn btn-lime" id="start-dash" style="margin-top:12px">Start dash</button> <button class="btn" id="random-order">Random order</button> <label class="toggle" style="margin:0 8px"><input type="checkbox" id="lottery-weighted" checked> <span class="toggle-slider"></span> <span style="font-size:13px">Weight by standings</span></label> <button class="btn" id="lottery-order">Draft lottery</button><div class="card" style="margin-top:12px"><h2>Manual order</h2><p>Type the teams in pick order. One name must match a seat.</p>'+d.teams.map((team,i)=>{const id=d.order?Object.values(d.order)[i]:team.id;const named=(d.teams.find(x=>Number(x.id)===Number(id))||team).name;return '<label>Pick '+(i+1)+'</label><input class="search" data-manual="'+i+'" value="'+named+'">';}).join("")+'<button class="btn btn-lime" id="save-manual" style="margin-top:8px">Save manual order</button></div>':'<p id="dash-when">Dash starts '+(d.dashOffset? (d.dashOffset>=1440? "1 day" : d.dashOffset>=60? (d.dashOffset/60)+" hour" : d.dashOffset+" minutes")+" before the draft." : "when the commissioner starts it.")+'</p>')+'</div>';
 const saveDash=document.getElementById("save-dash-time"); if(saveDash) saveDash.onclick=()=>{const offset=Number(document.getElementById("dash-offset").value)||15; const st=load(); const d=ensureDraft(st,pod); d.dashOffset=offset; save(st); publish(pod); paint();}; const start=document.getElementById("start-dash");
 if(start) start.onclick=()=>{
 const st=load(); const draft=ensureDraft(st,pod); draft.racing=true; draft.order=[]; draft.yards={}; draft.teams.forEach(team=>draft.yards[team.id]=0); save(st); publish(pod); paint();
@@ -2235,28 +2295,7 @@ if(rnd) rnd.onclick=()=>{const st=load(); const draft=ensureDraft(st,pod); draft
 const lo=document.getElementById("lottery-order");
 if(lo) lo.onclick=()=>{
   if(!load().owner)return;
-  const st=load(); const draft=ensureDraft(st,pod);
-  const teams=draft.teams.slice();
-  // Weight by reverse standing (last place gets more balls)
-  const weighted=[];
-  teams.forEach((team,i)=>{
-    const key=pod+"-"+team.id;
-    const row=(st.records&&st.records.rows&&st.records.rows[key])||{w:0,l:0};
-    const weight=Math.max(1, (row.l||0) - (row.w||0) + teams.length);
-    for(let n=0;n<weight;n++) weighted.push(team.id);
-  });
-  // Draw without replacement
-  const order=[];
-  const pool=weighted.slice();
-  while(order.length<teams.length && pool.length){
-    const idx=Math.floor(Math.random()*pool.length);
-    const id=pool[idx];
-    if(!order.includes(id)) order.push(id);
-    for(let j=pool.length-1;j>=0;j--) if(pool[j]===id) pool.splice(j,1);
-  }
-  // Fill any missing
-  teams.forEach(t=>{ if(!order.includes(t.id)) order.push(t.id); });
-  draft.order=order; draft.racing=false; save(st); publish(pod); paint();
+  startVisualLottery(pod);
 };
 const sm=document.getElementById("save-manual");
 if(sm) sm.onclick=()=>{if(!load().owner)return; const st=load(); const draft=ensureDraft(st,pod); const names=[...document.querySelectorAll("[data-manual]")].map(inp=>(inp.value||"").trim().toLowerCase()); const ids=names.map(n=>{const hit=draft.teams.find(team=>team.name.toLowerCase()===n); return hit?hit.id:null;}); if(ids.some(id=>id==null)||new Set(ids).size!==draft.teams.length){alert("Use each seat name once."); return;} draft.order=ids; draft.racing=false; save(st); publish(pod); paint();};
