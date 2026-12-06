@@ -502,9 +502,7 @@ function loadBoxCache(){
     const done = (games||[]).filter(g => {
       if(!g.game) return false;
       const st = g.game.status && g.game.status.short;
-      if(st !== "Completed" && st !== "Live - In Progress") return false;
-      const gid = (g.game.id || "").split("_")[0];
-      return gid >= startStr && gid < endStr;
+      return st === "Completed" || st === "Live - In Progress" || st === "In Progress";
     });
     return Promise.all(done.map(g => {
       const id = g.game.id;
@@ -3536,20 +3534,11 @@ const cards = games.map(g=>{
 }).join("");
 document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><h1 style="font-family:Oswald,sans-serif;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">Week '+week+' Matchups</h1>'+cards+'</div>';
 function doLive(){
-  const status = document.createElement("div");
-  status.id = "live-status";
-  status.style.cssText = "font-size:12px;color:#7cc8ff;margin:8px 0;padding:6px;background:#0a1a33;border-radius:6px";
-  status.textContent = "Loading live stats…";
-  document.querySelector(".page").prepend(status);
   loadBoxCache().then(()=>{
-    const n = Object.keys(boxCache).length;
-    status.textContent = "Box cache: "+n+" players. Filling…";
     fillLiveStats();
     refreshMatchupByName();
     updateCardTotals();
-    const liveCount = document.querySelectorAll('.live-pts[data-live="1"]').length;
-    status.textContent = "Box cache: "+n+" · Live numbers shown: "+liveCount;
-  }).catch(e=>{ status.textContent = "Live load failed: "+e; });
+  }).catch(()=>{});
 }
 doLive();
 setInterval(doLive, 20000);
