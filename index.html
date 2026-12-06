@@ -2211,45 +2211,49 @@ function startVisualLottery(pod){
     for(let n=0;n<weight;n++) weighted.push({id:team.id, name:team.name});
   });
   const overlay=document.createElement("div");
-  overlay.style.cssText="position:fixed;inset:0;background:#000;z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;font-family:Oswald,sans-serif;overflow:hidden";
+  overlay.style.cssText="position:fixed;inset:0;background:#000;z-index:9999;display:flex;align-items:center;justify-content:center;gap:40px;font-family:Oswald,sans-serif;overflow:hidden";
   overlay.innerHTML=`
-    <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 30%, rgba(198,242,90,.08), transparent 60%), url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><circle cx="50" cy="50" r="1" fill="%23fff" opacity=".15"/></svg>');background-size:100px 100px"></div>
-    <div style="position:relative;text-align:center;z-index:2">
-      <img src="${leagueLogo||''}" style="height:100px;object-fit:contain;filter:drop-shadow(0 0 30px #c6f25a)" onerror="this.style.display='none'">
-      <div style="font-size:42px;font-weight:900;color:#fff;letter-spacing:4px;text-shadow:0 0 30px #c6f25a, 0 4px 8px #000;margin-top:4px">${leagueName||'LEAGUE'}</div>
-      <div style="font-size:18px;color:#c6f25a;letter-spacing:8px;font-weight:700">DRAFT LOTTERY</div>
-    </div>
-    <div id="lottery-machine" style="position:relative;width:420px;height:520px;z-index:2">
-      <div style="position:absolute;inset:0;background:linear-gradient(180deg,#1e3a8a,#0f172a);border-radius:24px;box-shadow:0 40px 80px rgba(0,0,0,.7), inset 0 0 40px rgba(198,242,90,.15);border:4px solid #475569"></div>
-      <div style="position:absolute;top:16px;left:0;right:0;text-align:center;color:#c6f25a;font-weight:900;font-size:16px;letter-spacing:4px;z-index:3">OFFICIAL DRAW</div>
-      <div id="tumbler" style="position:absolute;left:60px;top:60px;width:300px;height:300px;background:radial-gradient(circle at 40% 40%, rgba(255,255,255,.2), rgba(0,0,0,.5));border:8px solid rgba(255,255,255,.4);border-radius:50%;box-shadow:inset 0 0 60px rgba(0,0,0,.6), 0 0 40px rgba(198,242,90,.3);overflow:hidden;z-index:3"></div>
-      <div style="position:absolute;bottom:30px;left:0;right:0;text-align:center;z-index:3">
-        <div id="lottery-status" style="color:#fff;font-weight:900;font-size:28px;letter-spacing:2px;text-shadow:0 0 20px #c6f25a">TUMBLING</div>
+    <div style="position:absolute;inset:0;background:radial-gradient(circle at 30% 40%, rgba(30,58,138,.4), #000 70%)"></div>
+    <div style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center">
+      <div style="font-size:28px;font-weight:900;color:#fff;letter-spacing:3px;text-shadow:0 0 20px #c6f25a;margin-bottom:12px">OFFICIAL DRAW</div>
+      <div id="lottery-machine" style="position:relative;width:280px;height:360px">
+        <div style="position:absolute;left:20px;top:0;width:240px;height:280px;background:linear-gradient(180deg,#1e3a8a,#0f172a);border-radius:120px 120px 40px 40px;border:6px solid #475569;box-shadow:inset 0 0 40px rgba(0,0,0,.5), 0 0 40px rgba(198,242,90,.2);overflow:hidden" id="tumbler"></div>
+        <div style="position:absolute;left:110px;top:260px;width:60px;height:80px;background:linear-gradient(180deg,#334155,#1e293b);border-radius:0 0 20px 20px;border:4px solid #64748b"></div>
+        <div id="exit-tube" style="position:absolute;left:125px;top:320px;width:30px;height:40px;background:#0f172a;border-radius:0 0 15px 15px;border:3px solid #64748b;overflow:hidden"></div>
       </div>
     </div>
-    <div id="lottery-results" style="color:#fff;font-weight:700;font-size:20px;text-align:center;min-height:80px;max-width:600px;z-index:2"></div>
+    <div style="position:relative;z-index:2;width:320px;background:rgba(15,23,42,.9);border:3px solid #c6f25a;border-radius:16px;padding:16px;box-shadow:0 0 30px rgba(198,242,90,.3)">
+      <div style="text-align:center;margin-bottom:12px">
+        <img src="${leagueLogo||''}" style="height:60px;object-fit:contain" onerror="this.style.display='none'">
+        <div style="font-size:20px;font-weight:900;color:#c6f25a">${leagueName||'LEAGUE'}</div>
+        <div style="font-size:12px;color:#fff;letter-spacing:2px">DRAFT ORDER</div>
+      </div>
+      <div id="lottery-board" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
   `;
   document.body.appendChild(overlay);
   const tumbler=overlay.querySelector("#tumbler");
+  const board=overlay.querySelector("#lottery-board");
   const balls=[];
   const colors=["#ef4444","#f97316","#eab308","#22c55e","#3b82f6","#8b5cf6","#ec4899","#14b8a6","#f43f5e","#06b6d4"];
   weighted.forEach((b,i)=>{
     const el=document.createElement("div");
     const col=colors[i%colors.length];
-    el.style.cssText=`position:absolute;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff 0%,${col} 40%,#111 100%);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:900;box-shadow:0 4px 12px rgba(0,0,0,.6), inset 0 -4px 8px rgba(0,0,0,.3);border:2px solid rgba(255,255,255,.5);text-shadow:0 1px 2px #000`;
+    el.style.cssText=`position:absolute;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,${col});color:#111;display:grid;place-items:center;font-size:9px;font-weight:900;box-shadow:0 2px 6px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.4)`;
     el.textContent=b.name.slice(0,3).toUpperCase();
     el.dataset.id=b.id;
     tumbler.appendChild(el);
-    balls.push({el,x:30+Math.random()*200,y:30+Math.random()*200,vx:(Math.random()-0.5)*1.8,vy:(Math.random()-0.5)*1.8,id:b.id,name:b.name});
+    balls.push({el,x:20+Math.random()*160,y:20+Math.random()*180,vx:(Math.random()-0.5)*1.5,vy:(Math.random()-0.5)*1.5,id:b.id,name:b.name,col});
   });
   let drawn=[];
   let drawing=true;
   function animate(){
     if(!drawing)return;
     balls.forEach(b=>{
+      if(drawn.find(d=>d.id===b.id))return;
       b.x+=b.vx; b.y+=b.vy;
-      if(b.x<6||b.x>250)b.vx*=-0.9;
-      if(b.y<6||b.y>250)b.vy*=-0.9;
+      if(b.x<10||b.x>180)b.vx*=-0.9;
+      if(b.y<10||b.y>200)b.vy*=-0.9;
       b.vx*=0.998; b.vy*=0.998;
       b.el.style.left=b.x+"px"; b.el.style.top=b.y+"px";
     });
@@ -2262,21 +2266,31 @@ function startVisualLottery(pod){
       drawing=false;
       const st=load(); const draft=ensureDraft(st,pod);
       draft.order=drawn.map(d=>d.id); draft.racing=false; save(st); publish(pod);
-      overlay.querySelector("#lottery-status").textContent="COMPLETE";
-      overlay.querySelector("#lottery-status").style.color="#c6f25a";
-      setTimeout(()=>{overlay.remove(); if(window._paint)window._paint();}, 3500);
+      setTimeout(()=>{overlay.remove(); if(window._paint)window._paint();}, 4000);
       return;
     }
     const remaining=balls.filter(b=>!drawn.find(d=>d.id===b.id));
     if(!remaining.length)return;
     const pick=remaining[Math.floor(Math.random()*remaining.length)];
     drawn.push(pick);
-    pick.el.style.transform="scale(1.5)";
-    pick.el.style.boxShadow="0 0 30px #c6f25a, 0 0 60px #c6f25a";
-    overlay.querySelector("#lottery-status").textContent="PICK "+pickNum;
-    overlay.querySelector("#lottery-results").innerHTML+='<div style="margin:8px 0;font-size:22px;animation:fadeIn .4s">'+pickNum+'. <b style="color:#c6f25a;text-shadow:0 0 10px #c6f25a">'+pick.name+'</b></div>';
-    pickNum++;
-    setTimeout(drawNext, 2000);
+    pick.el.style.transition="all .8s";
+    pick.el.style.left="102px";
+    pick.el.style.top="220px";
+    pick.el.style.transform="scale(1.2)";
+    setTimeout(()=>{
+      const exit=overlay.querySelector("#exit-tube");
+      const ball=document.createElement("div");
+      ball.style.cssText=`position:absolute;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,${pick.col});left:1px;top:-30px;transition:top .6s;display:grid;place-items:center;font-size:8px;font-weight:900;color:#111`;
+      ball.textContent=pick.name.slice(0,3).toUpperCase();
+      exit.appendChild(ball);
+      setTimeout(()=>{ball.style.top="6px";},50);
+      const row=document.createElement("div");
+      row.style.cssText="display:flex;align-items:center;gap:10px;background:#1e293b;padding:8px 12px;border-radius:8px;border-left:4px solid #c6f25a";
+      row.innerHTML=`<span style="color:#c6f25a;font-weight:900;width:28px">${pickNum}.</span><span style="color:#fff;font-weight:700">${pick.name}</span>`;
+      board.appendChild(row);
+      pickNum++;
+      setTimeout(drawNext, 2200);
+    }, 800);
   }
   setTimeout(drawNext, 3000);
 }
