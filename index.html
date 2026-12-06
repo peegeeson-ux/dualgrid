@@ -598,7 +598,7 @@ function fillLiveStats(){
     const wk = (p.weeks && p.weeks[week] != null && Number(p.weeks[week]) > 0) ? Number(p.weeks[week]) : null;
     const fallback = (wk != null) ? wk : (proj != null ? proj : "—");
     // Show projection until real live data arrives for this week
-    const hasLive = livePts[id] != null && livePts[id+"_wk"] == week;
+    const hasLive = livePts[id] != null;
     if(hasLive){
       ptsEls.forEach(el => el.textContent = livePts[id]);
       lineEls.forEach(el => el.textContent = "Live");
@@ -717,7 +717,7 @@ function updateMatchupTotals(){
       if(!id) return;
       // Only count if this player has a real live number for the current week
       const wk = String(currentNflWeek());
-      if(livePts[id] == null || String(livePts[id+"_wk"]) !== wk) return;
+      if(livePts[id] == null) return;
       const v = Number(livePts[id]);
       if(isNaN(v)) return;
       const row = el.closest("div[style*='grid-template-columns']");
@@ -905,7 +905,7 @@ function isCurrentWeekGame(g){
   const weekEnd = new Date(weekStart);
   weekEnd.setDate(weekEnd.getDate() + 7);
   const endStr = weekEnd.getFullYear() + String(weekEnd.getMonth()+1).padStart(2,"0") + String(weekEnd.getDate()).padStart(2,"0");
-  if(!gameDay) return true; return gameDay >= startStr && gameDay < endStr;
+  return gameDay >= startStr && gameDay < endStr;
 }
 function currentNflWeek(){
   // Fantasy week flips every Tuesday at 2pm ET.
