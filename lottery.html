@@ -53,17 +53,36 @@ body { margin:0; background:#000; font-family:Oswald,sans-serif; overflow:hidden
 // Pull real teams from Dualgrid localStorage when available
 function getTeams(){
   try{
-    const raw = localStorage.getItem("dualgrid");
+    const raw = localStorage.getItem("dualgrid-v5");
     if(!raw) return null;
     const s = JSON.parse(raw);
-    const pod = (location.hash.match(/pod=(\w+)/)||[])[1] || "east";
-    const d = (s.drafts && s.drafts[pod]) || (s.draft && s.draft[pod]);
+    const pod = (location.hash.match(/pod=([a-z]+)/i)||[])[1] || "east";
+    const d = (s.drafts && s.drafts[pod]) || null;
     if(d && Array.isArray(d.teams) && d.teams.length){
-      return d.teams.map(t => t.name || ("Team "+(t.id+1)));
+      window._pod = pod;
+      window._teamIds = d.teams.map(t => t.id);
+      return d.teams.map(t => t.name || ("Team "+(Number(t.id)+1)));
     }
-    if(s.league && Array.isArray(s.league.teams)) return s.league.teams.map(t=>t.name||t);
-  }catch(e){}
+  }catch(e){ console.log(e); }
   return null;
+}
+function saveOrder(orderedNames){
+  try{
+    const raw = localStorage.getItem("dualgrid-v5");
+    if(!raw) return;
+    const s = JSON.parse(raw);
+    const pod = window._pod || "east";
+    if(!s.drafts) s.drafts = {};
+    if(!s.drafts[pod]) return;
+    const d = s.drafts[pod];
+    const nameToId = {};
+    (d.teams||[]).forEach(t => { nameToId[t.name] = t.id; });
+    const orderIds = orderedNames.map(n => nameToId[n]).filter(x => x != null);
+    if(orderIds.length === d.teams.length){
+      d.order = orderIds;
+      localStorage.setItem("dualgrid-v5", JSON.stringify(s));
+    }
+  }catch(e){ console.log(e); }
 }
 const teams = getTeams() || ["Iron Hawks","Blacktop Brigade","Empire X","Street Sweepers","Queens Kings","Gridiron Ghosts","Night Owls","Red Zone Raiders","Deep Threat","Blitz Force","End Zone Elite","Final Drive"];
 let remaining = [...teams];
@@ -118,6 +137,12 @@ function drawOne() {
   } else {
     startBtn.textContent = "COMPLETE";
     startBtn.disabled = true;
+    saveOrder(order);
+    const done = document.createElement("button");
+    done.textContent = "DONE — RETURN TO LEAGUE";
+    done.style.cssText = "position:absolute;bottom:18px;left:50%;transform:translateX(-50%);z-index:30;background:#c6f25a;color:#000;border:none;padding:12px 24px;font-weight:800;border-radius:6px;cursor:pointer;";
+    done.onclick = () => { window.location.href = "index.html"; };
+    document.body.appendChild(done);
   }
 }
 
