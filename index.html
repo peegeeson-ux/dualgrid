@@ -516,17 +516,18 @@ function loadBoxCache(){
               const k = name.toLowerCase();
               boxCache[k] = p;
               if(k.includes(" defense") || k.includes(" dst") || k.includes(" def")){
-                const clean = k.replace(/ defense| dst| def/g,"").trim();
+                const clean = k.replace(/ defense| dst| def| d\/st/g,"").trim();
                 boxCache[clean] = p;
                 boxCache[clean + " defense"] = p;
                 boxCache[clean + " dst"] = p;
                 boxCache[clean + " def"] = p;
-                const mapped = TEAM_ABV[clean] || "";
-                if(mapped){
-                  const m = mapped.toLowerCase();
-                  boxCache[m] = p;
-                  boxCache[m + " defense"] = p;
-                  boxCache[m + " dst"] = p;
+                // Reverse: abbreviation -> full name used on rosters
+                const full = Object.keys(TEAM_ABV).find(fn => (TEAM_ABV[fn]||"").toLowerCase() === clean);
+                if(full){
+                  boxCache[full] = p;
+                  boxCache[full + " dst"] = p;
+                  boxCache[full + " defense"] = p;
+                  boxCache[full + " def"] = p;
                 }
               }
             }
