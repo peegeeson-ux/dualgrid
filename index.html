@@ -3078,22 +3078,32 @@ const wrapOpen = mineHere ? '' : '<details '+(wasOpen?'open ':'')+'data-roster-k
           '</div>'+
         '</div>'+
         '<div style="font-size:11px;letter-spacing:1px;color:#c9a227;margin-bottom:10px">DIVISION BANNERS</div>'+
-        '<div style="position:relative;background:linear-gradient(180deg,#1a1510,#0d0c0a);border-radius:8px;padding:28px 16px 16px;min-height:120px;box-shadow:inset 0 0 20px #0006">'+
-          '<div style="position:absolute;top:10px;left:12px;right:12px;height:14px;background:linear-gradient(180deg,#5a4636,#3d2e22);border-radius:3px;box-shadow:0 3px 6px #0008,inset 0 1px 0 #6a5644;display:flex;align-items:center;justify-content:space-around">'+
-            '<div style="width:8px;height:8px;background:#2a1e14;border-radius:50%;box-shadow:inset 0 1px 2px #000"></div>'+
-            '<div style="width:8px;height:8px;background:#2a1e14;border-radius:50%;box-shadow:inset 0 1px 2px #000"></div>'+
-            '<div style="width:8px;height:8px;background:#2a1e14;border-radius:50%;box-shadow:inset 0 1px 2px #000"></div>'+
-            '<div style="width:8px;height:8px;background:#2a1e14;border-radius:50%;box-shadow:inset 0 1px 2px #000"></div>'+
-          '</div>'+
-          '<div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;justify-content:center;padding-top:6px">'+
+        '<div style="position:relative;background:linear-gradient(180deg,#1a1510,#0d0c0a);border-radius:8px;padding:36px 16px 16px;min-height:130px;box-shadow:inset 0 0 20px #0006">'+
+          '<svg style="position:absolute;top:6px;left:8px;right:8px;height:28px;width:calc(100% - 16px)" viewBox="0 0 400 28" preserveAspectRatio="none">'+
+            '<defs><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f5e6a0"/><stop offset="50%" stop-color="#c9a227"/><stop offset="100%" stop-color="#8b6914"/></linearGradient></defs>'+
+            '<rect x="0" y="0" width="400" height="6" fill="url(#gold)" rx="1"/>'+
+            '<rect x="0" y="22" width="400" height="6" fill="url(#gold)" rx="1"/>'+
+            '<path d="M0 6 L40 22 M40 6 L80 22 M80 6 L120 22 M120 6 L160 22 M160 6 L200 22 M200 6 L240 22 M240 6 L280 22 M280 6 L320 22 M320 6 L360 22 M360 6 L400 22" stroke="#c9a227" stroke-width="2" fill="none"/>'+
+            '<path d="M0 22 L40 6 M40 22 L80 6 M80 22 L120 6 M120 22 L160 6 M160 22 L200 6 M200 22 L240 6 M240 22 L280 6 M280 22 L320 6 M320 22 L360 6 M360 22 L400 6" stroke="#c9a227" stroke-width="2" fill="none"/>'+
+            '<circle cx="40" cy="14" r="2.5" fill="#f5e6a0"/>'+
+            '<circle cx="80" cy="14" r="2.5" fill="#f5e6a0"/>'+
+            '<circle cx="120" cy="14" r="2.5" fill="#f5e6a0"/>'+
+            '<circle cx="160" cy="14" r="2.5" fill="#f5e6a0"/>'+
+            '<circle cx="200" cy="14" r="2.5" fill="#f5e6a0"/>'+
+            '<circle cx="240" cy="14" r="2.5" fill="#f5e6a0"/>'+
+            '<circle cx="280" cy="14" r="2.5" fill="#f5e6a0"/>'+
+            '<circle cx="320" cy="14" r="2.5" fill="#f5e6a0"/>'+
+            '<circle cx="360" cy="14" r="2.5" fill="#f5e6a0"/>'+
+          '</svg>'+
+          '<div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;justify-content:center;padding-top:4px">'+
             (banners.length ? banners.map((b,i)=>'<div style="display:flex;flex-direction:column;align-items:center;position:relative">'+
-              '<div style="width:3px;height:16px;background:linear-gradient(180deg,#6a5644,#3d2e22);margin-bottom:0;border-radius:1px"></div>'+
+              '<div style="width:3px;height:14px;background:linear-gradient(180deg,#f5e6a0,#c9a227);margin-bottom:0;border-radius:1px"></div>'+
               '<div style="position:relative;height:70px;border-radius:2px 2px 0 0;display:flex;align-items:center;overflow:hidden;box-shadow:0 6px 10px #0007;margin-top:-2px">'+
                 '<img src="'+(b.img||"division-banner.png")+'" style="height:100%;object-fit:contain">'+
                 (s.owner?'<button data-del-banner="'+pod+'-'+team.id+'-'+i+'" style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:#ff2d2d;color:#fff;border:2px solid #fff;font-size:12px;font-weight:900;cursor:pointer;padding:0;z-index:2">×</button>':'')+
               '</div>'+
               '<div style="font-size:10px;font-weight:700;color:#c9a227;margin-top:4px">'+(b.year||"")+'</div>'+
-            '</div>').join("") : '<span style="opacity:.5;font-size:12px;align-self:center;margin-top:28px">No banners yet</span>')+
+            '</div>').join("") : '<span style="opacity:.5;font-size:12px;align-self:center;margin-top:32px">No banners yet</span>')+
             (s.owner ? '<button class="btn" data-add-banner="'+pod+'-'+team.id+'" style="margin-left:auto;font-size:11px;align-self:center">Add banner</button>' : '')+
           '</div>'+
         '</div></div>';
