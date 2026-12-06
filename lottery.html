@@ -50,11 +50,40 @@ body { margin:0; background:#000; font-family:Oswald,sans-serif; overflow:hidden
 
 <button id="startBtn" style="position:absolute; bottom:18px; left:50%; transform:translateX(-50%); z-index:20; background:#ef4444; color:#fff; border:none; padding:10px 22px; font-family:Oswald,sans-serif; font-size:16px; letter-spacing:1px; border-radius:6px; cursor:pointer;">START LOTTERY</button>
 <script>
-const teams = ["Iron Hawks","Blacktop Brigade","Empire X","Street Sweepers","Queens Kings","Gridiron Ghosts","Night Owls","Red Zone Raiders","Deep Threat","Blitz Force","End Zone Elite","Final Drive"];
+// Pull real teams from Dualgrid localStorage when available
+function getTeams(){
+  try{
+    const raw = localStorage.getItem("dualgrid");
+    if(!raw) return null;
+    const s = JSON.parse(raw);
+    const pod = (location.hash.match(/pod=(\w+)/)||[])[1] || "east";
+    const d = (s.drafts && s.drafts[pod]) || (s.draft && s.draft[pod]);
+    if(d && Array.isArray(d.teams) && d.teams.length){
+      return d.teams.map(t => t.name || ("Team "+(t.id+1)));
+    }
+    if(s.league && Array.isArray(s.league.teams)) return s.league.teams.map(t=>t.name||t);
+  }catch(e){}
+  return null;
+}
+const teams = getTeams() || ["Iron Hawks","Blacktop Brigade","Empire X","Street Sweepers","Queens Kings","Gridiron Ghosts","Night Owls","Red Zone Raiders","Deep Threat","Blitz Force","End Zone Elite","Final Drive"];
 let remaining = [...teams];
 let order = [];
 const board = document.querySelector(".board");
 const startBtn = document.getElementById("startBtn");
+
+// Rebuild nameplates for actual team count
+document.querySelectorAll(".nameplate").forEach(el=>el.remove());
+teams.forEach((name,i)=>{
+  const el = document.createElement("div");
+  el.className = "nameplate";
+  el.textContent = name;
+  const cols = Math.ceil(teams.length/2);
+  const row = i < cols ? 0 : 1;
+  const col = i % cols;
+  el.style.left = (8 + col*(84/(cols-1||1))) + "%";
+  el.style.top = (row===0?40:75) + "%";
+  document.body.appendChild(el);
+});
 
 function drawOne() {
   if (!remaining.length) return;
@@ -74,8 +103,8 @@ function drawOne() {
   // add to board (top = 1st overall)
   const row = document.createElement("div");
   row.className = "pick";
-  row.innerHTML = `<span>${order.length}.</span> ${pick}`;
-  board.insertBefore(row, board.children[1] || null);
+  row.innerHTML = `<span>${teams.length - order.length + 1}.</span> ${pick}`;
+  board.appendChild(row);
 
   // rise a ball
   const ball = document.createElement("div");
