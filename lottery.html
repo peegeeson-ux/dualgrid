@@ -47,5 +47,63 @@ body { margin:0; background:#000; font-family:Oswald,sans-serif; overflow:hidden
 <div class="ball" style="background:#ef4444; animation-delay:0.5s"></div>
 <div class="ball" style="background:#3b82f6; animation-delay:3s"></div>
 <div class="ball" style="background:#fff; animation-delay:5.5s"></div>
+
+<button id="startBtn" style="position:absolute; bottom:18px; left:50%; transform:translateX(-50%); z-index:20; background:#ef4444; color:#fff; border:none; padding:10px 22px; font-family:Oswald,sans-serif; font-size:16px; letter-spacing:1px; border-radius:6px; cursor:pointer;">START LOTTERY</button>
+<script>
+const teams = ["Team 1","Team 2","Team 3","Team 4","Team 5","Team 6","Team 7","Team 8","Team 9","Team 10","Team 11","Team 12"];
+let remaining = [...teams];
+let order = [];
+const board = document.querySelector(".board");
+const startBtn = document.getElementById("startBtn");
+
+function drawOne() {
+  if (!remaining.length) return;
+  const idx = Math.floor(Math.random() * remaining.length);
+  const pick = remaining.splice(idx, 1)[0];
+  order.push(pick);
+
+  // highlight nameplate
+  document.querySelectorAll(".nameplate").forEach(el => {
+    if (el.textContent === pick) {
+      el.style.background = "#ef4444";
+      el.style.color = "#fff";
+      el.style.transform = "translate(-50%,-50%) scale(1.15)";
+    }
+  });
+
+  // add to board (top = 1st overall)
+  const row = document.createElement("div");
+  row.className = "pick";
+  row.innerHTML = `<span>${order.length}.</span> ${pick}`;
+  board.appendChild(row);
+
+  // rise a ball
+  const ball = document.createElement("div");
+  ball.className = "ball";
+  ball.style.background = ["#ef4444","#3b82f6","#fff","#fbbf24","#10b981"][order.length % 5];
+  ball.style.animationDelay = "0s";
+  document.body.appendChild(ball);
+
+  if (remaining.length) {
+    setTimeout(drawOne, 2800);
+  } else {
+    startBtn.textContent = "COMPLETE";
+    startBtn.disabled = true;
+  }
+}
+
+startBtn.onclick = () => {
+  startBtn.disabled = true;
+  startBtn.textContent = "DRAWING...";
+  board.innerHTML = '<h2>DRAFT ORDER</h2>';
+  order = [];
+  remaining = [...teams];
+  document.querySelectorAll(".nameplate").forEach(el => {
+    el.style.background = "rgba(0,0,0,.85)";
+    el.style.transform = "translate(-50%,-50%)";
+  });
+  setTimeout(drawOne, 600);
+};
+</script>
 </body>
 </html>
