@@ -169,6 +169,15 @@ dataRef("drafts").on("value", snap => {
 
 
 
+
+document.addEventListener("click", function(e){
+  if(e.target && e.target.id==="open-lottery"){
+    e.preventDefault();
+    const pod = "east";
+    if(typeof startVisualLottery === "function") startVisualLottery(pod);
+  }
+});
+
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js">
 dataRef("drafts").on("value", snap => {
@@ -1713,7 +1722,7 @@ root.innerHTML=header('<a class="btn btn-lime" href="#home">Home</a><a class="bt
 // LEFT: League Settings
 '<div class="card" style="border-top:3px solid var(--lime);padding:12px">'+
 '<h2 style="margin:0 0 12px;color:#c6f25a;font-size:16px">League Settings <svg viewBox="0 0 60 40" width="22" height="14" style="vertical-align:middle;margin:0 4px;border-radius:2px"><rect width="60" height="40" fill="#bf0a30"/><rect y="3" width="60" height="3" fill="#fff"/><rect y="9" width="60" height="3" fill="#fff"/><rect y="15" width="60" height="3" fill="#fff"/><rect y="21" width="60" height="3" fill="#fff"/><rect y="27" width="60" height="3" fill="#fff"/><rect y="33" width="60" height="3" fill="#fff"/><rect width="24" height="21" fill="#002868"/></svg></h2>'+
-'<div style="margin-top:12px"><a class="btn" href="#settings" style="width:100%;display:block;text-align:center;margin-bottom:4px">League Settings</a><a class="btn" href="#scoring" style="width:100%;display:block;text-align:center;margin-bottom:4px">Scoring</a><a class="btn" href="#roster" style="width:100%;display:block;text-align:center;margin-bottom:4px">Roster rules</a><a class="btn" href="#payout" style="width:100%;display:block;text-align:center;margin-bottom:8px">Payouts</a><a class="btn" href="#dash/east" style="width:100%;display:block;text-align:center;margin-bottom:4px">100 Yard Dash</a><a class="btn" href="#dash/east" style="width:100%;display:block;text-align:center">Draft Lottery</a></div>'+
+'<div style="margin-top:12px"><a class="btn" href="#settings" style="width:100%;display:block;text-align:center;margin-bottom:4px">League Settings</a><a class="btn" href="#scoring" style="width:100%;display:block;text-align:center;margin-bottom:4px">Scoring</a><a class="btn" href="#roster" style="width:100%;display:block;text-align:center;margin-bottom:4px">Roster rules</a><a class="btn" href="#payout" style="width:100%;display:block;text-align:center;margin-bottom:8px">Payouts</a><a class="btn" href="#dash/east" style="width:100%;display:block;text-align:center;margin-bottom:4px">100 Yard Dash</a><a class="btn" id="open-lottery" style="width:100%;display:block;text-align:center">Draft Lottery</a></div>'+
 '</div>'+
 
 // CENTER: Commissioner Desk
