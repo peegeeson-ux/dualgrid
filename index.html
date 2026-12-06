@@ -598,7 +598,7 @@ function fillLiveStats(){
     const wk = (p.weeks && p.weeks[week] != null && Number(p.weeks[week]) > 0) ? Number(p.weeks[week]) : null;
     const fallback = (wk != null) ? wk : (proj != null ? proj : "—");
     // Show projection until real live data arrives for this week
-    const hasLive = livePts[id] != null;
+    const hasLive = livePts[id] != null && livePts[id+"_wk"] == week;
     if(hasLive){
       ptsEls.forEach(el => el.textContent = livePts[id]);
       lineEls.forEach(el => el.textContent = "Live");
@@ -610,7 +610,7 @@ function fillLiveStats(){
     // Prefer live box score data only if it matches the current week
     const key = (p.name||"").toLowerCase().trim().replace(/[^a-z ]/g,"").replace(/\s+(ii|iii|iv|jr|sr)$/,"").trim();
     let cached = boxCache[key] || boxCache[(p.name||"").toLowerCase().trim()];
-    
+    if(cached && livePts[id+"_wk"] != null && livePts[id+"_wk"] != week) cached = null;
     if(!cached){
       const isDef = /def|dst|defense/i.test(p.pos||"") || /def|dst|defense/i.test(p.name||"");
       if(isDef){
@@ -626,7 +626,7 @@ function fillLiveStats(){
       const pts = fantasyPoints(cached);
       const line = liveLine(cached);
       const opp = playerOpp(p);
-      if(pts != null && opp !== "BYE"){
+      if(pts != null && pts > 0 && opp !== "BYE"){
         const show = pts;
         ptsEls.forEach(el => { el.textContent = show; el.setAttribute("data-live","1"); });
         livePts[id] = show;
@@ -3536,11 +3536,20 @@ const cards = games.map(g=>{
 }).join("");
 document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><h1 style="font-family:Oswald,sans-serif;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">Week '+week+' Matchups</h1>'+cards+'</div>';
 function doLive(){
+  const status = document.createElement("div");
+  status.id = "live-status";
+  status.style.cssText = "font-size:12px;color:#7cc8ff;margin:8px 0;padding:6px;background:#0a1a33;border-radius:6px";
+  status.textContent = "Loading live stats…";
+  document.querySelector(".page").prepend(status);
   loadBoxCache().then(()=>{
+    const n = Object.keys(boxCache).length;
+    status.textContent = "Box cache: "+n+" players. Filling…";
     fillLiveStats();
     refreshMatchupByName();
     updateCardTotals();
-  }).catch(()=>{});
+    const liveCount = document.querySelectorAll('.live-pts[data-live="1"]').length;
+    status.textContent = "Box cache: "+n+" · Live numbers shown: "+liveCount;
+  }).catch(e=>{ status.textContent = "Live load failed: "+e; });
 }
 doLive();
 setInterval(doLive, 20000);
