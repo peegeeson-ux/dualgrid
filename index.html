@@ -610,7 +610,7 @@ function fillLiveStats(){
     // Prefer live box score data only if it matches the current week
     const key = (p.name||"").toLowerCase().trim().replace(/[^a-z ]/g,"").replace(/\s+(ii|iii|iv|jr|sr)$/,"").trim();
     let cached = boxCache[key] || boxCache[(p.name||"").toLowerCase().trim()];
-    if(cached && livePts[id+"_wk"] != null && livePts[id+"_wk"] != week) cached = null;
+    
     if(!cached){
       const isDef = /def|dst|defense/i.test(p.pos||"") || /def|dst|defense/i.test(p.name||"");
       if(isDef){
@@ -626,7 +626,7 @@ function fillLiveStats(){
       const pts = fantasyPoints(cached);
       const line = liveLine(cached);
       const opp = playerOpp(p);
-      if(pts != null && pts > 0 && opp !== "BYE"){
+      if(pts != null && opp !== "BYE"){
         const show = pts;
         ptsEls.forEach(el => { el.textContent = show; el.setAttribute("data-live","1"); });
         livePts[id] = show;
@@ -717,7 +717,7 @@ function updateMatchupTotals(){
       if(!id) return;
       // Only count if this player has a real live number for the current week
       const wk = String(currentNflWeek());
-      if(livePts[id] == null) return;
+      if(livePts[id] == null || String(livePts[id+"_wk"]) !== wk) return;
       const v = Number(livePts[id]);
       if(isNaN(v)) return;
       const row = el.closest("div[style*='grid-template-columns']");
