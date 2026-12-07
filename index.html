@@ -1735,7 +1735,9 @@ root.innerHTML=header('<a class="btn btn-lime" href="#home">Home</a><a class="bt
 // LEFT: League Settings
 '<div class="card" style="border-top:3px solid var(--lime);padding:12px">'+
 '<h2 style="margin:0 0 12px;color:#c6f25a;font-size:16px">League Settings <svg viewBox="0 0 60 40" width="22" height="14" style="vertical-align:middle;margin:0 4px;border-radius:2px"><rect width="60" height="40" fill="#bf0a30"/><rect y="3" width="60" height="3" fill="#fff"/><rect y="9" width="60" height="3" fill="#fff"/><rect y="15" width="60" height="3" fill="#fff"/><rect y="21" width="60" height="3" fill="#fff"/><rect y="27" width="60" height="3" fill="#fff"/><rect y="33" width="60" height="3" fill="#fff"/><rect width="24" height="21" fill="#002868"/></svg></h2>'+
-'<div style="margin-top:12px"><a class="btn" href="#settings" style="width:100%;display:block;text-align:center;margin-bottom:4px">League Settings</a><a class="btn" href="#scoring" style="width:100%;display:block;text-align:center;margin-bottom:4px">Scoring</a><a class="btn" href="#roster" style="width:100%;display:block;text-align:center;margin-bottom:4px">Roster rules</a><a class="btn" href="#payout" style="width:100%;display:block;text-align:center;margin-bottom:8px">Payouts</a><a class="btn" href="#dash/east" style="width:100%;display:block;text-align:center;margin-bottom:4px">100 Yard Dash</a><a class="btn" id="open-lottery" style="width:100%;display:block;text-align:center">Draft Lottery</a></div>'+
+'<div style="margin-top:12px"><a class="btn" href="#settings" style="width:100%;display:block;text-align:center;margin-bottom:4px">League Settings</a><a class="btn" href="#scoring" style="width:100%;display:block;text-align:center;margin-bottom:4px">Scoring</a><a class="btn" href="#roster" style="width:100%;display:block;text-align:center;margin-bottom:4px">Roster rules</a><a class="btn" href="#payout" style="width:100%;display:block;text-align:center;margin-bottom:8px">Payouts</a><a class="btn" href="#dash/east" style="width:100%;display:block;text-align:center;margin-bottom:4px">100 Yard Dash</a>'+
+podsOf(s).map(p=>'<button class="btn" data-lottery="'+p+'" style="width:100%;display:block;text-align:center;margin-bottom:4px">Lottery – '+podName(p)+'</button>').join("")+'
+</div>'+
 '</div>'+
 
 // CENTER: Commissioner Desk
@@ -2219,7 +2221,10 @@ if(applyBtn) applyBtn.onclick=()=>{
 
 
 function startVisualLottery(pod){
-  const s=load(); const d=ensureDraft(s,pod);
+  const s=load();
+  if(!s.league || !s.league.code){ alert("No league selected."); return; }
+  const d=ensureDraft(s,pod);
+  if(!d || !d.teams || !d.teams.length){ alert("No teams in this division yet."); return; }
   const teams=d.teams.slice();
   const weighted=[];
   teams.forEach((team)=>{
@@ -4103,11 +4108,11 @@ function renderSettings(){
 }
 
 document.addEventListener("click", function(e){
-  const t = e.target.closest ? e.target.closest("#open-lottery") : null;
+  const t = e.target.closest ? e.target.closest("[data-lottery]") : null;
   if(t){
     e.preventDefault();
-    const pod = "east";
-    if(typeof startVisualLottery === "function") startVisualLottery(pod);
+    const pod = t.getAttribute("data-lottery");
+    if(pod && typeof startVisualLottery === "function") startVisualLottery(pod);
   }
 });
 function route(){const page=(location.hash.replace("#","").split("/")[0]||"lobby"); if(page!=="mock") window._isMock=false; const st=load(); if(!st.email && page!=="login"){ location.hash="#login"; return renderLogin(); } if(page==="login"){ return renderLogin(); } if(page!=="lobby"&&!leagueCode()&&page!=="draft"&&page!=="board"&&page!=="trade"&&page!=="mock"){location.hash="#lobby"; return renderLobby();}if(page==="pay")renderPay();else if(page==="draft")renderDraft();else if(page==="mock")renderMock();else if(page==="board")renderBoard();else if(page==="wall")renderWall();else if(page==="payout"){ if(!unlocked(load())){ alert("Commissioner code required."); location.hash="#home"; return;} renderPayout(); }else if(page==="scores")renderScores();else if(page==="scoreboard")renderScoreboard();else if(page==="bracket")renderBracket();else if(page==="talk")renderTalk();else if(page==="waiver")renderWaiver();else if(page==="roster")renderRoster();else if(page==="history")renderHistory();else if(page==="scoring")renderScoring();else if(page==="settings")renderSettings();else if(page==="matchup")renderMatchup();else if(page==="trade")renderTrade();else if(page==="dash")renderDash();else if(page==="nfl")renderNflScoreboard();else if(page==="injuries")renderInjuries();else if(page==="lobby"||page==="")renderLobby();else renderHome();
