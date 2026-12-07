@@ -109,11 +109,22 @@ teams.forEach((name,i)=>{
   const wrap = document.createElement("div");
   wrap.className = "nameplate";
   wrap.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(0,0,0,.8);padding:4px 6px;border-radius:6px;border:1px solid #fff";
-  const photo = (window._teamPhotos && window._teamPhotos[i]) || "";
+  let photo = (window._teamPhotos && window._teamPhotos[i]) || "";
+  // also try to pull from localStorage again in case it was updated
+  if(!photo){
+    try{
+      const raw = localStorage.getItem("dualgrid-v5");
+      const s = raw ? JSON.parse(raw) : {};
+      const d = (s.drafts && s.drafts[window._pod||"east"]) || {};
+      const team = (d.teams||[]).find(t => t.name === name);
+      if(team && team.photo) photo = team.photo;
+    }catch(e){}
+  }
   if(photo){
     const img = document.createElement("img");
     img.src = photo;
     img.style.cssText = "width:36px;height:36px;object-fit:cover;border-radius:6px;border:1px solid #c6f25a";
+    img.onerror = function(){ this.style.display="none"; };
     wrap.appendChild(img);
   }
   const label = document.createElement("div");
@@ -136,7 +147,8 @@ function drawOne() {
 
   // highlight nameplate
   document.querySelectorAll(".nameplate").forEach(el => {
-    if (el.textContent === pick) {
+    const label = el.querySelector("div");
+    if (label && label.textContent === pick) {
       el.style.background = "#ef4444";
       el.style.color = "#fff";
       el.style.transform = "translate(-50%,-50%) scale(1.15)";
@@ -161,7 +173,7 @@ function drawOne() {
   } else {
     startBtn.textContent = "COMPLETE";
     startBtn.disabled = true;
-    saveOrder(order);
+    saveOrder(order.slice().reverse());
     const done = document.createElement("button");
     done.textContent = "DONE — RETURN TO LEAGUE";
     done.style.cssText = "position:absolute;bottom:18px;left:50%;transform:translateX(-50%);z-index:30;background:#c6f25a;color:#000;border:none;padding:12px 24px;font-weight:800;border-radius:6px;cursor:pointer;";
