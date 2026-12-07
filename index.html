@@ -1554,7 +1554,7 @@ function snakeSlot(i,draft){
   return { round: r + 1, slot: p + 1, teamId, label: r + 1 + "." + String(p + 1).padStart(2, "0") };
 }
 function takenIds(d){const ids=new Set();(d.teams||[]).forEach(t=>(t.picks||[]).forEach(p=>ids.add(p.id)));return ids;}
-const RANK=["Ja'Marr Chase","Bijan Robinson","Justin Jefferson","CeeDee Lamb","Jahmyr Gibbs","Amon-Ra St. Brown","Saquon Barkley","Puka Nacua","Josh Allen","A.J. Brown","Lamar Jackson","Malik Nabers","Derrick Henry","Nico Collins","Jalen Hurts","Breece Hall","Garrett Wilson","De'Von Achane","Patrick Mahomes","Drake London","Jonathan Taylor","Brock Bowers","Joe Burrow","Kyren Williams","Jayden Daniels"];
+const RANK=["Jahmyr Gibbs","Bijan Robinson","Ja'Marr Chase","Puka Nacua","Christian McCaffrey","Jonathan Taylor","Jaxon Smith-Njigba","Amon-Ra St. Brown","James Cook III","CeeDee Lamb","De'Von Achane","Justin Jefferson","Chase Brown","Saquon Barkley","Omarion Hampton","Derrick Henry","Kenneth Walker III","A.J. Brown","Ashton Jeanty","Drake London","Josh Allen","Lamar Jackson","Jalen Hurts","Brock Bowers","Nico Collins"];
 function bestAvailable(d){const pool=available(d);return pool.slice().sort((a,b)=>{const ar=RANK.indexOf(a.name);const br=RANK.indexOf(b.name);return (ar<0?999:ar)-(br<0?999:br);})[0];}
 function available(d){const t=takenIds(d);return PLAYERS.filter(p=>!t.has(p.id));}
 function clockLeft(d){if(!d)return PICK_SECONDS; if(d.paused)return Number(d.secondsLeft)||0; if(!d.clockEnds)return d.secondsLeft||d.pickSeconds||PICK_SECONDS; return Math.max(0,Math.ceil((d.clockEnds-Date.now())/1000));}
@@ -1852,14 +1852,16 @@ let avail=available(draft).filter(p=>{
 const posMatch = !window.posFilter || p.pos===window.posFilter || (window.posFilter==="DEF" && (p.pos==="DEF"||p.pos==="DST")) || (window.posFilter==="IDP" && isIdp && ((p.rank && p.rank < 9999) || (p.proj && p.proj > 0)));
   return nameMatch && posMatch;
 }); avail.sort((a,b)=>{
-  // IDP: sort by projection (overall ranks bury them)
-  if(window.posFilter==="IDP"){
-    const ar = (a.rank && a.rank < 9999) ? a.rank : 9999;
-    const br = (b.rank && b.rank < 9999) ? b.rank : 9999;
-    if(ar !== br) return ar - br;
-    return (b.proj||0) - (a.proj||0);
-  }
-  return (a.rank||999)-(b.rank||999);
+  // Prefer RANK array order, then numeric rank, then projection
+  const ra = RANK.indexOf(a.name);
+  const rb = RANK.indexOf(b.name);
+  if(ra >= 0 && rb >= 0) return ra - rb;
+  if(ra >= 0) return -1;
+  if(rb >= 0) return 1;
+  const ar = (a.rank && a.rank < 9999) ? a.rank : 9999;
+  const br = (b.rank && b.rank < 9999) ? b.rank : 9999;
+  if(ar !== br) return ar - br;
+  return (b.proj||0) - (a.proj||0);
 });
 avail = avail.slice(0, 40);
 const roundsLeft = Math.max(0, draftRounds() - Math.floor((draft.pickIndex||0)/teamCount()));
