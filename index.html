@@ -2450,11 +2450,11 @@ weekGames.forEach(g=>{
   const isCurrent = (Number(week) === Number(currentNflWeek()));
   let homePts = 0;
   let awayPts = 0;
-  // Past week: use saved weekScores
-  if(!isCurrent && storedHome != null && storedHome > 0){
+  // Always prefer saved weekScores (matchup page writes these)
+  if(storedHome != null && storedHome > 0){
     homePts = storedHome; awayPts = storedAway || 0;
   }
-  // Current week: prefer matchup totals, else sum livePts from the lineups
+  // Fallback: matchup totals, then livePts sum
   else {
     if(window._matchTotals){
       const mk = g.home.name + "|" + g.away.name;
@@ -3866,7 +3866,13 @@ function loadWeekTicker(){
       const h = (g.home && g.home.name) || "Home";
       const a = (g.away && g.away.name) || "Away";
       let hPts = 0, aPts = 0;
-      if(window._matchTotals){
+      // Prefer saved weekScores first
+      const stored = (s.records && s.records.weekScores && s.records.weekScores["w"+week]) || {};
+      const hKey = (g.home && g.pod ? g.pod : "") + "-" + (g.home && g.home.id || "");
+      const aKey = (g.away && g.pod ? g.pod : "") + "-" + (g.away && g.away.id || "");
+      if(stored[hKey] && stored[hKey].pf > 0) hPts = stored[hKey].pf;
+      if(stored[aKey] && stored[aKey].pf > 0) aPts = stored[aKey].pf;
+      if(hPts === 0 && aPts === 0 && window._matchTotals){
         const key = h + "|" + a;
         const t = window._matchTotals[key];
         if(t){ hPts = t.home || 0; aPts = t.away || 0; }
