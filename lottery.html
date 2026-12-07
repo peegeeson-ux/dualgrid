@@ -22,6 +22,9 @@ body { margin:0; background:#000; font-family:Oswald,sans-serif; overflow:hidden
   100% { top:14%; opacity:1; }
 }
 </style>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 </head>
 <body>
 <div class="scene"></div>
@@ -50,6 +53,13 @@ body { margin:0; background:#000; font-family:Oswald,sans-serif; overflow:hidden
 
 <button id="startBtn" style="position:absolute; bottom:18px; left:50%; transform:translateX(-50%); z-index:20; background:#ef4444; color:#fff; border:none; padding:10px 22px; font-family:Oswald,sans-serif; font-size:16px; letter-spacing:1px; border-radius:6px; cursor:pointer;">START LOTTERY</button>
 <script>
+
+const firebaseConfig={apiKey:"AIzaSyCPoc8RiH0GtWnyPe9azxQ8lFCLrOBoMts",authDomain:"dualgrid-427ca.firebaseapp.com",databaseURL:"https://dualgrid-427ca-default-rtdb.firebaseio.com",projectId:"dualgrid-427ca",storageBucket:"dualgrid-427ca.firebasestorage.app",messagingSenderId:"52737569543",appId:"1:52737569543:web:cf80fe25c42eb4891a0ba2"};
+if(typeof firebase!=="undefined" && !firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const cloud = firebase.database();
+function leagueCode(){try{const raw=localStorage.getItem("dualgrid-v5");const s=raw?JSON.parse(raw):{};return s.league&&s.league.code||"";}catch(e){return "";}}
+function dataRef(path){const code=leagueCode();return cloud.ref(code?("leagues/"+code+"/"+path):path);}
+
 // Pull real teams from Dualgrid localStorage when available
 function getTeams(){
   try{
@@ -61,6 +71,7 @@ function getTeams(){
     if(d && Array.isArray(d.teams) && d.teams.length){
       window._pod = pod;
       window._teamIds = d.teams.map(t => t.id);
+      window._teamPhotos = d.teams.map(t => t.photo || "");
       return d.teams.map(t => t.name || ("Team "+(Number(t.id)+1)));
     }
   }catch(e){ console.log(e); }
@@ -81,6 +92,8 @@ function saveOrder(orderedNames){
     if(orderIds.length === d.teams.length){
       d.order = orderIds;
       localStorage.setItem("dualgrid-v5", JSON.stringify(s));
+      // also write to Firebase so it sticks
+      try{ dataRef("drafts/"+pod+"/order").set(orderIds); }catch(e){}
     }
   }catch(e){ console.log(e); }
 }
@@ -90,18 +103,29 @@ let order = [];
 const board = document.querySelector(".board");
 const startBtn = document.getElementById("startBtn");
 
-// Rebuild nameplates for actual team count
+// Rebuild nameplates for actual team count (with logos)
 document.querySelectorAll(".nameplate").forEach(el=>el.remove());
 teams.forEach((name,i)=>{
-  const el = document.createElement("div");
-  el.className = "nameplate";
-  el.textContent = name;
+  const wrap = document.createElement("div");
+  wrap.className = "nameplate";
+  wrap.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(0,0,0,.8);padding:4px 6px;border-radius:6px;border:1px solid #fff";
+  const photo = (window._teamPhotos && window._teamPhotos[i]) || "";
+  if(photo){
+    const img = document.createElement("img");
+    img.src = photo;
+    img.style.cssText = "width:36px;height:36px;object-fit:cover;border-radius:6px;border:1px solid #c6f25a";
+    wrap.appendChild(img);
+  }
+  const label = document.createElement("div");
+  label.textContent = name;
+  label.style.cssText = "font-size:10px;font-weight:700;color:#fff;text-align:center;white-space:nowrap";
+  wrap.appendChild(label);
   const cols = Math.ceil(teams.length/2);
   const row = i < cols ? 0 : 1;
   const col = i % cols;
-  el.style.left = (8 + col*(84/(cols-1||1))) + "%";
-  el.style.top = (row===0?40:75) + "%";
-  document.body.appendChild(el);
+  wrap.style.left = (8 + col*(84/(cols-1||1))) + "%";
+  wrap.style.top = (row===0?38:72) + "%";
+  document.body.appendChild(wrap);
 });
 
 function drawOne() {
