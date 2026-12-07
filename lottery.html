@@ -51,7 +51,10 @@ body { margin:0; background:#000; font-family:Oswald,sans-serif; overflow:hidden
 <div class="ball" style="background:#3b82f6; animation-delay:3s"></div>
 <div class="ball" style="background:#fff; animation-delay:5.5s"></div>
 
-<button id="startBtn" style="position:absolute; bottom:18px; left:50%; transform:translateX(-50%); z-index:20; background:#ef4444; color:#fff; border:none; padding:10px 22px; font-family:Oswald,sans-serif; font-size:16px; letter-spacing:1px; border-radius:6px; cursor:pointer;">START LOTTERY</button>
+<div style="position:absolute; bottom:18px; left:50%; transform:translateX(-50%); z-index:20; display:flex; flex-direction:column; align-items:center; gap:8px;">
+  <button id="weightToggle" style="background:#1e293b; color:#fff; border:2px solid #c6f25a; padding:6px 14px; font-family:Oswald,sans-serif; font-size:13px; border-radius:20px; cursor:pointer; min-width:220px;">Odds: Weighted (worst gets best)</button>
+  <button id="startBtn" style="background:#ef4444; color:#fff; border:none; padding:10px 22px; font-family:Oswald,sans-serif; font-size:16px; letter-spacing:1px; border-radius:6px; cursor:pointer;">START LOTTERY</button>
+</div>
 <script>
 
 const firebaseConfig={apiKey:"AIzaSyCPoc8RiH0GtWnyPe9azxQ8lFCLrOBoMts",authDomain:"dualgrid-427ca.firebaseapp.com",databaseURL:"https://dualgrid-427ca-default-rtdb.firebaseio.com",projectId:"dualgrid-427ca",storageBucket:"dualgrid-427ca.firebasestorage.app",messagingSenderId:"52737569543",appId:"1:52737569543:web:cf80fe25c42eb4891a0ba2"};
@@ -102,6 +105,21 @@ let remaining = [...teams];
 let order = [];
 const board = document.querySelector(".board");
 const startBtn = document.getElementById("startBtn");
+let useWeight = true;
+const weightToggle = document.getElementById("weightToggle");
+if(weightToggle){
+  weightToggle.onclick = () => {
+    const next = !useWeight;
+    const msg = next
+      ? "Turn ON weighted odds?\nWorst team gets the best odds, champion gets the worst."
+      : "Turn OFF weighted odds?\nLottery will be pure random.";
+    if(confirm(msg)){
+      useWeight = next;
+      weightToggle.textContent = useWeight ? "Odds: Weighted (worst gets best)" : "Odds: Random";
+      weightToggle.style.borderColor = useWeight ? "#c6f25a" : "#94a3b8";
+    }
+  };
+}
 
 // Rebuild nameplates for actual team count (with logos)
 document.querySelectorAll(".nameplate").forEach(el=>el.remove());
@@ -139,10 +157,45 @@ teams.forEach((name,i)=>{
   document.body.appendChild(wrap);
 });
 
+function getWeights(){
+  // lower wins = higher weight (better odds)
+  try{
+    const raw = localStorage.getItem("dualgrid-v5");
+    if(!raw) return {};
+    const s = JSON.parse(raw);
+    const rows = (s.records && s.records.rows) || {};
+    const weights = {};
+    const pod = window._pod || "east";
+    const d = (s.drafts && s.drafts[pod]) || {};
+    (d.teams||[]).forEach(t => {
+      const key = pod + "-" + t.id;
+      const row = rows[key] || {w:0, l:0};
+      // worse record = more weight. Champion (most wins) gets weight 1
+      const losses = Number(row.l)||0;
+      const wins = Number(row.w)||0;
+      weights[t.name] = Math.max(1, losses - wins + 10);
+    });
+    return weights;
+  }catch(e){ return {}; }
+}
 function drawOne() {
   if (!remaining.length) return;
-  const idx = Math.floor(Math.random() * remaining.length);
-  const pick = remaining.splice(idx, 1)[0];
+  const useWeightNow = useWeight;
+  let pick, idx;
+  if(useWeightNow){
+    const weights = getWeights();
+    const pool = [];
+    remaining.forEach(name => {
+      const w = weights[name] || 1;
+      for(let i=0;i<w;i++) pool.push(name);
+    });
+    pick = pool[Math.floor(Math.random() * pool.length)];
+    idx = remaining.indexOf(pick);
+  } else {
+    idx = Math.floor(Math.random() * remaining.length);
+    pick = remaining[idx];
+  }
+  remaining.splice(idx, 1);
   order.push(pick);
 
   // highlight nameplate
