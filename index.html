@@ -611,7 +611,6 @@ function fillLiveStats(){
       ptsEls.forEach(el => el.textContent = fallback);
       lineEls.forEach(el => { if(!el.textContent) el.textContent = (proj != null ? "Proj" : ""); });
     }
-    updateMatchupTotals(); updateRosterTotal(); fillGameScores();
     // Prefer live box score data only if it matches the current week
     const key = (p.name||"").toLowerCase().trim().replace(/[^a-z ]/g,"").replace(/\s+(ii|iii|iv|jr|sr)$/,"").trim();
     let cached = boxCache[key] || boxCache[(p.name||"").toLowerCase().trim()];
@@ -638,13 +637,11 @@ function fillLiveStats(){
         livePts[id+"_wk"] = week;
         if(typeof saveWeekScore==="function" && p && p.name) saveWeekScore(id, p.name, week, show);
         if(line) lineEls.forEach(el => el.textContent = line);
-        updateMatchupTotals(); updateRosterTotal(); loadWeekTicker();
       }
     }
     // Force override projection if we have live data
     if(livePts[id] != null){
       ptsEls.forEach(el => { el.textContent = livePts[id]; el.setAttribute("data-live","1"); });
-      updateMatchupTotals();
     }
     // Live stats are optional — only replace if real data arrives and we don't already have a live number
     if(livePts[id] != null) return;
@@ -655,11 +652,14 @@ function fillLiveStats(){
         if(pts != null && pts > 0){
           if(ptsEl){ ptsEl.textContent = pts; livePts[id] = pts; }
           if(lineEl) lineEl.textContent = liveLine(stats) || "Live";
-          updateMatchupTotals();
         }
       });
     });
   });
+  // One pass after all players are processed
+  updateMatchupTotals();
+  updateRosterTotal();
+  fillGameScores();
 }
 function fillGameScores(){
   const games = window._allNflGames || nflGamesCache || [];
@@ -3559,17 +3559,20 @@ const cards = games.map(g=>{
   return '<details class="card" data-key="'+key+'" data-pod="'+(g.pod||"")+'" data-home="'+(g.home.id||"")+'" data-away="'+(g.away.id||"")+'" '+(isMine?'open':'')+' style="margin-bottom:16px;background:transparent;border:none;padding:0"><summary style="font-family:Oswald,sans-serif;font-weight:700;letter-spacing:.08em;color:#f5c518;cursor:pointer;padding:8px 0;text-shadow:0 1px 0 #b8860b,0 2px 2px #000">'+(g.home.name||"Home")+' vs '+(g.away.name||"Away")+(isMine?' · YOUR MATCHUP':'')+'</summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px">'+teamCard(g.home,"home")+teamCard(g.away,"away")+'</div></details>';
 }).join("");
 document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><h1 style="font-family:Oswald,sans-serif;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">Week '+week+' Matchups</h1>'+cards+'</div>';
+let _liveBusy = false;
 function doLive(){
   if(location.hash.indexOf("matchup") === -1) return;
+  if(_liveBusy) return;
+  _liveBusy = true;
   loadBoxCache().then(()=>{
     fillLiveStats();
     refreshMatchupByName();
     updateCardTotals();
-  }).catch(()=>{});
+  }).catch(()=>{}).finally(()=>{ _liveBusy = false; });
 }
 doLive();
 if(window._matchupTimer) clearInterval(window._matchupTimer);
-window._matchupTimer = setInterval(doLive, 20000);
+window._matchupTimer = setInterval(doLive, 30000);
 }
 
 function renderLogin(){
