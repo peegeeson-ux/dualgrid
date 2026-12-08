@@ -3841,10 +3841,6 @@ function rejectTrade(i){
 function loadWeekTicker(){
   const ticker = document.getElementById("week-ticker");
   if(!ticker) return;
-  // Make sure we have the same live numbers the matchup page uses
-  if(typeof fillLiveStats === "function" && liveNumbersOpen()){
-    try{ fillLiveStats(); }catch(e){}
-  }
   try{ window._matchTotals = JSON.parse(localStorage.getItem("dualgrid-match-totals-"+ (leagueCode()||"local"))||"{}"); }catch(e){}
   dataRef("config/matchTotals").once("value", snap => { if(snap.val()) window._matchTotals = snap.val(); });
   const hash = location.hash.replace("#","") || "";
