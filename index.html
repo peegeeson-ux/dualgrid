@@ -2519,7 +2519,8 @@ function renderSchedule(){
       const hPts = (stored[homeKey] && stored[homeKey].pf) || 0;
       const aPts = (stored[awayKey] && stored[awayKey].pf) || 0;
       const score = (hPts || aPts) ? " " + aPts.toFixed(1) + "-" + hPts.toFixed(1) : "";
-      html += '<div class="team-row">' + g.away.name + " vs " + g.home.name + score + "</div>";
+      const logo = (team) => team.photo ? '<img src="'+team.photo+'" alt="" style="width:28px;height:28px;border-radius:6px;object-fit:cover;border:2px solid #f5c518;vertical-align:middle;margin-right:6px">' : '<div style="width:28px;height:28px;border-radius:6px;border:2px solid #f5c518;background:#0a1a33;display:inline-flex;align-items:center;justify-content:center;font-size:14px;vertical-align:middle;margin-right:6px">🛡️</div>';
+      html += '<div class="team-row">' + logo(g.away) + g.away.name + " vs " + logo(g.home) + g.home.name + score + "</div>";
     });
     html += "</details>";
   }
