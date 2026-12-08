@@ -2513,8 +2513,8 @@ const ss=document.getElementById("style-standard"); if(ss) ss.onclick=()=>{const
 const sr=document.getElementById("style-retro"); if(sr) sr.onclick=()=>{const st=load(); st.records.board=st.records.board||{}; st.records.board.style="retro"; save(st); publishRecords(); renderScoreboard();};
 const sb=document.getElementById("save-board"); if(sb) sb.onclick=()=>{const st=load(); st.records.board=st.records.board||{style:style}; const by={}; document.querySelectorAll("[data-game]").forEach(inp=>{by[inp.dataset.game]=by[inp.dataset.game]||{key:inp.dataset.game}; by[inp.dataset.game][inp.dataset.side]=Number(inp.value)||0;}); st.records.board.games=Object.values(by); const sched={}; document.querySelectorAll('[data-sched]').forEach(sel=>{sched[sel.dataset.sched]=sched[sel.dataset.sched]||{}; const slot=sched[sel.dataset.sched][sel.dataset.slot]=sched[sel.dataset.sched][sel.dataset.slot]||[null,null]; slot[sel.dataset.side==='home'?0:1]=Number(sel.value);}); Object.keys(sched).forEach(pod=>sched[pod]=Object.values(sched[pod])); st.records.board.schedule=sched; save(st); publishRecords(); publishSchedule(); renderScoreboard();};
 const cw=document.getElementById("close-week"); if(cw) cw.onclick=()=>{ if(!load().owner)return; if(!confirm("Close Week "+((load().records&&load().records.week)||1)+" and snapshot the current totals?"))return; cw.textContent="Closing…"; const st=load(); if(!st.records.counted) st.records.counted={}; try{ applyWeekResults(st); }catch(e){} st.records.counted["w"+((st.records.week)||1)]=true; save(st); publishRecords(); alert("Week closed. Totals saved."); cw.textContent="Close Week "+((load().records&&load().records.week)||1); renderScoreboard(); };
-  // Load live points so the board and ticker have real numbers
-  loadBoxCache().then(()=>{ fillLiveStats(); }).catch(()=>{});
+  // Load live points so the board and ticker have the same numbers as the matchup page
+  loadBoxCache().then(()=>{ fillLiveStats(); loadWeekTicker(); }).catch(()=>{ loadWeekTicker(); });
 }
 
 function renderBracket(){
@@ -3841,6 +3841,10 @@ function rejectTrade(i){
 function loadWeekTicker(){
   const ticker = document.getElementById("week-ticker");
   if(!ticker) return;
+  // Make sure we have the same live numbers the matchup page uses
+  if(typeof fillLiveStats === "function" && liveNumbersOpen()){
+    try{ fillLiveStats(); }catch(e){}
+  }
   try{ window._matchTotals = JSON.parse(localStorage.getItem("dualgrid-match-totals-"+ (leagueCode()||"local"))||"{}"); }catch(e){}
   dataRef("config/matchTotals").once("value", snap => { if(snap.val()) window._matchTotals = snap.val(); });
   const hash = location.hash.replace("#","") || "";
