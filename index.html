@@ -3911,7 +3911,7 @@ if(!window._scoreWatch){
     }catch(e){}
   }, 20000);
 }
-function loadInjuries(force){
+async function loadInjuries(force){
   if(!force && injuryCache && (Date.now()-injuryCacheTime < 300000)) return injuryCache;
   try{
     const r = await fetch("https://dualgrid-players.peegeeson.workers.dev/injuries");
