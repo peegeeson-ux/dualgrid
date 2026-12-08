@@ -2485,21 +2485,7 @@ pods.map(pod=>'<h2 style="margin:18px 0 8px">'+podName(pod)+'</h2>'+games.filter
   :'<div class="card"><div class="team-row"><span>'+(g.home.photo?'<img src="'+g.home.photo+'" alt="" style="width:28px;height:28px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:6px">':'')+g.home.name+'</span><strong>'+g.hs+'</strong></div><div class="team-row"><span>'+(g.away.photo?'<img src="'+g.away.photo+'" alt="" style="width:28px;height:28px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:6px">':'')+g.away.name+'</span><strong>'+g.as+'</strong></div></div>';
   return face+(can?'<div style="display:flex;gap:6px;margin:6px 0 12px"><input data-game="'+g.key+'" data-side="hs" value="'+g.hs+'" style="width:70px"><input data-game="'+g.key+'" data-side="as" value="'+g.as+'" style="width:70px"></div>':'');
 }).join("")).join("")+
-'<h2 style="margin-top:18px">Season schedule</h2><p class="lede">'+seasonGames+' games. '+( (rec.board.scope||"division")==="league"?"Full league.":"Division only.")+' Everyone can see the season.</p>'+(can?'<label>Games in the season</label><input id="season-games" class="search" value="'+seasonGames+'" style="max-width:120px"><button class="btn btn-lime" id="save-games" style="margin:8px 0">Save season length</button>':'')+(can?'<button class="btn '+((rec.board.scope||"division")!=="league"?"btn-lime":"")+'" id="scope-division">Division only</button> <button class="btn '+((rec.board.scope)==="league"?"btn-lime":"")+'" id="scope-league">Full league</button>':'')+
-seasonSchedule(s).map((week,i)=>{
-  const wk = i+1;
-  const isPast = wk < (Number(rec.week)||1);
-  const wkScores = (s.records&&s.records.weekScores&&s.records.weekScores["w"+wk])||{};
-  return '<div class="card" style="margin-top:10px"><h3>Week '+wk+(isPast?" · Final":"")+'</h3>'+week.filter(g=>g.home.name!=="BYE"&&g.away.name!=="BYE").map(g=>{
-    const names=[g.home.name.toLowerCase(),g.away.name.toLowerCase()];
-    const list=Array.isArray(rivals)?rivals:Object.values(rivals||{});
-    const hit=list.some(r=>names.includes(String(r.a||"").toLowerCase())&&names.includes(String(r.b||"").toLowerCase()));
-    const homeKey = g.pod+"-"+g.home.id;
-    const sc = wkScores[homeKey];
-    const scoreTxt = (sc && sc.pf > 0 && s.records.counted && s.records.counted[wk]) ? ' <strong>'+sc.pf.toFixed(1)+' - '+sc.pa.toFixed(1)+'</strong>' : '';
-    return '<div class="team-row" style="'+(hit?"background:#69be2822;border-radius:8px;padding:6px":"")+'"><span>'+(hit?"<strong>Rival Week</strong> · ":"")+(g.pod&&g.pod!=="league"?podName(g.pod)+" · ":"")+g.home.name+' vs '+g.away.name+scoreTxt+'</span></div>';
-  }).join("")+'</div>';
-}).join("")+
+
 (can?'<div class="card no-print" style="margin-top:12px"><button class="btn" id="close-week">Close Week '+((rec.week)||1)+'</button></div>':'')+'</div></div>';
 const sg=document.getElementById("save-games"); if(sg) sg.onclick=()=>{ if(!load().owner)return; const n=Number(document.getElementById("season-games").value); if(n<1||n>18){alert("Use 1 to 18 games."); return;} seasonGames=n; publishGames(); renderScoreboard(); };
 const sd=document.getElementById("scope-division"); if(sd) sd.onclick=()=>{const st=load(); st.records.board=st.records.board||{}; st.records.board.scope="division"; save(st); publishRecords(); publishSchedule(); renderScoreboard();};
