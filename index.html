@@ -3003,13 +3003,9 @@ function addWaiver(id){
     });
   }
   if(!targetTeam){ alert(s.owner ? "Select a team in Commissioner control first." : "Claim or link your team first."); return; }
-  // Playoff lock — ONLY after regular season ends (week >= start week)
-  const week = Number((s.records||{}).week)||1;
-  const startWeek = Number((s.records||{}).playoffStartWeek) || 15;
-  const lockOn = !!(s.records||{}).lockNonPlayoff;
-  console.log("Waiver lock check", {week, startWeek, lockOn, team: targetTeam && targetTeam.name});
-  // Use the same week the rest of the site shows
+  // Playoff lock — only after regular season ends
   const week = currentNflWeek();
+  const lockOn = !!(s.records||{}).lockNonPlayoff;
   // Regular season ends after week 14 — lock starts at week 15
   if(lockOn && week >= 15 && !isTeamInPlayoffs(s, pod, targetTeam.id)){
     alert(targetTeam.name + " is not in the playoffs (week " + week + "). Transactions are locked.");
