@@ -3560,6 +3560,7 @@ const cards = games.map(g=>{
 }).join("");
 document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><h1 style="font-family:Oswald,sans-serif;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">Week '+week+' Matchups</h1>'+cards+'</div>';
 function doLive(){
+  if(location.hash.indexOf("matchup") === -1) return;
   loadBoxCache().then(()=>{
     fillLiveStats();
     refreshMatchupByName();
@@ -3567,7 +3568,8 @@ function doLive(){
   }).catch(()=>{});
 }
 doLive();
-setInterval(doLive, 20000);
+if(window._matchupTimer) clearInterval(window._matchupTimer);
+window._matchupTimer = setInterval(doLive, 20000);
 }
 
 function renderLogin(){
@@ -3873,7 +3875,7 @@ function loadWeekTicker(){
       const aKey = (g.away && g.pod ? g.pod : "") + "-" + (g.away && g.away.id || "");
       if(stored[hKey] && stored[hKey].pf > 0) hPts = stored[hKey].pf;
       if(stored[aKey] && stored[aKey].pf > 0) aPts = stored[aKey].pf;
-      if(hPts === 0 && aPts === 0 && window._matchTotals){
+      if(window._matchTotals){
         const key = h + "|" + a;
         const t = window._matchTotals[key];
         if(t){ hPts = t.home || 0; aPts = t.away || 0; }
