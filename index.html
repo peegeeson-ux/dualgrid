@@ -2851,37 +2851,34 @@ function nextWaiverDeadline(rec){
   return d;
 }
 function isWaiverClosed(rec){
-  // Schedule (ET):
-  // - Tue 00:00 → deadline (default Wed 03:00): claims open (WA)
-  // - After deadline → Monday 23:59: free agents (FA)
-  // - Tuesday 00:00: back to claims
+  // Claims open (WA) from Tuesday 00:00 ET until the deadline.
+  // After the deadline until next Tuesday 00:00 = free agents (FA).
   const day = Number(rec.waiverDay!=null?rec.waiverDay:3); // default Wednesday
   const time = rec.waiverTime || "03:00";
   const [hh,mm] = time.split(":").map(Number);
   const now = new Date();
   const et = new Date(now.toLocaleString("en-US", {timeZone:"America/New_York"}));
-  const dow = et.getDay(); // 0=Sun … 6=Sat
+  const dow = et.getDay();
 
-  // Find this week's deadline
+  // Next deadline
   const deadline = new Date(et);
   deadline.setHours(hh||0, mm||0, 0, 0);
   let add = (day - dow + 7) % 7;
   if(add === 0 && et >= deadline) add = 7;
   deadline.setDate(deadline.getDate() + add);
 
-  // Free-agent window: after the most recent deadline until next Tuesday 00:00
+  // Previous deadline
   const lastDeadline = new Date(deadline);
   lastDeadline.setDate(lastDeadline.getDate() - 7);
-  const nextTue = new Date(et);
-  const daysToTue = (2 - dow + 7) % 7;
-  nextTue.setDate(nextTue.getDate() + (daysToTue === 0 ? 0 : daysToTue));
-  nextTue.setHours(0, 0, 0, 0);
-  if(dow === 2 && et.getHours() >= 0){
-    // already Tuesday — next Tuesday is next week
-    nextTue.setDate(nextTue.getDate() + 7);
-  }
 
-  // Closed (FA) only if we are past lastDeadline AND before next Tuesday midnight
+  // Next Tuesday 00:00
+  const nextTue = new Date(et);
+  nextTue.setHours(0,0,0,0);
+  let daysToTue = (2 - dow + 7) % 7;
+  if(daysToTue === 0 && et.getHours() > 0) daysToTue = 7;
+  nextTue.setDate(nextTue.getDate() + daysToTue);
+
+  // Closed (FA) if we are after the last deadline AND before next Tuesday
   return et.getTime() >= lastDeadline.getTime() && et.getTime() < nextTue.getTime();
 }
 function renderWaiver(){
