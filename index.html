@@ -720,16 +720,13 @@ function updateMatchupTotals(){
     card.querySelectorAll(".live-pts").forEach(el => {
       const id = el.getAttribute("data-id");
       if(!id) return;
-      // Only count if this player has a real live number for the current week
       const wk = String(currentNflWeek());
       if(livePts[id] == null || String(livePts[id+"_wk"]) !== wk) return;
       const v = Number(livePts[id]);
       if(isNaN(v)) return;
-      const row = el.closest("div[style*='grid-template-columns']");
-      if(!row) return;
-      const cols = Array.from(row.children);
-      const isHome = cols[0] && cols[0].contains(el);
-      if(isHome) home += v; else away += v;
+      const side = el.getAttribute("data-side");
+      if(side === "home") home += v;
+      else if(side === "away") away += v;
     });
     // Update every live-sum for this card (summary + expanded footer)
     card.querySelectorAll('.live-sum[data-side="home"]').forEach(el => el.textContent = home > 0 ? home.toFixed(1) : "—");
@@ -2445,25 +2442,23 @@ weekGames.forEach(g=>{
   const isCurrent = (Number(week) === Number(currentNflWeek()));
   let homePts = 0;
   let awayPts = 0;
-  // Prefer name-based totals from the matchup page
-  if(window._matchTotals){
+  // Prefer ID-based weekScores so renames don't break scores
+  const stored = (rec.weekScores && rec.weekScores["w"+week]) || {};
+  const homeKey = g.pod+"-"+g.home.id;
+  const awayKey = g.pod+"-"+g.away.id;
+  const storedHome = stored[homeKey] && stored[homeKey].pf;
+  const storedAway = stored[awayKey] && stored[awayKey].pf;
+  if(storedHome != null && storedHome > 0){
+    homePts = storedHome; awayPts = storedAway || 0;
+  }
+  // Fallback to name-based totals
+  if(homePts === 0 && awayPts === 0 && window._matchTotals){
     const mk = g.home.name + "|" + g.away.name;
     const t = window._matchTotals[mk];
     if(t){ homePts = t.home || 0; awayPts = t.away || 0; }
     else {
       if(window._matchTotals[g.home.name] != null) homePts = Number(window._matchTotals[g.home.name]) || 0;
       if(window._matchTotals[g.away.name] != null) awayPts = Number(window._matchTotals[g.away.name]) || 0;
-    }
-  }
-  // Fallback to stored weekScores only if we have nothing
-  if(homePts === 0 && awayPts === 0){
-    const stored = (rec.weekScores && rec.weekScores["w"+week]) || {};
-    const homeKey = g.pod+"-"+g.home.id;
-    const awayKey = g.pod+"-"+g.away.id;
-    const storedHome = stored[homeKey] && stored[homeKey].pf;
-    const storedAway = stored[awayKey] && stored[awayKey].pf;
-    if(storedHome != null && storedHome > 0){
-      homePts = storedHome; awayPts = storedAway || 0;
     }
   }
   if(homePts === 0 && awayPts === 0){
@@ -3549,7 +3544,7 @@ const teamCard = (team, side) => {
     const pts = hasLive ? Number(livePts[p.id]).toFixed(1) : (p && p.projWeek != null ? Number(p.projWeek).toFixed(1) : "—");
     const label = hasLive ? "LIVE" : "PROJ";
     const colorPts = hasLive ? "#69be28" : "#e6f25a";
-    return '<div style="display:grid;grid-template-columns:52px 1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #1a3a5c"><div style="background:'+color+';color:#fff;font-family:Oswald,sans-serif;font-weight:700;font-size:11px;letter-spacing:.04em;padding:4px 6px;border-radius:4px;text-align:center;text-shadow:0 1px 1px #000">'+slot+'</div><div class="name" data-player-id="'+(p?p.id:"")+'" style="font-family:Oswald,sans-serif;font-weight:600;font-size:15px;color:#fff;text-shadow:0 1px 0 #444,0 2px 2px #000;cursor:pointer">'+name+'</div><div class="live-pts" data-id="'+(p?p.id:"")+'" style="font-family:Oswald,sans-serif;font-weight:700;color:'+colorPts+';font-size:14px;text-shadow:0 1px 0 #5c4a0e">'+pts+' <span style="font-size:10px;color:#a5acaf">'+label+'</span></div><div class="live-line" data-id="'+(p?p.id:"")+'" style="font-size:10px;color:#7cc8ff;margin-top:2px"></div></div>';
+    return '<div style="display:grid;grid-template-columns:52px 1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #1a3a5c"><div style="background:'+color+';color:#fff;font-family:Oswald,sans-serif;font-weight:700;font-size:11px;letter-spacing:.04em;padding:4px 6px;border-radius:4px;text-align:center;text-shadow:0 1px 1px #000">'+slot+'</div><div class="name" data-player-id="'+(p?p.id:"")+'" style="font-family:Oswald,sans-serif;font-weight:600;font-size:15px;color:#fff;text-shadow:0 1px 0 #444,0 2px 2px #000;cursor:pointer">'+name+'</div><div class="live-pts" data-id="'+(p?p.id:"")+'" data-side="'+side+'" style="font-family:Oswald,sans-serif;font-weight:700;color:'+colorPts+';font-size:14px;text-shadow:0 1px 0 #5c4a0e">'+pts+' <span style="font-size:10px;color:#a5acaf">'+label+'</span></div><div class="live-line" data-id="'+(p?p.id:"")+'" style="font-size:10px;color:#7cc8ff;margin-top:2px"></div></div>';
   }).join("");
   return '<div style="background:#051428;border:2px solid #f5c518;border-radius:12px;padding:14px 16px;box-shadow:0 0 16px #f5c51833"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">'+logo+'<div><div style="font-family:Oswald,sans-serif;font-weight:800;font-size:20px;color:#fff;text-transform:uppercase;letter-spacing:.04em;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">'+(team.name||"TBD")+'</div><div style="font-size:12px;color:#a5acaf">Owner: '+(team.owner||"")+'</div></div></div><div style="margin-bottom:8px"><div style="font-size:11px;letter-spacing:.1em;color:#a5acaf">'+totalLabel+'</div><div style="font-family:Oswald,sans-serif;font-weight:800;font-size:28px;color:'+totalColor+';text-shadow:0 1px 0 #5c4a0e,0 2px 2px #000">'+(displayTotal?displayTotal.toFixed(1):"—")+'</div></div>'+rows+'</div>';
 };
@@ -3870,8 +3865,14 @@ function loadWeekTicker(){
       const h = (g.home && g.home.name) || "Home";
       const a = (g.away && g.away.name) || "Away";
       let hPts = 0, aPts = 0;
-      // Prefer name-based totals from the matchup page
-      if(window._matchTotals){
+      // Prefer ID-based weekScores so renames don't break scores
+      const stored = (s.records && s.records.weekScores && s.records.weekScores["w"+week]) || {};
+      const hKey = (g.home && g.pod ? g.pod : "") + "-" + (g.home && g.home.id || "");
+      const aKey = (g.away && g.pod ? g.pod : "") + "-" + (g.away && g.away.id || "");
+      if(stored[hKey] && stored[hKey].pf > 0) hPts = stored[hKey].pf;
+      if(stored[aKey] && stored[aKey].pf > 0) aPts = stored[aKey].pf;
+      // Fallback to name-based totals
+      if(hPts === 0 && aPts === 0 && window._matchTotals){
         const key = h + "|" + a;
         const t = window._matchTotals[key];
         if(t){ hPts = t.home || 0; aPts = t.away || 0; }
@@ -3879,14 +3880,6 @@ function loadWeekTicker(){
           if(window._matchTotals[h] != null) hPts = Number(window._matchTotals[h]) || 0;
           if(window._matchTotals[a] != null) aPts = Number(window._matchTotals[a]) || 0;
         }
-      }
-      // Fallback to stored weekScores only if we have nothing
-      if(hPts === 0 && aPts === 0){
-        const stored = (s.records && s.records.weekScores && s.records.weekScores["w"+week]) || {};
-        const hKey = (g.home && g.pod ? g.pod : "") + "-" + (g.home && g.home.id || "");
-        const aKey = (g.away && g.pod ? g.pod : "") + "-" + (g.away && g.away.id || "");
-        if(stored[hKey] && stored[hKey].pf > 0) hPts = stored[hKey].pf;
-        if(stored[aKey] && stored[aKey].pf > 0) aPts = stored[aKey].pf;
       }
       if(hPts === 0 && aPts === 0){
         const sumLive = (team) => (team.lineup && team.lineup.starters || []).reduce((s,p) => s + (livePts[p.id] != null ? Number(livePts[p.id]) : 0), 0);
