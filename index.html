@@ -2508,7 +2508,7 @@ document.getElementById("app").innerHTML=header('<a class="btn btn-lime" href="#
 '<div style="position:relative;z-index:1" class="flat"><img class="hero-mark" src="mark.png" alt="Dualgrid"><div class="eyebrow">'+(retro?"RETRO SCOREBOARD":"SCOREBOARD")+'</div>'+
 (can?'<button class="btn '+(style!=="retro"?"btn-lime":"")+'" id="style-standard">Standard</button> <button class="btn '+(style==="retro"?"btn-lime":"")+'" id="style-retro">Retro</button>':'')+
 card+
-+'</div></div>';
+'</div></div>';
 const sg=document.getElementById("save-games"); if(sg) sg.onclick=()=>{ if(!load().owner)return; const n=Number(document.getElementById("season-games").value); if(n<1||n>18){alert("Use 1 to 18 games."); return;} seasonGames=n; publishGames(); renderScoreboard(); };
 const sd=document.getElementById("scope-division"); if(sd) sd.onclick=()=>{const st=load(); st.records.board=st.records.board||{}; st.records.board.scope="division"; save(st); publishRecords(); publishSchedule(); renderScoreboard();};
 const slg=document.getElementById("scope-league"); if(slg) slg.onclick=()=>{const st=load(); st.records.board=st.records.board||{}; st.records.board.scope="league"; save(st); publishRecords(); publishSchedule(); renderScoreboard();};
