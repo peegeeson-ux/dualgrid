@@ -2851,8 +2851,10 @@ function nextWaiverDeadline(rec){
   return d;
 }
 function isWaiverClosed(rec){
-  // Claims open (WA) from Tuesday 00:00 ET until the deadline.
-  // After the deadline until next Tuesday 00:00 = free agents (FA).
+  // Return true = free agents (FA / Pick up)
+  // Return false = claims open (WA / Claim)
+  // Claims open from Tuesday 00:00 ET until the deadline.
+  // After the deadline until next Tuesday 00:00 = free agents.
   const day = Number(rec.waiverDay!=null?rec.waiverDay:3); // default Wednesday
   const time = rec.waiverTime || "03:00";
   const [hh,mm] = time.split(":").map(Number);
@@ -2860,27 +2862,25 @@ function isWaiverClosed(rec){
   const et = new Date(now.toLocaleString("en-US", {timeZone:"America/New_York"}));
   const dow = et.getDay();
 
-  // Next deadline
+  // Upcoming deadline
   const deadline = new Date(et);
   deadline.setHours(hh||0, mm||0, 0, 0);
   let add = (day - dow + 7) % 7;
   if(add === 0 && et >= deadline) add = 7;
   deadline.setDate(deadline.getDate() + add);
 
-  // Previous deadline
-  const lastDeadline = new Date(deadline);
-  lastDeadline.setDate(lastDeadline.getDate() - 7);
+  // Most recent Tuesday 00:00
+  const lastTue = new Date(et);
+  lastTue.setHours(0,0,0,0);
+  const daysSinceTue = (dow - 2 + 7) % 7;
+  lastTue.setDate(lastTue.getDate() - daysSinceTue);
 
-  // Next Tuesday 00:00
-  const nextTue = new Date(et);
-  nextTue.setHours(0,0,0,0);
-  let daysToTue = (2 - dow + 7) % 7;
-  if(daysToTue === 0 && et.getHours() > 0) daysToTue = 7;
-  nextTue.setDate(nextTue.getDate() + daysToTue);
-
-  // Closed (FA) if we are after the last deadline AND before next Tuesday
-  return et.getTime() >= lastDeadline.getTime() && et.getTime() < nextTue.getTime();
+  // Claims are open if we are after the most recent Tuesday 00:00
+  // AND before the upcoming deadline.
+  const inClaimWindow = et.getTime() >= lastTue.getTime() && et.getTime() < deadline.getTime();
+  return !inClaimWindow;
 }
+
 function renderWaiver(){
   const s=waiverState();
   const rec=s.records;
