@@ -215,6 +215,7 @@ document.addEventListener("click", openPlayerFromEvent);
 document.addEventListener("touchend", openPlayerFromEvent, {passive:false});
 
 </script>
+<link rel="stylesheet" href="scoreboard-retro.css">
 </head>
 <body>
 <div id="nfl-ticker" class="ticker" style="display:none;cursor:pointer"></div>
@@ -2473,22 +2474,22 @@ let card = "";
 if(retro){
   // New big retro board: header + divisions
   const weekNum = Number(localStorage.getItem("dualgrid-view-week") || currentNflWeek() || rec.week || 1);
-  card = '<div style="background:#0a0804;border:4px solid #f0c14a;border-radius:12px;padding:16px;font-family:ui-monospace,monospace;color:#f0c14a">';
-  card += '<div style="text-align:center;margin-bottom:12px">';
-  if(leagueLogo) card += '<img src="'+leagueLogo+'" alt="" style="height:48px;border-radius:6px;margin-bottom:6px">';
-  card += '<div style="font-size:22px;font-weight:900;letter-spacing:.08em;text-shadow:0 0 8px #f0c14a">'+leagueName.toUpperCase()+'</div>';
-  card += '<div style="font-size:16px;opacity:.85;margin-top:4px">WEEK '+weekNum+'</div>';
+  card = '<div class="retro-board" style="position:relative">';
+  card += '<div class="header">';
+  if(leagueLogo) card += '<img src="'+leagueLogo+'" alt="" style="height:56px;border-radius:8px;margin-bottom:8px;box-shadow:0 0 10px #ffb000">';
+  card += '<div class="league-name">'+leagueName.toUpperCase()+'</div>';
+  card += '<div class="week">WEEK '+weekNum+'</div>';
   card += '</div>';
-  card += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">';
+  card += '<div class="divisions">';
   pods.forEach(pod => {
     const podGames = games.filter(g => g.pod === pod);
-    card += '<div style="border:2px solid #f0c14a;border-radius:8px;padding:8px">';
-    card += '<div style="text-align:center;font-weight:900;letter-spacing:.1em;margin-bottom:8px;font-size:14px">'+podName(pod).toUpperCase()+'</div>';
+    card += '<div class="division">';
+    card += '<div class="div-name">'+podName(pod).toUpperCase()+'</div>';
     podGames.forEach(g => {
-      card += '<div style="border:1px solid #f0c14a55;border-radius:4px;padding:6px;margin-bottom:6px;font-size:13px">';
-      card += '<div style="display:flex;justify-content:space-between"><span>'+g.home.name.slice(0,12)+'</span><strong>'+Number(g.hs).toFixed(1)+'</strong></div>';
-      card += '<div style="display:flex;justify-content:space-between"><span>'+g.away.name.slice(0,12)+'</span><strong>'+Number(g.as).toFixed(1)+'</strong></div>';
-      if(can) card += '<div style="display:flex;gap:4px;margin-top:4px"><input data-game="'+g.key+'" data-side="hs" value="'+g.hs+'" style="width:50px;font-size:11px"><input data-game="'+g.key+'" data-side="as" value="'+g.as+'" style="width:50px;font-size:11px"></div>';
+      card += '<div class="game">';
+      card += '<div class="game-row"><span>'+g.home.name.slice(0,12)+'</span><span class="score">'+Number(g.hs).toFixed(1)+'</span></div>';
+      card += '<div class="game-row"><span>'+g.away.name.slice(0,12)+'</span><span class="score">'+Number(g.as).toFixed(1)+'</span></div>';
+      if(can) card += '<div style="display:flex;gap:4px;margin-top:4px"><input data-game="'+g.key+'" data-side="hs" value="'+g.hs+'" style="width:50px;font-size:11px;background:#0a0804;color:#ffb000;border:1px solid #ffb000"><input data-game="'+g.key+'" data-side="as" value="'+g.as+'" style="width:50px;font-size:11px;background:#0a0804;color:#ffb000;border:1px solid #ffb000"></div>';
       card += '</div>';
     });
     card += '</div>';
@@ -2507,7 +2508,7 @@ document.getElementById("app").innerHTML=header('<a class="btn btn-lime" href="#
 '<div style="position:relative;z-index:1" class="flat"><img class="hero-mark" src="mark.png" alt="Dualgrid"><div class="eyebrow">'+(retro?"RETRO SCOREBOARD":"SCOREBOARD")+'</div>'+
 (can?'<button class="btn '+(style!=="retro"?"btn-lime":"")+'" id="style-standard">Standard</button> <button class="btn '+(style==="retro"?"btn-lime":"")+'" id="style-retro">Retro</button>':'')+
 card+
-(can?'<div class="card no-print" style="margin-top:12px"><button class="btn" id="close-week">Close Week '+((rec.week)||1)+'</button></div>':'')+'</div></div>';
++'</div></div>';
 const sg=document.getElementById("save-games"); if(sg) sg.onclick=()=>{ if(!load().owner)return; const n=Number(document.getElementById("season-games").value); if(n<1||n>18){alert("Use 1 to 18 games."); return;} seasonGames=n; publishGames(); renderScoreboard(); };
 const sd=document.getElementById("scope-division"); if(sd) sd.onclick=()=>{const st=load(); st.records.board=st.records.board||{}; st.records.board.scope="division"; save(st); publishRecords(); publishSchedule(); renderScoreboard();};
 const slg=document.getElementById("scope-league"); if(slg) slg.onclick=()=>{const st=load(); st.records.board=st.records.board||{}; st.records.board.scope="league"; save(st); publishRecords(); publishSchedule(); renderScoreboard();};
