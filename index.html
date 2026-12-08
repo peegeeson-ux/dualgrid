@@ -3899,7 +3899,19 @@ function loadWeekTicker(){
 
 let injuryCache = null;
 let injuryCacheTime = 0;
-async function loadInjuries(force){
+async 
+// Auto-refresh ticker and scoreboard so they stay in sync with live scores
+if(!window._scoreWatch){
+  window._scoreWatch = setInterval(()=>{
+    try{
+      const hash = location.hash.replace("#","") || "";
+      const page = hash.split("/")[0] || "";
+      if(page === "scoreboard") renderScoreboard();
+      else loadWeekTicker();
+    }catch(e){}
+  }, 20000);
+}
+function loadInjuries(force){
   if(!force && injuryCache && (Date.now()-injuryCacheTime < 300000)) return injuryCache;
   try{
     const r = await fetch("https://dualgrid-players.peegeeson.workers.dev/injuries");
