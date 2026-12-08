@@ -2469,23 +2469,44 @@ weekGames.forEach(g=>{
   games.push({key,pod:g.pod,home:g.home,away:g.away,hs:Number(homePts||saved.hs||0).toFixed(1),as:Number(awayPts||saved.as||0).toFixed(1),teams:ensureDraft(s,g.pod).teams});
 });
 const retro=style==="retro";
-const card=games.map(g=>{
-  const face=retro?'<div style="background:#1a1408;color:#f0c14a;border:3px solid #f0c14a;border-radius:8px;padding:10px;font-family:ui-monospace,monospace;letter-spacing:.04em"><div style="font-size:11px;opacity:.7">'+podName(g.pod).toUpperCase()+'</div><div style="display:flex;justify-content:space-between;font-size:20px;font-weight:900"><span>'+g.home.name.slice(0,14)+'</span><span>'+Number(g.hs).toFixed(1)+'</span></div><div style="display:flex;justify-content:space-between;font-size:20px;font-weight:900"><span>'+g.away.name.slice(0,14)+'</span><span>'+Number(g.as).toFixed(1)+'</span></div></div>'
-  :'<div class="card" style="background:transparent;border:1px solid #c6f25a55"><div class="pod-chip '+g.pod+'">'+podName(g.pod)+'</div><div class="team-row"><span>'+(g.home.photo?'<img src="'+g.home.photo+'" alt="" style="width:28px;height:28px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:6px">':'')+g.home.name+'</span><strong>'+Number(g.hs).toFixed(1)+'</strong></div><div class="team-row"><span>'+(g.away.photo?'<img src="'+g.away.photo+'" alt="" style="width:28px;height:28px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:6px">':'')+g.away.name+'</span><strong>'+Number(g.as).toFixed(1)+'</strong></div></div>';
-  const edit=can?'<div style="display:flex;gap:6px;margin-top:6px"><input data-game="'+g.key+'" data-side="hs" value="'+g.hs+'" style="width:70px"><input data-game="'+g.key+'" data-side="as" value="'+g.as+'" style="width:70px"></div>':'';
-  return '<div style="margin-bottom:10px">'+face+edit+'</div>';
-}).join("");
+let card = "";
+if(retro){
+  // New big retro board: header + divisions
+  const weekNum = Number(localStorage.getItem("dualgrid-view-week") || currentNflWeek() || rec.week || 1);
+  card = '<div style="background:#0a0804;border:4px solid #f0c14a;border-radius:12px;padding:16px;font-family:ui-monospace,monospace;color:#f0c14a">';
+  card += '<div style="text-align:center;margin-bottom:12px">';
+  if(leagueLogo) card += '<img src="'+leagueLogo+'" alt="" style="height:48px;border-radius:6px;margin-bottom:6px">';
+  card += '<div style="font-size:22px;font-weight:900;letter-spacing:.08em;text-shadow:0 0 8px #f0c14a">'+leagueName.toUpperCase()+'</div>';
+  card += '<div style="font-size:16px;opacity:.85;margin-top:4px">WEEK '+weekNum+'</div>';
+  card += '</div>';
+  card += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">';
+  pods.forEach(pod => {
+    const podGames = games.filter(g => g.pod === pod);
+    card += '<div style="border:2px solid #f0c14a;border-radius:8px;padding:8px">';
+    card += '<div style="text-align:center;font-weight:900;letter-spacing:.1em;margin-bottom:8px;font-size:14px">'+podName(pod).toUpperCase()+'</div>';
+    podGames.forEach(g => {
+      card += '<div style="border:1px solid #f0c14a55;border-radius:4px;padding:6px;margin-bottom:6px;font-size:13px">';
+      card += '<div style="display:flex;justify-content:space-between"><span>'+g.home.name.slice(0,12)+'</span><strong>'+Number(g.hs).toFixed(1)+'</strong></div>';
+      card += '<div style="display:flex;justify-content:space-between"><span>'+g.away.name.slice(0,12)+'</span><strong>'+Number(g.as).toFixed(1)+'</strong></div>';
+      if(can) card += '<div style="display:flex;gap:4px;margin-top:4px"><input data-game="'+g.key+'" data-side="hs" value="'+g.hs+'" style="width:50px;font-size:11px"><input data-game="'+g.key+'" data-side="as" value="'+g.as+'" style="width:50px;font-size:11px"></div>';
+      card += '</div>';
+    });
+    card += '</div>';
+  });
+  card += '</div></div>';
+} else {
+  card = games.map(g=>{
+    const face='<div class="card" style="background:transparent;border:1px solid #c6f25a55"><div class="pod-chip '+g.pod+'">'+podName(g.pod)+'</div><div class="team-row"><span>'+(g.home.photo?'<img src="'+g.home.photo+'" alt="" style="width:28px;height:28px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:6px">':'')+g.home.name+'</span><strong>'+Number(g.hs).toFixed(1)+'</strong></div><div class="team-row"><span>'+(g.away.photo?'<img src="'+g.away.photo+'" alt="" style="width:28px;height:28px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:6px">':'')+g.away.name+'</span><strong>'+Number(g.as).toFixed(1)+'</strong></div></div>';
+    const edit=can?'<div style="display:flex;gap:6px;margin-top:6px"><input data-game="'+g.key+'" data-side="hs" value="'+g.hs+'" style="width:70px"><input data-game="'+g.key+'" data-side="as" value="'+g.as+'" style="width:70px"></div>':'';
+    return '<div style="margin-bottom:10px">'+face+edit+'</div>';
+  }).join("");
+}
 const sections=pods.map(pod=>'<h2 style="margin:16px 0 8px">'+podName(pod)+'</h2>'+games.filter(g=>g.pod===pod).map(g=>g.key).length?"":"").join("");
 document.getElementById("app").innerHTML=header('<a class="btn btn-lime" href="#home" id="go-home">Home</a><a class="btn" href="#scores">Standings</a>')+
-'<div class="page" style="position:relative">'+((!retro&&leagueLogo)?'<img src="'+leagueLogo+'" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.18;pointer-events:none;border-radius:12px">':'')+
-'<div style="position:relative;z-index:1" class="flat"><img class="hero-mark" src="mark.png" alt="Dualgrid"><div class="eyebrow">'+(retro?"RETRO SCOREBOARD":"SCOREBOARD")+' <svg viewBox="0 0 60 40" width="22" height="14" style="vertical-align:middle;margin:0 4px;border-radius:2px"><rect width="60" height="40" fill="#bf0a30"/><rect y="3" width="60" height="3" fill="#fff"/><rect y="9" width="60" height="3" fill="#fff"/><rect y="15" width="60" height="3" fill="#fff"/><rect y="21" width="60" height="3" fill="#fff"/><rect y="27" width="60" height="3" fill="#fff"/><rect y="33" width="60" height="3" fill="#fff"/><rect width="24" height="21" fill="#002868"/></svg></div><img src="wordmark.png" alt="DUALGRID" style="height:40px;border-radius:8px">'+(leagueLogo&&!retro?'<img src="'+leagueLogo+'" alt="League" style="height:56px;border-radius:8px;margin:8px 0">':'')+'<h1>'+leagueName+'</h1>'+
-(can?'<button class="btn '+(style!=="retro"?"btn-lime":"")+'" id="style-standard">Standard</button> <button class="btn '+(style==="retro"?"btn-lime":"")+'" id="style-retro">Retro</button>':'<p>'+(retro?"Old stadium board.":"Standard board.")+'</p>')+
-pods.map(pod=>'<h2 style="margin:18px 0 8px">'+podName(pod)+'</h2>'+games.filter(g=>g.pod===pod).map(g=>{
-  const face=retro?'<div class="bulbs"><div style="display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:900;margin-bottom:8px"><span>'+bulbs(g.home.name.slice(0,14))+'</span><span>'+bulbs(String(g.hs).padStart(2," "))+'</span></div><div style="display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:900"><span>'+bulbs(g.away.name.slice(0,14))+'</span><span>'+bulbs(String(g.as).padStart(2," "))+'</span></div></div>'
-  :'<div class="card"><div class="team-row"><span>'+(g.home.photo?'<img src="'+g.home.photo+'" alt="" style="width:28px;height:28px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:6px">':'')+g.home.name+'</span><strong>'+g.hs+'</strong></div><div class="team-row"><span>'+(g.away.photo?'<img src="'+g.away.photo+'" alt="" style="width:28px;height:28px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:6px">':'')+g.away.name+'</span><strong>'+g.as+'</strong></div></div>';
-  return face+(can?'<div style="display:flex;gap:6px;margin:6px 0 12px"><input data-game="'+g.key+'" data-side="hs" value="'+g.hs+'" style="width:70px"><input data-game="'+g.key+'" data-side="as" value="'+g.as+'" style="width:70px"></div>':'');
-}).join("")).join("")+
-
+'<div class="page" style="position:relative">'+
+'<div style="position:relative;z-index:1" class="flat"><img class="hero-mark" src="mark.png" alt="Dualgrid"><div class="eyebrow">'+(retro?"RETRO SCOREBOARD":"SCOREBOARD")+'</div>'+
+(can?'<button class="btn '+(style!=="retro"?"btn-lime":"")+'" id="style-standard">Standard</button> <button class="btn '+(style==="retro"?"btn-lime":"")+'" id="style-retro">Retro</button>':'')+
+card+
 (can?'<div class="card no-print" style="margin-top:12px"><button class="btn" id="close-week">Close Week '+((rec.week)||1)+'</button></div>':'')+'</div></div>';
 const sg=document.getElementById("save-games"); if(sg) sg.onclick=()=>{ if(!load().owner)return; const n=Number(document.getElementById("season-games").value); if(n<1||n>18){alert("Use 1 to 18 games."); return;} seasonGames=n; publishGames(); renderScoreboard(); };
 const sd=document.getElementById("scope-division"); if(sd) sd.onclick=()=>{const st=load(); st.records.board=st.records.board||{}; st.records.board.scope="division"; save(st); publishRecords(); publishSchedule(); renderScoreboard();};
