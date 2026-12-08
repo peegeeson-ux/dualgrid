@@ -1061,12 +1061,15 @@ function autoCloseIfNeeded(){
   if(day !== 2 || hour < 5) return;
   const s = load();
   if(!s.records) return;
-  // Before 2pm the week number is still the one that just finished
-  const finishedWeek = currentNflWeek();
-  const key = "w"+finishedWeek;
-  if(s.records.counted && s.records.counted[key]) return;
   // Only the commissioner device should write the close
   if(!s.owner) return;
+  // Display week flips at 2pm. Before 2pm the finished week is currentNflWeek.
+  // After 2pm the display has advanced, so the finished week is currentNflWeek - 1.
+  let finishedWeek = currentNflWeek();
+  if(hour >= 14) finishedWeek -= 1;
+  if(finishedWeek < 1) return;
+  const key = "w"+finishedWeek;
+  if(s.records.counted && s.records.counted[key]) return;
   closeWeek(finishedWeek);
 }
 function autoProcessWaivers(){
