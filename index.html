@@ -2473,7 +2473,7 @@ const retro=style==="retro";
 let card = "";
 if(retro){
   // New big retro board: header + divisions
-  const weekNum = Number(localStorage.getItem("dualgrid-view-week") || currentNflWeek() || rec.week || 1);
+  const weekNum = Number(localStorage.getItem("dualgrid-view-week") || (typeof currentNflWeek==="function"?currentNflWeek():0) || rec.week || 1) || 13;
   card = '<div class="retro-board" style="position:relative">';
   card += '<div class="header">';
   if(leagueLogo) card += '<img src="'+leagueLogo+'" alt="" style="height:56px;border-radius:8px;margin-bottom:8px;box-shadow:0 0 10px #ffb000">';
