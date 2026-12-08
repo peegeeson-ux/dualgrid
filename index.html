@@ -2923,7 +2923,7 @@ const posMatch = !window.waiverPos || p.pos===window.waiverPos || (window.waiver
   let teamSelector = "";
   if(s.owner){
     const teams = (d.teams||[]).map(t => '<option value="'+t.id+'"'+(window.waiverControlTeamId==t.id?' selected':'')+'>'+t.name+'</option>').join("");
-    teamSelector = '<div class="card" style="background:#1a3a1a;border-color:var(--lime)"><strong>Commissioner control</strong><br><select id="waiver-control-team" onchange="window.waiverControlTeamId=Number(this.value);renderWaiver()" style="margin-top:6px;padding:6px;background:#111;color:#fff;border:1px solid var(--lime);border-radius:6px"><option value="">— Select team to control —</option>'+teams+'</select><p style="font-size:12px;opacity:.7;margin-top:4px">Claims and pickups will go to the selected team.</p></div>';
+    teamSelector = '<div class="card" style="background:#1a3a1a;border-color:var(--lime)"><strong>Commissioner control</strong><br><select id="waiver-control-team" onchange="window.waiverControlTeamId=Number(this.value||0)" style="margin-top:6px;padding:6px;background:#111;color:#fff;border:1px solid var(--lime);border-radius:6px"><option value="">— Select team to control —</option>'+teams+'</select><p style="font-size:12px;opacity:.7;margin-top:4px">Claims and pickups will go to the selected team. Current: '+(window.waiverControlTeamId||"none")+'</p></div>';
   }
   document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><div class="eyebrow">WAIVER BUILD 66</div><h1>'+(closed?"Free agents until Tuesday midnight.":"Claims open until deadline.")+'</h1><div style="display:flex;gap:14px;align-items:center;margin:6px 0 10px;font-size:12px"><span style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#2ecc71"></span> Green = Free agent (immediate pickup)</span><span style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#c9a227"></span> Gold = On waivers (must claim)</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+podBtns+'</div>'+teamSelector+(s.owner?'<div class="card"><p>Next process: '+deadlineLabel+'</p><p style="opacity:.7;font-size:12px;margin-top:6px">Non-playoff lock and start week are in League Settings.</p></div>':'')+'<div class="card"><p>Next process: '+deadlineLabel+'</p><input id="waiver-q" class="search" placeholder="Find a player" value="'+q+'" oninput="filterWaiver(this.value)"><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+["ALL","QB","RB","WR","TE","K","DEF"].concat((Number((window.rosterSettings||{}).defPlayers)>0)?["IDP"]:[]).map(pos=>'<button class="btn" data-wpos="'+pos+'" style="padding:4px 10px;font-size:12px'+(window.waiverPos===pos||(pos==="ALL"&&!window.waiverPos)?" ;background:var(--lime);color:#111":"")+'" onclick="window.waiverPos=\''+(pos==="ALL"?"":pos)+'\';renderWaiver()">'+pos+'</button>').join("")+'</div><p style="opacity:.6;font-size:12px;margin:4px 0">Top '+shown.length+' available (rostered players hidden)</p><table><tr><th>Player</th><th>Status</th><th>Proj</th><th></th></tr>'+shown.map(pl=>{
     const onClaim = (rec.claims||[]).some(c => Number(c.id)===Number(pl.id) && c.pod===pod);
@@ -2991,7 +2991,9 @@ function addWaiver(id){
   if(!closed && rec.claims.some(c => c.id === player.id && c.pod === pod && c.kind !== "fa")){ alert("Already claimed."); return; }
   let targetTeam = null;
   const d = ensureDraft(s, pod);
-  if(s.owner && window.waiverControlTeamId){
+  if(s.owner){
+    const sel = document.getElementById("waiver-control-team");
+    if(sel && sel.value) window.waiverControlTeamId = Number(sel.value);
     targetTeam = (d.teams||[]).find(t => Number(t.id) === Number(window.waiverControlTeamId));
   } else {
     (d.teams||[]).forEach(team => {
@@ -3001,8 +3003,10 @@ function addWaiver(id){
     });
   }
   if(!targetTeam){ alert(s.owner ? "Select a team in Commissioner control first." : "Claim or link your team first."); return; }
-  // Playoff lock
-  if((s.records||{}).lockNonPlayoff && isPlayoffsStarted(s) && !isTeamInPlayoffs(s, pod, targetTeam.id)){
+  // Playoff lock — only after regular season ends
+  const week = Number((s.records||{}).week)||1;
+  const startWeek = Number((s.records||{}).playoffStartWeek) || 15;
+  if((s.records||{}).lockNonPlayoff && week >= startWeek && !isTeamInPlayoffs(s, pod, targetTeam.id)){
     alert(targetTeam.name + " is not in the playoffs. Transactions are locked.");
     return;
   }
