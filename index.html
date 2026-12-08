@@ -2434,7 +2434,7 @@ const s=load(); if(!s.records)s.records={week:1,rows:{}};
 const rec=s.records; if(!rec.board)rec.board={style:"standard"};
 const pods=podsOf(s); const can=!!s.owner;
 const style=rec.board.style||"standard";
-const week = rec.week || 10;
+const week = Number(localStorage.getItem("dualgrid-view-week") || currentNflWeek() || rec.week || 1);
 const season = seasonSchedule(s);
 const weekGames = season[week-1] || [];
 const games=[];
@@ -3855,7 +3855,7 @@ function loadWeekTicker(){
 
   try {
     const s = load(); // always fresh for the current league
-    const week = (s.records && s.records.week) || 1;
+    const week = Number(localStorage.getItem("dualgrid-view-week") || currentNflWeek() || (s.records && s.records.week) || 1);
     const schedule = (typeof seasonSchedule === "function") ? seasonSchedule(s) : [];
     const games = schedule[week-1] || [];
     if(!games.length){
