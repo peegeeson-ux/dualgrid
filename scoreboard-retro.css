@@ -1,0 +1,104 @@
+/* Dualgrid Retro Scoreboard - Light Bulb Style */
+/* Store this as scoreboard-retro.css in the repo */
+
+.retro-board {
+  background: #0a0804;
+  border: 6px solid #1a1408;
+  border-radius: 16px;
+  padding: 20px;
+  font-family: 'Courier New', monospace;
+  color: #ffb000;
+  box-shadow: inset 0 0 40px #000, 0 0 20px #ffb00033;
+}
+
+.retro-board .header {
+  text-align: center;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #ffb00044;
+}
+
+.retro-board .league-name {
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  /* Light bulb effect */
+  text-shadow: 
+    0 0 2px #ffb000,
+    0 0 4px #ffb000,
+    0 0 8px #ff8800,
+    1px 1px 0 #ffb000,
+    2px 0 0 #ffb000,
+    -1px 0 0 #ffb000;
+  filter: contrast(1.2);
+}
+
+.retro-board .week {
+  font-size: 18px;
+  letter-spacing: 0.2em;
+  margin-top: 6px;
+  opacity: 0.9;
+  text-shadow: 0 0 4px #ffb000, 0 0 8px #ff8800;
+}
+
+.retro-board .divisions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.retro-board .division {
+  border: 3px solid #ffb000;
+  border-radius: 8px;
+  padding: 10px;
+  background: #0d0a05;
+  box-shadow: inset 0 0 15px #000;
+}
+
+.retro-board .div-name {
+  text-align: center;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  font-size: 14px;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #ffb00066;
+  text-shadow: 0 0 3px #ffb000, 0 0 6px #ff8800;
+}
+
+.retro-board .game {
+  border: 2px solid #ffb00055;
+  border-radius: 4px;
+  padding: 8px;
+  margin-bottom: 8px;
+  background: #080604;
+  font-size: 13px;
+}
+
+.retro-board .game-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 3px 0;
+  letter-spacing: 0.05em;
+  text-shadow: 0 0 2px #ffb000, 0 0 4px #ff8800;
+}
+
+.retro-board .score {
+  font-weight: 900;
+  font-size: 15px;
+  text-shadow: 0 0 3px #ffb000, 0 0 6px #ff8800;
+}
+
+/* Dotted bulb texture overlay */
+.retro-board::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, #ffb00022 1px, transparent 1px);
+  background-size: 4px 4px;
+  pointer-events: none;
+  border-radius: 16px;
+  opacity: 0.3;
+}
