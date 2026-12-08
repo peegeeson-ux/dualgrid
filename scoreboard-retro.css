@@ -1,71 +1,75 @@
-/* Dualgrid Retro Scoreboard - Light Bulb Style */
+/* Dualgrid Retro Scoreboard - LED Dot Matrix Style */
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
 .retro-board {
-  background: #0a0804 url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="6" height="6"><circle cx="3" cy="3" r="1" fill="%23ffb00022"/></svg>') repeat;
-  border: 8px solid #1a1408;
-  border-radius: 12px;
-  padding: 24px;
-  font-family: 'Courier New', monospace;
+  background: #0a0804;
+  border: 6px solid #1a1408;
+  border-radius: 10px;
+  padding: 16px;
+  font-family: 'Share Tech Mono', 'Courier New', monospace;
   color: #ffb000;
-  box-shadow: inset 0 0 60px #000, 0 0 30px #ffb00044, 0 4px 20px #000;
+  box-shadow: inset 0 0 40px #000, 0 0 20px #ffb00033;
   position: relative;
 }
 
 .retro-board .header {
   text-align: center;
-  margin-bottom: 20px;
-  padding-bottom: 16px;
-  border-bottom: 3px solid #ffb00055;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #ffb00044;
 }
 
 .retro-board .league-name {
-  font-size: 26px;
-  font-weight: 900;
-  letter-spacing: 0.2em;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   text-shadow: 
+    0 0 2px #ffb000,
     0 0 4px #ffb000,
-    0 0 8px #ffb000,
-    0 0 12px #ff8800,
-    0 0 20px #ff6600;
+    0 0 8px #ff8800;
+  /* LED dot effect */
+  background: linear-gradient(transparent 60%, #ffb00022 60%, #ffb00022 70%, transparent 70%);
+  background-size: 100% 4px;
+  -webkit-background-clip: text;
 }
 
 .retro-board .week {
-  font-size: 16px;
-  letter-spacing: 0.3em;
-  margin-top: 8px;
-  text-shadow: 0 0 6px #ffb000, 0 0 10px #ff8800;
+  font-size: 15px;
+  letter-spacing: 0.25em;
+  margin-top: 6px;
+  text-shadow: 0 0 4px #ffb000, 0 0 8px #ff8800;
 }
 
 .retro-board .divisions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
 }
 
 .retro-board .division {
-  border: 3px solid #ffb000;
-  border-radius: 6px;
-  padding: 12px;
+  border: 2px solid #ffb000;
+  border-radius: 4px;
+  padding: 8px;
   background: #0d0a05;
-  box-shadow: inset 0 0 20px #000, 0 0 8px #ffb00033;
 }
 
 .retro-board .div-name {
   text-align: center;
-  font-weight: 900;
-  letter-spacing: 0.25em;
-  font-size: 13px;
-  margin-bottom: 12px;
-  padding-bottom: 8px;
-  border-bottom: 2px solid #ffb00066;
-  text-shadow: 0 0 4px #ffb000, 0 0 8px #ff8800;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  font-size: 12px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #ffb00055;
+  text-shadow: 0 0 3px #ffb000;
 }
 
 .retro-board .game {
-  border: 2px solid #ffb00044;
-  border-radius: 4px;
-  padding: 8px;
-  margin-bottom: 8px;
+  border: 1px solid #ffb00033;
+  border-radius: 3px;
+  padding: 6px;
+  margin-bottom: 6px;
   background: #080604;
 }
 
@@ -73,14 +77,16 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin: 4px 0;
-  letter-spacing: 0.08em;
-  text-shadow: 0 0 3px #ffb000, 0 0 6px #ff8800;
-  font-size: 13px;
+  margin: 2px 0;
+  letter-spacing: 0.04em;
+  font-size: 12px;
+  text-shadow: 0 0 2px #ffb000, 0 0 4px #ff8800;
 }
 
 .retro-board .score {
-  font-weight: 900;
-  font-size: 15px;
-  text-shadow: 0 0 4px #ffb000, 0 0 8px #ff8800;
+  font-weight: 700;
+  font-size: 14px;
+  text-shadow: 0 0 3px #ffb000, 0 0 6px #ff8800;
+  min-width: 40px;
+  text-align: right;
 }
