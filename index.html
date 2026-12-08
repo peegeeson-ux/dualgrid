@@ -3555,7 +3555,8 @@ const teamCard = (team, side) => {
 };
 const cards = games.map(g=>{
   const isMine = seat && g.pod===seat.pod && (Number(g.home.id)===Number(seat.teamId) || Number(g.away.id)===Number(seat.teamId));
-  return '<details class="card" '+(isMine?'open':'')+' style="margin-bottom:16px;background:transparent;border:none;padding:0"><summary style="font-family:Oswald,sans-serif;font-weight:700;letter-spacing:.08em;color:#f5c518;cursor:pointer;padding:8px 0;text-shadow:0 1px 0 #b8860b,0 2px 2px #000">'+(g.home.name||"Home")+' vs '+(g.away.name||"Away")+(isMine?' · YOUR MATCHUP':'')+'</summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px">'+teamCard(g.home,"home")+teamCard(g.away,"away")+'</div></details>';
+  const key = (g.home.name||"Home") + "|" + (g.away.name||"Away");
+  return '<details class="card" data-key="'+key+'" data-pod="'+(g.pod||"")+'" data-home="'+(g.home.id||"")+'" data-away="'+(g.away.id||"")+'" '+(isMine?'open':'')+' style="margin-bottom:16px;background:transparent;border:none;padding:0"><summary style="font-family:Oswald,sans-serif;font-weight:700;letter-spacing:.08em;color:#f5c518;cursor:pointer;padding:8px 0;text-shadow:0 1px 0 #b8860b,0 2px 2px #000">'+(g.home.name||"Home")+' vs '+(g.away.name||"Away")+(isMine?' · YOUR MATCHUP':'')+'</summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px">'+teamCard(g.home,"home")+teamCard(g.away,"away")+'</div></details>';
 }).join("");
 document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><h1 style="font-family:Oswald,sans-serif;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">Week '+week+' Matchups</h1>'+cards+'</div>';
 function doLive(){
