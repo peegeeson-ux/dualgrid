@@ -3008,8 +3008,9 @@ function addWaiver(id){
   const startWeek = Number((s.records||{}).playoffStartWeek) || 15;
   const lockOn = !!(s.records||{}).lockNonPlayoff;
   console.log("Waiver lock check", {week, startWeek, lockOn, team: targetTeam && targetTeam.name});
-  if(lockOn && week >= startWeek && !isTeamInPlayoffs(s, pod, targetTeam.id)){
-    alert(targetTeam.name + " is not in the playoffs (week " + week + ", playoffs start week " + startWeek + "). Transactions are locked.");
+  // Lock only after week 14 (last regular season week)
+  if(lockOn && week > 14 && !isTeamInPlayoffs(s, pod, targetTeam.id)){
+    alert(targetTeam.name + " is not in the playoffs (week " + week + "). Transactions are locked.");
     return;
   }
   // Roster size check
