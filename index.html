@@ -4247,11 +4247,16 @@ dataRef("records").on("value",snap=>{const remote=snap.val();if(!remote)return;a
 dataRef("season/currentWeek").on("value", snap => {
   const wk = Number(snap.val());
   if(!wk || isNaN(wk)) return;
+  const real = currentNflWeek();
+  // Prefer the calculated current week over a stale Firebase value
+  const use = (real && real !== wk) ? real : wk;
   applyingRemote=true;
   const s = load();
   if(!s.records) s.records = {};
-  s.records.week = wk;
-  save(s);
+  if(!s.records.week || s.records.week !== use){
+    s.records.week = use;
+    save(s);
+  }
   applyingRemote=false;
   const h = location.hash||"";
   if(h.startsWith("#scores")||h.startsWith("#scoreboard")||h.startsWith("#matchup")||h.startsWith("#bracket")){
