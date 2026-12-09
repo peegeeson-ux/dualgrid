@@ -911,19 +911,24 @@ function isCurrentWeekGame(g){
   return gameDay >= startStr && gameDay < endStr;
 }
 function currentNflWeek(){
-  // Fantasy week flips every Tuesday at 2pm ET.
-  // Week 1 starts Thursday Sept 10, 2026.
+  // Week flips every Tuesday at 2pm ET.
+  // Right now (Wed Dec 9) is Week 14. Next flip is Tue Dec 15 at 2pm.
   const now = new Date();
   const et = new Date(now.toLocaleString("en-US", {timeZone:"America/New_York"}));
-  const seasonStart = new Date("2026-09-10T00:00:00-04:00");
-  const ms = et - seasonStart;
-  const days = Math.floor(ms / 86400000);
-  let week = Math.floor(days / 7) + 1;
   const day = et.getDay();
   const hour = et.getHours();
-  // Fantasy week flips Tuesday at 2pm ET (after MNF).
-  // Do not advance on Wed/Thu — those are still the current week until Tuesday.
-  if(day === 2 && hour >= 14) week += 1;
+  // Anchor: Tuesday Dec 8 2026 2pm ET = start of Week 14
+  const anchor = new Date("2026-12-08T14:00:00-05:00");
+  let week = 14;
+  if(et < anchor){
+    week = 13;
+  } else {
+    const ms = et - anchor;
+    const weeks = Math.floor(ms / (7*86400000));
+    week = 14 + weeks;
+    // If it's Tuesday before 2pm, we haven't flipped yet
+    if(day === 2 && hour < 14 && weeks > 0) week -= 1;
+  }
   if(week < 1) week = 1;
   if(week > 18) week = 18;
   if(window._lastWeek && window._lastWeek !== week){
@@ -1138,7 +1143,9 @@ function autoAdvanceWeek(){
   const s = load();
   if(!s.records) s.records = {week:1, rows:{}};
   const w = currentNflWeek();
-  if(s.records.week !== w){
+  // Only advance if the stored week is missing or behind the real current week.
+  // Do not pull a manually advanced week backward.
+  if(!s.records.week || s.records.week < w){
     s.records.week = w;
     save(s);
     publishRecords();
