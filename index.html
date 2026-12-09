@@ -1072,17 +1072,18 @@ function autoCloseIfNeeded(){
   if(s.records.counted && s.records.counted[key]) return;
   closeWeek(finishedWeek);
 }
-function autoProcessWaivers(){
+function autoProcessWaivers(force){
   const s = load();
   const deadline = s.records && s.records.waiverDeadline;
-  if(!deadline) return;
-  const now = Date.now();
-  const dl = new Date(deadline).getTime();
-  if(now < dl) return;
+  if(!deadline && !force) return;
+  if(!force){
+    const now = Date.now();
+    const dl = new Date(deadline).getTime();
+    if(isNaN(dl) || now < dl) return;
+  }
   const claims = (s.records && s.records.claims) || [];
   if(claims.length === 0) return;
   const waiverType = (s.records && s.records.waiverType) || "priority";
-  // Build priority order from standings (worst record first)
   const rows = (s.records && s.records.rows) || {};
   const teams = [];
   podsOf(s).forEach(pod=>{
@@ -1094,10 +1095,9 @@ function autoProcessWaivers(){
   });
   teams.sort((a,b)=> (a.w - a.l) - (b.w - b.l) || a.name.localeCompare(b.name));
   const order = teams.map(t=>t.pod+"-"+t.id);
-  // Sort claims by priority
   const sorted = claims.slice().sort((a,b)=>{
-    const ai = order.indexOf(a.pod+"-"+a.teamId);
-    const bi = order.indexOf(b.pod+"-"+b.teamId);
+    const ai = order.indexOf((a.pod||"east")+"-"+a.teamId);
+    const bi = order.indexOf((b.pod||"east")+"-"+b.teamId);
     if(waiverType === "faab") return (b.bid||0) - (a.bid||0);
     return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
   });
@@ -1109,23 +1109,31 @@ function autoProcessWaivers(){
       winners.push(c);
     }
   });
-  // Award winners to their teams
+  // Award using the same path as manual award
   winners.forEach(c => {
     const pod = c.pod || "east";
     const d = ensureDraft(s, pod);
     const team = (d.teams||[]).find(t => Number(t.id) === Number(c.teamId));
-    if(team){
-      team.picks = team.picks || [];
-      if(!team.picks.some(p => Number(p.id) === Number(c.id))){
-        team.picks.push({id:c.id, name:c.player, pos:c.pos||"?", team:c.nfl||""});
-      }
+    if(!team) return;
+    const player = PLAYERS.find(p => Number(p.id) === Number(c.id)) || {id:c.id, name:c.player, pos:c.pos||"?"};
+    team.picks = team.picks || [];
+    if(!team.picks.some(p => Number(p.id) === Number(player.id))){
+      team.picks.push({id:player.id, name:player.name, pos:player.pos, addedAt:Date.now()});
     }
+    team.lineup = team.lineup || {starters:[], bench:[], ir:[]};
+    team.lineup.bench = team.lineup.bench || [];
+    if(!team.lineup.bench.some(p => Number(p.id) === Number(player.id))){
+      team.lineup.bench.push({id:player.id, name:player.name, pos:player.pos});
+    }
+    try{ dataRef("drafts/"+pod+"/teams/"+team.id+"/picks").set(team.picks); }catch(e){}
+    try{ dataRef("drafts/"+pod+"/teams/"+team.id+"/lineup").set(team.lineup); }catch(e){}
+    publish(pod);
   });
   s.records.claims = [];
   s.records.waiverProcessed = s.records.waiverProcessed || {};
-  s.records.waiverProcessed[deadline] = winners;
+  s.records.waiverProcessed[deadline || Date.now()] = winners.map(w=>({id:w.id, player:w.player, teamId:w.teamId}));
   save(s);
-  dataRef("config/waiver").set({deadline:s.records.waiverDeadline, claims:[]}).catch(()=>{});
+  try{ dataRef("config/waiver").set({deadline:s.records.waiverDeadline||"", claims:[], lockNonPlayoff:!!s.records.lockNonPlayoff, playoffStartWeek:Number(s.records.playoffStartWeek)||15}); }catch(e){}
   publishRecords();
   if((location.hash||"").startsWith("#waiver")) renderWaiver();
 }
@@ -2896,6 +2904,12 @@ function isWaiverClosed(rec){
   return !inClaimWindow;
 }
 
+function processWaiversNow(){
+  if(!confirm("Process all pending claims and award winners now?")) return;
+  autoProcessWaivers(true);
+  alert("Claims processed. Refresh if the list doesn't clear.");
+}
+window.processWaiversNow = processWaiversNow;
 function renderWaiver(){
   const s=waiverState();
   const rec=s.records;
@@ -2945,7 +2959,7 @@ const posMatch = !window.waiverPos || p.pos===window.waiverPos || (window.waiver
     const isGold = !closed || onClaim;
     const badge = '<span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:'+(isGold?"#c9a227":"#2ecc71")+';margin-right:6px;vertical-align:middle" title="'+(isGold?"On waivers":"Free agent")+'"></span>';
     return '<tr><td>'+badge+'<span class="name" data-player-id="'+pl.id+'" style="cursor:pointer">'+pl.name+'</span> · '+pl.pos+(pl.team?' · '+pl.team:'')+' <span style="opacity:.7;font-size:12px">'+(pl.projWeek?' · '+pl.projWeek:'')+'</span> '+injuryBadge(pl.name)+' <span class="game-score" data-id="'+pl.id+'" style="font-size:10px;color:#aaa;margin-left:6px"></span></td><td style="font-size:11px;color:'+(isGold?"#c9a227":"#2ecc71")+'">'+(isGold?"WA":"FA")+'</td><td>'+(pl.projWeek||"—")+'</td><td><button class="btn" type="button" onclick="addWaiver('+pl.id+')">'+(isGold?"Claim":"Pick up")+'</button></td></tr>';
-  }).join("")+'</table></div><div class="card"><h2>'+(closed?"Pickups":"Claims")+' · '+podName(pod)+'</h2>'+(function(){
+  }).join("")+'</table></div><div class="card"><h2>'+(closed?"Pickups":"Claims")+' · '+podName(pod)+' <button class="btn" style="margin-left:10px;font-size:12px" onclick="processWaiversNow()">Process all</button></h2>'+(function(){
     if(!s.owner) return '<p style="opacity:.6">Commissioner view only.</p>';
     const controlled = window.waiverControlTeamId;
     const byTeam = {};
@@ -3085,7 +3099,13 @@ function awardClaim(id, teamId){
   const s = waiverState();
   const rec = s.records;
   const pod = window.waiverPod || "east";
-  const player = PLAYERS.find(p => p.id === Number(id));
+  let player = PLAYERS.find(p => Number(p.id) === Number(id));
+  if(!player){
+    const claim = (rec.claims||[]).find(c => Number(c.id) === Number(id) && c.pod === pod);
+    if(claim && claim.player){
+      player = PLAYERS.find(p => (p.name||"").toLowerCase() === claim.player.toLowerCase()) || {id:id, name:claim.player, pos:claim.pos||"?"};
+    }
+  }
   if(!player){ alert("Player not found."); return; }
   const d = ensureDraft(s, pod);
   const team = (d.teams||[]).find(t => Number(t.id) === Number(teamId));
