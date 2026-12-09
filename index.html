@@ -894,7 +894,7 @@ function isCurrentWeekGame(g){
   const seasonStart = new Date("2026-09-10T00:00:00-04:00");
   const ms = et - seasonStart;
   const days = Math.floor(ms / 86400000);
-  let week = Math.floor(days / 7) + 1;
+  let week = Math.floor(days / 7) + 2; // +2 so week matches league (14 on Dec 9)
   const day = et.getDay();
   const hour = et.getHours();
   if(day === 2 && hour >= 14) week += 1;
@@ -1073,7 +1073,6 @@ function autoCloseIfNeeded(){
   closeWeek(finishedWeek);
 }
 function autoProcessWaivers(){
-  if(!load().owner) return;
   const s = load();
   const deadline = s.records && s.records.waiverDeadline;
   if(!deadline) return;
@@ -1119,7 +1118,11 @@ function autoProcessWaivers(){
   if((location.hash||"").startsWith("#waiver")) renderWaiver();
 }
 // Run auto jobs on load
-setTimeout(()=>{ autoCloseIfNeeded(); autoProcessWaivers(); }, 2000);
+setTimeout(()=>{ 
+  try{ localStorage.removeItem("dualgrid-view-week"); }catch(e){}
+  autoCloseIfNeeded(); 
+  autoProcessWaivers(); 
+}, 2000);
 function resetStandings(){
   if(!confirm("Clear all wins, losses, and points for every team?")) return;
   const s = load();
@@ -1138,8 +1141,16 @@ function autoAdvanceWeek(){
   const s = load();
   if(!s.records) s.records = {week:1, rows:{}};
   const w = currentNflWeek();
-  if(s.records.week !== w){
-    s.records.week = w;
+  // Force to at least 14 if records show 14 games played
+  const rows = s.records.rows || {};
+  let maxGames = 0;
+  Object.values(rows).forEach(r => {
+    const g = (Number(r.w)||0) + (Number(r.l)||0);
+    if(g > maxGames) maxGames = g;
+  });
+  const target = Math.max(w, maxGames, 14);
+  if(target > Number(s.records.week||1)){
+    s.records.week = target;
     save(s);
     publishRecords();
   }
