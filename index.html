@@ -2962,7 +2962,7 @@ function toggleLockNonPlayoff(on){
 }
 window.toggleLockNonPlayoff = toggleLockNonPlayoff;
 function isPlayoffsStarted(s){
-  const week = Number((s.records||{}).week)||1;
+  const week = Number((s.records||{}).week) || currentNflWeek() || 1;
   const start = Number((s.records||{}).playoffStartWeek) || 15;
   return week >= start;
 }
@@ -2970,7 +2970,12 @@ function isTeamInPlayoffs(s, pod, teamId){
   if(!isPlayoffsStarted(s)) return true;
   const spots = Number(window.playoffSpots)||4;
   const d = ensureDraft(s, pod);
-  const teams = (d.teams||[]).slice().sort((a,b)=>(Number(b.wins)||0)-(Number(a.wins)||0));
+  const rows = (s.records && s.records.rows) || {};
+  const teams = (d.teams||[]).slice().sort((a,b)=>{
+    const ra = rows[pod+"-"+a.id] || {w:0};
+    const rb = rows[pod+"-"+b.id] || {w:0};
+    return (Number(rb.w)||0) - (Number(ra.w)||0);
+  });
   return teams.slice(0, spots).some(t => Number(t.id) === Number(teamId));
 }
 function filterWaiver(v){const s=waiverState(); s.records.waiverQ=v; save(s); renderWaiver();}
@@ -3006,7 +3011,7 @@ function addWaiver(id){
   if(!targetTeam){ alert(s.owner ? "Select a team in Commissioner control first." : "Claim or link your team first."); return; }
   // Playoff lock
   if((s.records||{}).lockNonPlayoff && isPlayoffsStarted(s) && !isTeamInPlayoffs(s, pod, targetTeam.id)){
-    alert(targetTeam.name + " is not in the playoffs. Transactions are locked.");
+    alert(targetTeam.name + " is not in the playoffs (week " + ((s.records||{}).week||currentNflWeek()) + "). Transactions are locked.");
     return;
   }
   // Roster size check
