@@ -1472,6 +1472,7 @@ dataRef("config/waiver").on("value", snap => {
   if(typeof v.lockNonPlayoff === "boolean") s.records.lockNonPlayoff = v.lockNonPlayoff;
   if(v.playoffStartWeek) s.records.playoffStartWeek = Number(v.playoffStartWeek);
   save(s);
+  setTimeout(()=>autoProcessWaivers(), 500);
   if((location.hash||"").startsWith("#waiver")) renderWaiver();
 });
 dataRef("config/lockNonPlayoff").on("value", snap => {
@@ -2877,22 +2878,21 @@ function isWaiverClosed(rec){
   const et = new Date(now.toLocaleString("en-US", {timeZone:"America/New_York"}));
   const dow = et.getDay();
 
-  // Upcoming deadline
-  const deadline = new Date(et);
-  deadline.setHours(hh||0, mm||0, 0, 0);
-  let add = (day - dow + 7) % 7;
-  if(add === 0 && et >= deadline) add = 7;
-  deadline.setDate(deadline.getDate() + add);
-
   // Most recent Tuesday 00:00
   const lastTue = new Date(et);
   lastTue.setHours(0,0,0,0);
   const daysSinceTue = (dow - 2 + 7) % 7;
   lastTue.setDate(lastTue.getDate() - daysSinceTue);
 
-  // Claims are open if we are after the most recent Tuesday 00:00
-  // AND before the upcoming deadline.
-  const inClaimWindow = et.getTime() >= lastTue.getTime() && et.getTime() < deadline.getTime();
+  // This week's deadline (on the configured day after last Tuesday)
+  const thisWeekDeadline = new Date(lastTue);
+  let daysToDeadline = (day - 2 + 7) % 7;
+  if(daysToDeadline === 0) daysToDeadline = 7;
+  thisWeekDeadline.setDate(thisWeekDeadline.getDate() + daysToDeadline);
+  thisWeekDeadline.setHours(hh||0, mm||0, 0, 0);
+
+  // Claims are open only if we're past Tuesday and before this week's deadline
+  const inClaimWindow = et.getTime() >= lastTue.getTime() && et.getTime() < thisWeekDeadline.getTime();
   return !inClaimWindow;
 }
 
