@@ -1109,6 +1109,18 @@ function autoProcessWaivers(){
       winners.push(c);
     }
   });
+  // Award winners to their teams
+  winners.forEach(c => {
+    const pod = c.pod || "east";
+    const d = ensureDraft(s, pod);
+    const team = (d.teams||[]).find(t => Number(t.id) === Number(c.teamId));
+    if(team){
+      team.picks = team.picks || [];
+      if(!team.picks.some(p => Number(p.id) === Number(c.id))){
+        team.picks.push({id:c.id, name:c.player, pos:c.pos||"?", team:c.nfl||""});
+      }
+    }
+  });
   s.records.claims = [];
   s.records.waiverProcessed = s.records.waiverProcessed || {};
   s.records.waiverProcessed[deadline] = winners;
@@ -1140,17 +1152,9 @@ function standingsCountWeek(){
 function autoAdvanceWeek(){
   const s = load();
   if(!s.records) s.records = {week:1, rows:{}};
-  const w = currentNflWeek();
-  // Force to at least 14 if records show 14 games played
-  const rows = s.records.rows || {};
-  let maxGames = 0;
-  Object.values(rows).forEach(r => {
-    const g = (Number(r.w)||0) + (Number(r.l)||0);
-    if(g > maxGames) maxGames = g;
-  });
-  const target = Math.max(w, maxGames, 14);
-  if(target > Number(s.records.week||1)){
-    s.records.week = target;
+  // Lock to week 14 for now (last regular season week)
+  if(Number(s.records.week||1) !== 14){
+    s.records.week = 14;
     save(s);
     publishRecords();
   }
@@ -2446,7 +2450,7 @@ const s=load(); if(!s.records)s.records={week:1,rows:{}};
 const rec=s.records; if(!rec.board)rec.board={style:"standard"};
 const pods=podsOf(s); const can=!!s.owner;
 const style=rec.board.style||"standard";
-const week = Number(localStorage.getItem("dualgrid-view-week") || currentNflWeek() || rec.week || 1);
+const week = Number(rec.week) || 14;
 const season = seasonSchedule(s);
 const weekGames = season[week-1] || [];
 const games=[];
@@ -2487,7 +2491,7 @@ const retro=style==="retro";
 let card = "";
 if(retro){
   // New big retro board: header + divisions
-  const weekNum = Number(localStorage.getItem("dualgrid-view-week") || (typeof currentNflWeek==="function"?currentNflWeek():0) || rec.week || 1) || 13;
+  const weekNum = Number(rec.week) || 14;
   card = '<div class="retro-board" style="position:relative">';
   card += '<div class="header">';
   if(leagueLogo) card += '<img src="'+leagueLogo+'" alt="" style="height:56px;border-radius:8px;margin-bottom:8px;box-shadow:0 0 10px #ffb000">';
@@ -3979,7 +3983,7 @@ function loadWeekTicker(){
 
   try {
     const s = load(); // always fresh for the current league
-    const week = Number(localStorage.getItem("dualgrid-view-week") || currentNflWeek() || (s.records && s.records.week) || 1);
+    const week = Number(s.records && s.records.week) || 14;
     const schedule = (typeof seasonSchedule === "function") ? seasonSchedule(s) : [];
     const games = schedule[week-1] || [];
     if(!games.length){
