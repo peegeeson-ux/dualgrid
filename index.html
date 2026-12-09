@@ -894,7 +894,7 @@ function isCurrentWeekGame(g){
   const seasonStart = new Date("2026-09-10T00:00:00-04:00");
   const ms = et - seasonStart;
   const days = Math.floor(ms / 86400000);
-  let week = Math.floor(days / 7) + 2; // +2 so week matches league (14 on Dec 9)
+  let week = Math.floor(days / 7) + 1;
   const day = et.getDay();
   const hour = et.getHours();
   if(day === 2 && hour >= 14) week += 1;
@@ -1072,18 +1072,18 @@ function autoCloseIfNeeded(){
   if(s.records.counted && s.records.counted[key]) return;
   closeWeek(finishedWeek);
 }
-function autoProcessWaivers(force){
+function autoProcessWaivers(){
+  if(!load().owner) return;
   const s = load();
   const deadline = s.records && s.records.waiverDeadline;
-  if(!deadline && !force) return;
-  if(!force){
-    const now = Date.now();
-    const dl = new Date(deadline).getTime();
-    if(isNaN(dl) || now < dl) return;
-  }
+  if(!deadline) return;
+  const now = Date.now();
+  const dl = new Date(deadline).getTime();
+  if(now < dl) return;
   const claims = (s.records && s.records.claims) || [];
   if(claims.length === 0) return;
   const waiverType = (s.records && s.records.waiverType) || "priority";
+  // Build priority order from standings (worst record first)
   const rows = (s.records && s.records.rows) || {};
   const teams = [];
   podsOf(s).forEach(pod=>{
@@ -1095,9 +1095,10 @@ function autoProcessWaivers(force){
   });
   teams.sort((a,b)=> (a.w - a.l) - (b.w - b.l) || a.name.localeCompare(b.name));
   const order = teams.map(t=>t.pod+"-"+t.id);
+  // Sort claims by priority
   const sorted = claims.slice().sort((a,b)=>{
-    const ai = order.indexOf((a.pod||"east")+"-"+a.teamId);
-    const bi = order.indexOf((b.pod||"east")+"-"+b.teamId);
+    const ai = order.indexOf(a.pod+"-"+a.teamId);
+    const bi = order.indexOf(b.pod+"-"+b.teamId);
     if(waiverType === "faab") return (b.bid||0) - (a.bid||0);
     return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
   });
@@ -1109,44 +1110,19 @@ function autoProcessWaivers(force){
       winners.push(c);
     }
   });
-  // Award using the same path as manual award
-  winners.forEach(c => {
-    const pod = c.pod || "east";
-    const d = ensureDraft(s, pod);
-    const team = (d.teams||[]).find(t => Number(t.id) === Number(c.teamId));
-    if(!team) return;
-    const player = PLAYERS.find(p => Number(p.id) === Number(c.id)) || {id:c.id, name:c.player, pos:c.pos||"?"};
-    team.picks = team.picks || [];
-    if(!team.picks.some(p => Number(p.id) === Number(player.id))){
-      team.picks.push({id:player.id, name:player.name, pos:player.pos, addedAt:Date.now()});
-    }
-    team.lineup = team.lineup || {starters:[], bench:[], ir:[]};
-    team.lineup.bench = team.lineup.bench || [];
-    if(!team.lineup.bench.some(p => Number(p.id) === Number(player.id))){
-      team.lineup.bench.push({id:player.id, name:player.name, pos:player.pos});
-    }
-    try{ dataRef("drafts/"+pod+"/teams/"+team.id+"/picks").set(team.picks); }catch(e){}
-    try{ dataRef("drafts/"+pod+"/teams/"+team.id+"/lineup").set(team.lineup); }catch(e){}
-    publish(pod);
-  });
   s.records.claims = [];
   s.records.waiverProcessed = s.records.waiverProcessed || {};
-  s.records.waiverProcessed[deadline || Date.now()] = winners.map(w=>({id:w.id, player:w.player, teamId:w.teamId}));
+  s.records.waiverProcessed[deadline] = winners;
   save(s);
-  try{ dataRef("config/waiver").set({deadline:s.records.waiverDeadline||"", claims:[], lockNonPlayoff:!!s.records.lockNonPlayoff, playoffStartWeek:Number(s.records.playoffStartWeek)||15}); }catch(e){}
+  dataRef("config/waiver").set({deadline:s.records.waiverDeadline, claims:[]}).catch(()=>{});
   publishRecords();
   if((location.hash||"").startsWith("#waiver")) renderWaiver();
 }
 // Run auto jobs on load
-setTimeout(()=>{ 
-  try{ localStorage.removeItem("dualgrid-view-week"); }catch(e){}
-  autoCloseIfNeeded(); 
-  autoProcessWaivers(); 
-}, 2000);
+setTimeout(()=>{ autoCloseIfNeeded(); autoProcessWaivers(); }, 2000);
 function resetStandings(){
   if(!confirm("Clear all wins, losses, and points for every team?")) return;
   const s = load();
-  snapshotStandings(s);
   s.records = s.records || {};
   s.records.rows = {};
   s.records.weekScores = {};
@@ -1155,37 +1131,15 @@ function resetStandings(){
   renderStandings();
 }
 window.resetStandings = resetStandings;
-function snapshotStandings(s){
-  if(!s.records) return;
-  s.records.standingsBackup = {
-    week: s.records.week,
-    rows: JSON.parse(JSON.stringify(s.records.rows || {})),
-    savedAt: Date.now()
-  };
-}
-function restoreStandings(){
-  const s = load();
-  if(!s.owner){ alert("Commissioner only."); return; }
-  const bak = s.records && s.records.standingsBackup;
-  if(!bak || !bak.rows){ alert("No standings backup found."); return; }
-  if(!confirm("Restore standings from the last save? This will overwrite the current records.")) return;
-  s.records.week = bak.week || 1;
-  s.records.rows = JSON.parse(JSON.stringify(bak.rows));
-  save(s);
-  publishRecords();
-  alert("Standings restored.");
-  renderScores();
-}
-window.restoreStandings = restoreStandings;
 function standingsCountWeek(){
   return currentNflWeek();
 }
 function autoAdvanceWeek(){
   const s = load();
   if(!s.records) s.records = {week:1, rows:{}};
-  // Lock to week 14 for now (last regular season week)
-  if(Number(s.records.week||1) !== 14){
-    s.records.week = 14;
+  const w = currentNflWeek();
+  if(s.records.week !== w){
+    s.records.week = w;
     save(s);
     publishRecords();
   }
@@ -1503,7 +1457,6 @@ dataRef("config/waiver").on("value", snap => {
   if(typeof v.lockNonPlayoff === "boolean") s.records.lockNonPlayoff = v.lockNonPlayoff;
   if(v.playoffStartWeek) s.records.playoffStartWeek = Number(v.playoffStartWeek);
   save(s);
-  setTimeout(()=>autoProcessWaivers(), 500);
   if((location.hash||"").startsWith("#waiver")) renderWaiver();
 });
 dataRef("config/lockNonPlayoff").on("value", snap => {
@@ -2203,14 +2156,13 @@ document.getElementById("app").innerHTML=header('<a class="btn btn-lime" href="#
 '<p class="lede no-print">'+(can?"Type wins, losses, and points. Everyone else can read this.":"Read only. The commissioner types the week.")+(can?' <button class="btn" style="margin-left:8px;padding:4px 10px;font-size:12px" onclick="closeWeek(12)">Close Week 12</button> <button class="btn" style="margin-left:8px;padding:4px 10px;font-size:12px" onclick="resetStandings()">Reset all records</button>':"")+'</p>'+
 (can?'<div class="no-print"><label>Week</label><input id="week" value="'+rec.week+'" style="max-width:120px"></div>':'')+
 sections+
-(can?'<button class="btn btn-lime no-print" id="save-scores" style="margin-top:12px">Save week</button> <button class="btn no-print" id="apply-results" style="margin-top:12px;margin-left:8px">Apply matchup results</button> <button class="btn no-print" id="advance-week" style="margin-top:12px;margin-left:8px">Advance to next week</button> <button class="btn no-print" onclick="restoreStandings()" style="margin-top:12px;margin-left:8px">Restore last standings</button>':'')+
+(can?'<button class="btn btn-lime no-print" id="save-scores" style="margin-top:12px">Save week</button> <button class="btn no-print" id="apply-results" style="margin-top:12px;margin-left:8px">Apply matchup results</button> <button class="btn no-print" id="advance-week" style="margin-top:12px;margin-left:8px">Advance to next week</button>':'')+
 '</div>'+slap+'</div></div>';
 const btn=document.getElementById("save-scores");
 if(btn) btn.onclick=()=>{
   const st=load(); if(!st.owner){alert("Commissioner only.");return;}
   if(!st.records)st.records={week:1,rows:{}};
   if(!st.records.rows)st.records.rows={};
-  snapshotStandings(st);
   st.records.week=Number(document.getElementById("week").value)||1;
   const rows=st.records.rows;
   document.querySelectorAll("[data-k]").forEach(inp=>{
@@ -2230,7 +2182,6 @@ const adv=document.getElementById("advance-week");
 if(adv) adv.onclick=()=>{
   const st=load(); if(!st.owner){alert("Commissioner only.");return;}
   if(!st.records)st.records={week:1,rows:{}};
-  snapshotStandings(st);
   st.records.week = (Number(st.records.week)||1) + 1;
   Object.keys(livePts).forEach(k=>delete livePts[k]);
   save(st);
@@ -2243,7 +2194,6 @@ if(applyBtn) applyBtn.onclick=()=>{
   const st=load(); if(!st.owner){alert("Commissioner only.");return;}
   if(!st.records)st.records={week:1,rows:{}};
   if(!st.records.rows)st.records.rows={};
-  snapshotStandings(st);
   const week = Number(st.records.week)||1;
   const schedule = seasonSchedule(st);
   const games = schedule[week-1]||[];
@@ -2485,7 +2435,7 @@ const s=load(); if(!s.records)s.records={week:1,rows:{}};
 const rec=s.records; if(!rec.board)rec.board={style:"standard"};
 const pods=podsOf(s); const can=!!s.owner;
 const style=rec.board.style||"standard";
-const week = Number(rec.week) || 14;
+const week = Number(localStorage.getItem("dualgrid-view-week") || currentNflWeek() || rec.week || 1);
 const season = seasonSchedule(s);
 const weekGames = season[week-1] || [];
 const games=[];
@@ -2526,7 +2476,7 @@ const retro=style==="retro";
 let card = "";
 if(retro){
   // New big retro board: header + divisions
-  const weekNum = Number(rec.week) || 14;
+  const weekNum = Number(localStorage.getItem("dualgrid-view-week") || (typeof currentNflWeek==="function"?currentNflWeek():0) || rec.week || 1) || 13;
   card = '<div class="retro-board" style="position:relative">';
   card += '<div class="header">';
   if(leagueLogo) card += '<img src="'+leagueLogo+'" alt="" style="height:56px;border-radius:8px;margin-bottom:8px;box-shadow:0 0 10px #ffb000">';
@@ -2901,41 +2851,39 @@ function nextWaiverDeadline(rec){
   return d;
 }
 function isWaiverClosed(rec){
-  // Return true = free agents (FA / Pick up)
-  // Return false = claims open (WA / Claim)
-  // Claims open from Tuesday 00:00 ET until the deadline.
-  // After the deadline until next Tuesday 00:00 = free agents.
+  // Schedule (ET):
+  // - Tue 00:00 → deadline (default Wed 03:00): claims open (WA)
+  // - After deadline → Monday 23:59: free agents (FA)
+  // - Tuesday 00:00: back to claims
   const day = Number(rec.waiverDay!=null?rec.waiverDay:3); // default Wednesday
   const time = rec.waiverTime || "03:00";
   const [hh,mm] = time.split(":").map(Number);
   const now = new Date();
   const et = new Date(now.toLocaleString("en-US", {timeZone:"America/New_York"}));
-  const dow = et.getDay();
+  const dow = et.getDay(); // 0=Sun … 6=Sat
 
-  // Most recent Tuesday 00:00
-  const lastTue = new Date(et);
-  lastTue.setHours(0,0,0,0);
-  const daysSinceTue = (dow - 2 + 7) % 7;
-  lastTue.setDate(lastTue.getDate() - daysSinceTue);
+  // Find this week's deadline
+  const deadline = new Date(et);
+  deadline.setHours(hh||0, mm||0, 0, 0);
+  let add = (day - dow + 7) % 7;
+  if(add === 0 && et >= deadline) add = 7;
+  deadline.setDate(deadline.getDate() + add);
 
-  // This week's deadline (on the configured day after last Tuesday)
-  const thisWeekDeadline = new Date(lastTue);
-  let daysToDeadline = (day - 2 + 7) % 7;
-  if(daysToDeadline === 0) daysToDeadline = 7;
-  thisWeekDeadline.setDate(thisWeekDeadline.getDate() + daysToDeadline);
-  thisWeekDeadline.setHours(hh||0, mm||0, 0, 0);
+  // Free-agent window: after the most recent deadline until next Tuesday 00:00
+  const lastDeadline = new Date(deadline);
+  lastDeadline.setDate(lastDeadline.getDate() - 7);
+  const nextTue = new Date(et);
+  const daysToTue = (2 - dow + 7) % 7;
+  nextTue.setDate(nextTue.getDate() + (daysToTue === 0 ? 0 : daysToTue));
+  nextTue.setHours(0, 0, 0, 0);
+  if(dow === 2 && et.getHours() >= 0){
+    // already Tuesday — next Tuesday is next week
+    nextTue.setDate(nextTue.getDate() + 7);
+  }
 
-  // Claims are open only if we're past Tuesday and before this week's deadline
-  const inClaimWindow = et.getTime() >= lastTue.getTime() && et.getTime() < thisWeekDeadline.getTime();
-  return !inClaimWindow;
+  // Closed (FA) only if we are past lastDeadline AND before next Tuesday midnight
+  return et.getTime() >= lastDeadline.getTime() && et.getTime() < nextTue.getTime();
 }
-
-function processWaiversNow(){
-  if(!confirm("Process all pending claims and award winners now?")) return;
-  autoProcessWaivers(true);
-  alert("Claims processed. Refresh if the list doesn't clear.");
-}
-window.processWaiversNow = processWaiversNow;
 function renderWaiver(){
   const s=waiverState();
   const rec=s.records;
@@ -2978,14 +2926,14 @@ const posMatch = !window.waiverPos || p.pos===window.waiverPos || (window.waiver
   let teamSelector = "";
   if(s.owner){
     const teams = (d.teams||[]).map(t => '<option value="'+t.id+'"'+(window.waiverControlTeamId==t.id?' selected':'')+'>'+t.name+'</option>').join("");
-    teamSelector = '<div class="card" style="background:#1a3a1a;border-color:var(--lime)"><strong>Commissioner control</strong><br><select id="waiver-control-team" onchange="window.waiverControlTeamId=Number(this.value||0)" style="margin-top:6px;padding:6px;background:#111;color:#fff;border:1px solid var(--lime);border-radius:6px"><option value="">— Select team to control —</option>'+teams+'</select><p style="font-size:12px;opacity:.7;margin-top:4px">Claims and pickups will go to the selected team. Current: '+(window.waiverControlTeamId||"none")+'</p></div>';
+    teamSelector = '<div class="card" style="background:#1a3a1a;border-color:var(--lime)"><strong>Commissioner control</strong><br><select id="waiver-control-team" onchange="window.waiverControlTeamId=Number(this.value);renderWaiver()" style="margin-top:6px;padding:6px;background:#111;color:#fff;border:1px solid var(--lime);border-radius:6px"><option value="">— Select team to control —</option>'+teams+'</select><p style="font-size:12px;opacity:.7;margin-top:4px">Claims and pickups will go to the selected team.</p></div>';
   }
-  document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><div class="eyebrow">WAIVER BUILD 66</div><h1>'+(closed?"Free agents until Tuesday midnight.":"Claims open until deadline.")+'</h1><div style="display:flex;gap:14px;align-items:center;margin:6px 0 10px;font-size:12px"><span style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#2ecc71"></span> Green = Free agent (immediate pickup)</span><span style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#c9a227"></span> Gold = On waivers (must claim)</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+podBtns+'</div>'+teamSelector+(s.owner?'<div class="card"><p>Next process: '+deadlineLabel+'</p><p style="opacity:.7;font-size:12px;margin-top:6px">Non-playoff lock and start week are in League Settings.</p></div>':'')+'<div class="card"><p>Next process: '+deadlineLabel+'</p><input id="waiver-q" class="search" placeholder="Find a player" value="'+q+'" oninput="filterWaiver(this.value)"><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+["ALL","QB","RB","WR","TE","K","DEF"].concat((Number((window.rosterSettings||{}).defPlayers)>0)?["IDP"]:[]).map(pos=>'<button class="btn" data-wpos="'+pos+'" style="padding:4px 10px;font-size:12px'+(window.waiverPos===pos||(pos==="ALL"&&!window.waiverPos)?" ;background:var(--lime);color:#111":"")+'" onclick="window.waiverPos=\''+(pos==="ALL"?"":pos)+'\';renderWaiver()">'+pos+'</button>').join("")+'</div><p style="opacity:.6;font-size:12px;margin:4px 0">Top '+shown.length+' available (rostered players hidden)</p><table><tr><th>Player</th><th>Status</th><th>Proj</th><th></th></tr>'+shown.map(pl=>{
+  document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><div class="eyebrow">WAIVER BUILD 66</div><h1>'+(closed?"Free agents until Tuesday midnight.":"Claims open until deadline.")+'</h1><div style="display:flex;gap:14px;align-items:center;margin:6px 0 10px;font-size:12px"><span style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#2ecc71"></span> Green = Free agent (immediate pickup)</span><span style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#c9a227"></span> Gold = On waivers (must claim)</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+podBtns+'</div>'+teamSelector'+(s.owner?'<div class="card"><p>Next process: '+deadlineLabel+'</p><p style="opacity:.7;font-size:12px;margin-top:6px">Non-playoff lock and start week are in League Settings.</p></div>':'')+'<div class="card"><p>Next process: '+deadlineLabel+'</p><input id="waiver-q" class="search" placeholder="Find a player" value="'+q+'" oninput="filterWaiver(this.value)"><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+["ALL","QB","RB","WR","TE","K","DEF"].concat((Number((window.rosterSettings||{}).defPlayers)>0)?["IDP"]:[]).map(pos=>'<button class="btn" data-wpos="'+pos+'" style="padding:4px 10px;font-size:12px'+(window.waiverPos===pos||(pos==="ALL"&&!window.waiverPos)?" ;background:var(--lime);color:#111":"")+'" onclick="window.waiverPos=\''+(pos==="ALL"?"":pos)+'\';renderWaiver()">'+pos+'</button>').join("")+'</div><p style="opacity:.6;font-size:12px;margin:4px 0">Top '+shown.length+' available (rostered players hidden)</p><table><tr><th>Player</th><th>Status</th><th>Proj</th><th></th></tr>'+shown.map(pl=>{
     const onClaim = (rec.claims||[]).some(c => Number(c.id)===Number(pl.id) && c.pod===pod);
     const isGold = !closed || onClaim;
     const badge = '<span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:'+(isGold?"#c9a227":"#2ecc71")+';margin-right:6px;vertical-align:middle" title="'+(isGold?"On waivers":"Free agent")+'"></span>';
     return '<tr><td>'+badge+'<span class="name" data-player-id="'+pl.id+'" style="cursor:pointer">'+pl.name+'</span> · '+pl.pos+(pl.team?' · '+pl.team:'')+' <span style="opacity:.7;font-size:12px">'+(pl.projWeek?' · '+pl.projWeek:'')+'</span> '+injuryBadge(pl.name)+' <span class="game-score" data-id="'+pl.id+'" style="font-size:10px;color:#aaa;margin-left:6px"></span></td><td style="font-size:11px;color:'+(isGold?"#c9a227":"#2ecc71")+'">'+(isGold?"WA":"FA")+'</td><td>'+(pl.projWeek||"—")+'</td><td><button class="btn" type="button" onclick="addWaiver('+pl.id+')">'+(isGold?"Claim":"Pick up")+'</button></td></tr>';
-  }).join("")+'</table></div><div class="card"><h2>'+(closed?"Pickups":"Claims")+' · '+podName(pod)+' <button class="btn" style="margin-left:10px;font-size:12px" onclick="processWaiversNow()">Process all</button></h2>'+(function(){
+  }).join("")+'</table></div><div class="card"><h2>'+(closed?"Pickups":"Claims")+' · '+podName(pod)+'</h2>'+(function(){
     if(!s.owner) return '<p style="opacity:.6">Commissioner view only.</p>';
     const controlled = window.waiverControlTeamId;
     const byTeam = {};
@@ -3046,9 +2994,7 @@ function addWaiver(id){
   if(!closed && rec.claims.some(c => c.id === player.id && c.pod === pod && c.kind !== "fa")){ alert("Already claimed."); return; }
   let targetTeam = null;
   const d = ensureDraft(s, pod);
-  if(s.owner){
-    const sel = document.getElementById("waiver-control-team");
-    if(sel && sel.value) window.waiverControlTeamId = Number(sel.value);
+  if(s.owner && window.waiverControlTeamId){
     targetTeam = (d.teams||[]).find(t => Number(t.id) === Number(window.waiverControlTeamId));
   } else {
     (d.teams||[]).forEach(team => {
@@ -3058,19 +3004,17 @@ function addWaiver(id){
     });
   }
   if(!targetTeam){ alert(s.owner ? "Select a team in Commissioner control first." : "Claim or link your team first."); return; }
-  // Playoff lock — only after regular season ends
-  const week = currentNflWeek();
-  const lockOn = !!(s.records||{}).lockNonPlayoff;
-  // Regular season ends after week 14 — lock starts at week 15
-  if(lockOn && week >= 15 && !isTeamInPlayoffs(s, pod, targetTeam.id)){
-    alert(targetTeam.name + " is not in the playoffs (week " + week + "). Transactions are locked.");
+  // Playoff lock
+  if((s.records||{}).lockNonPlayoff && isPlayoffsStarted(s) && !isTeamInPlayoffs(s, pod, targetTeam.id)){
+    alert(targetTeam.name + " is not in the playoffs. Transactions are locked.");
     return;
   }
   // Roster size check
   const rs = window.rosterSettings || {qb:1,rb:2,wr:2,te:1,flex:1,superflex:0,bench:6,ir:1,teamDef:0,defPlayers:0,k:1};
   const maxRoster = (Number(rs.qb)||0)+(Number(rs.rb)||0)+(Number(rs.wr)||0)+(Number(rs.te)||0)+(Number(rs.teamDef)||0)+(Number(rs.defPlayers)||0)+(Number(rs.k)||0)+(Number(rs.flex)||0)+(Number(rs.superflex)||0)+(Number(rs.bench)||0);
-  const current = (targetTeam.picks||[]).length;
-  if(current >= maxRoster){ alert("Roster is full ("+current+"/"+maxRoster+"). Drop a player first."); return; }
+  const irIds = new Set(((targetTeam.lineup&&targetTeam.lineup.ir)||[]).map(p=>Number(p.id)));
+  const current = ((targetTeam.picks||[]).filter(p=>!irIds.has(Number(p.id)))).length;
+  if(current >= maxRoster){ alert("Roster is full ("+current+"/"+maxRoster+"). Drop a player or move one to IR first."); return; }
   const onClaim = (rec.claims||[]).some(c => Number(c.id)===Number(player.id) && c.pod===pod);
   const isGold = !closed || onClaim;
   if(!isGold){
@@ -3125,13 +3069,7 @@ function awardClaim(id, teamId){
   const s = waiverState();
   const rec = s.records;
   const pod = window.waiverPod || "east";
-  let player = PLAYERS.find(p => Number(p.id) === Number(id));
-  if(!player){
-    const claim = (rec.claims||[]).find(c => Number(c.id) === Number(id) && c.pod === pod);
-    if(claim && claim.player){
-      player = PLAYERS.find(p => (p.name||"").toLowerCase() === claim.player.toLowerCase()) || {id:id, name:claim.player, pos:claim.pos||"?"};
-    }
-  }
+  const player = PLAYERS.find(p => p.id === Number(id));
   if(!player){ alert("Player not found."); return; }
   const d = ensureDraft(s, pod);
   const team = (d.teams||[]).find(t => Number(t.id) === Number(teamId));
@@ -3424,7 +3362,7 @@ const wrapOpen = mineHere ? '' : '<details '+(wasOpen?'open ':'')+'data-roster-k
       html += wrapClose;
     });
   });
-  const settings = s.owner ? '<div class="card no-print"><h3>Must-start positions</h3><p style="opacity:.8;margin-bottom:10px">Set the minimum number of each position that must be started. Owners cannot lock a lineup until these are filled.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px"><div><label>QB</label><input id="rs-qb" type="number" min="0" value="'+(rs.qb||1)+'"></div><div><label>RB</label><input id="rs-rb" type="number" min="0" value="'+(rs.rb||2)+'"></div><div><label>WR</label><input id="rs-wr" type="number" min="0" value="'+(rs.wr||2)+'"></div><div><label>TE</label><input id="rs-te" type="number" min="0" value="'+(rs.te||1)+'"></div><div><label>Team DEF</label><input id="rs-teamDef" type="number" min="0" value="'+(rs.teamDef||0)+'"></div><div><label>Def players</label><input id="rs-defPlayers" type="number" min="0" value="'+(rs.defPlayers||0)+'"></div><div><label>K</label><input id="rs-k" type="number" min="0" value="'+(rs.k||1)+'"></div><div><label>FLEX</label><input id="rs-flex" type="number" min="0" value="'+(rs.flex||1)+'"></div><div><label>Bench</label><input id="rs-bench" type="number" min="0" value="'+(rs.bench||6)+'"></div><div><label>IR</label><input id="rs-ir" type="number" min="0" value="'+(rs.ir||1)+'"></div></div><label class="toggle" style="margin-top:10px"><input type="checkbox" id="rs-matchRounds" checked> <span class="toggle-slider"></span> <span>Make draft rounds equal the total roster slots (starters + bench)</span></label><button class="btn btn-lime" id="save-roster" style="margin-top:12px">Save must-start settings</button></div>' : '<div class="card"><p>Required starters: QB '+(rs.qb||1)+' · RB '+(rs.rb||2)+' · WR '+(rs.wr||2)+' · TE '+(rs.te||1)+' · Team DEF '+(rs.teamDef||0)+' · Def players '+(rs.defPlayers||0)+' · K '+(rs.k||1)+' · FLEX '+(rs.flex||1)+'</p></div>';
+  const settings = '<div class="card"><p>Required starters: QB '+(rs.qb||1)+' · RB '+(rs.rb||2)+' · WR '+(rs.wr||2)+' · TE '+(rs.te||1)+' · Team DEF '+(rs.teamDef||0)+' · Def players '+(rs.defPlayers||0)+' · K '+(rs.k||1)+' · FLEX '+(rs.flex||1)+' · IR '+(rs.ir||1)+'</p><p style="opacity:.7;font-size:12px;margin-top:6px">Roster settings are in League Settings.</p></div>';
   document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><div class="eyebrow">ROSTER</div><h1 style="font-family:Oswald,sans-serif;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">Lineups</h1>'+settings+(html||'<div class="card"><p>No picks yet. Draft first.</p></div>')+'</div>';
   loadBoxCache().then(()=>{ 
     setTimeout(fillLiveStats, 100); 
@@ -3434,26 +3372,7 @@ const wrapOpen = mineHere ? '' : '<details '+(wasOpen?'open ':'')+'data-roster-k
     setTimeout(updateMatchupTotals, 500); setTimeout(updateMatchupTotals, 1500); setTimeout(updateMatchupTotals, 3000);
   }).catch(()=>setTimeout(fillLiveStats, 100));
   loadInjuries().then(()=>{ const app = document.getElementById("app"); if(app) app.querySelectorAll(".name").forEach(el=>{ const id = el.getAttribute("data-player-id"); if(!id) return; const p = PLAYERS.find(x=>String(x.id)===id); if(p){ const badge = injuryBadge(p.name); if(badge && !el.querySelector(".injury-badge")) el.insertAdjacentHTML("beforeend", badge); } }); });
-  const btn=document.getElementById("save-roster");
-  if(btn) btn.onclick=()=>{
-    if(!load().owner) return;
-    rosterSettings = {
-      qb: Number(document.getElementById("rs-qb").value)||0,
-      rb: Number(document.getElementById("rs-rb").value)||0,
-      wr: Number(document.getElementById("rs-wr").value)||0,
-      te: Number(document.getElementById("rs-te").value)||0,
-      teamDef: Number(document.getElementById("rs-teamDef").value)||0,
-      defPlayers: Number(document.getElementById("rs-defPlayers").value)||0,
-      k: Number(document.getElementById("rs-k").value)||0,
-      flex: Number(document.getElementById("rs-flex").value)||0,
-      bench: Number(document.getElementById("rs-bench").value)||0,
-      matchRounds: document.getElementById("rs-matchRounds") ? document.getElementById("rs-matchRounds").checked : true,
-      ir: Number(document.getElementById("rs-ir").value)||0
-    };
-    publishRoster();
-    alert("Must-start settings saved.");
-    renderRoster();
-  };
+  
   document.querySelectorAll("[data-move]").forEach(b=>{
     b.onclick=()=>{
       const id=Number(b.dataset.id);
@@ -4029,7 +3948,7 @@ function loadWeekTicker(){
 
   try {
     const s = load(); // always fresh for the current league
-    const week = Number(s.records && s.records.week) || 14;
+    const week = Number(localStorage.getItem("dualgrid-view-week") || currentNflWeek() || (s.records && s.records.week) || 1);
     const schedule = (typeof seasonSchedule === "function") ? seasonSchedule(s) : [];
     const games = schedule[week-1] || [];
     if(!games.length){
