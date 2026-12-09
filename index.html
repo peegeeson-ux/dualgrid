@@ -1146,6 +1146,7 @@ setTimeout(()=>{
 function resetStandings(){
   if(!confirm("Clear all wins, losses, and points for every team?")) return;
   const s = load();
+  snapshotStandings(s);
   s.records = s.records || {};
   s.records.rows = {};
   s.records.weekScores = {};
@@ -1154,6 +1155,28 @@ function resetStandings(){
   renderStandings();
 }
 window.resetStandings = resetStandings;
+function snapshotStandings(s){
+  if(!s.records) return;
+  s.records.standingsBackup = {
+    week: s.records.week,
+    rows: JSON.parse(JSON.stringify(s.records.rows || {})),
+    savedAt: Date.now()
+  };
+}
+function restoreStandings(){
+  const s = load();
+  if(!s.owner){ alert("Commissioner only."); return; }
+  const bak = s.records && s.records.standingsBackup;
+  if(!bak || !bak.rows){ alert("No standings backup found."); return; }
+  if(!confirm("Restore standings from the last save? This will overwrite the current records.")) return;
+  s.records.week = bak.week || 1;
+  s.records.rows = JSON.parse(JSON.stringify(bak.rows));
+  save(s);
+  publishRecords();
+  alert("Standings restored.");
+  renderScores();
+}
+window.restoreStandings = restoreStandings;
 function standingsCountWeek(){
   return currentNflWeek();
 }
@@ -2180,13 +2203,14 @@ document.getElementById("app").innerHTML=header('<a class="btn btn-lime" href="#
 '<p class="lede no-print">'+(can?"Type wins, losses, and points. Everyone else can read this.":"Read only. The commissioner types the week.")+(can?' <button class="btn" style="margin-left:8px;padding:4px 10px;font-size:12px" onclick="closeWeek(12)">Close Week 12</button> <button class="btn" style="margin-left:8px;padding:4px 10px;font-size:12px" onclick="resetStandings()">Reset all records</button>':"")+'</p>'+
 (can?'<div class="no-print"><label>Week</label><input id="week" value="'+rec.week+'" style="max-width:120px"></div>':'')+
 sections+
-(can?'<button class="btn btn-lime no-print" id="save-scores" style="margin-top:12px">Save week</button> <button class="btn no-print" id="apply-results" style="margin-top:12px;margin-left:8px">Apply matchup results</button> <button class="btn no-print" id="advance-week" style="margin-top:12px;margin-left:8px">Advance to next week</button>':'')+
+(can?'<button class="btn btn-lime no-print" id="save-scores" style="margin-top:12px">Save week</button> <button class="btn no-print" id="apply-results" style="margin-top:12px;margin-left:8px">Apply matchup results</button> <button class="btn no-print" id="advance-week" style="margin-top:12px;margin-left:8px">Advance to next week</button> <button class="btn no-print" onclick="restoreStandings()" style="margin-top:12px;margin-left:8px">Restore last standings</button>':'')+
 '</div>'+slap+'</div></div>';
 const btn=document.getElementById("save-scores");
 if(btn) btn.onclick=()=>{
   const st=load(); if(!st.owner){alert("Commissioner only.");return;}
   if(!st.records)st.records={week:1,rows:{}};
   if(!st.records.rows)st.records.rows={};
+  snapshotStandings(st);
   st.records.week=Number(document.getElementById("week").value)||1;
   const rows=st.records.rows;
   document.querySelectorAll("[data-k]").forEach(inp=>{
@@ -2206,6 +2230,7 @@ const adv=document.getElementById("advance-week");
 if(adv) adv.onclick=()=>{
   const st=load(); if(!st.owner){alert("Commissioner only.");return;}
   if(!st.records)st.records={week:1,rows:{}};
+  snapshotStandings(st);
   st.records.week = (Number(st.records.week)||1) + 1;
   Object.keys(livePts).forEach(k=>delete livePts[k]);
   save(st);
@@ -2218,6 +2243,7 @@ if(applyBtn) applyBtn.onclick=()=>{
   const st=load(); if(!st.owner){alert("Commissioner only.");return;}
   if(!st.records)st.records={week:1,rows:{}};
   if(!st.records.rows)st.records.rows={};
+  snapshotStandings(st);
   const week = Number(st.records.week)||1;
   const schedule = seasonSchedule(st);
   const games = schedule[week-1]||[];
