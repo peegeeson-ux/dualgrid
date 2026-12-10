@@ -3132,7 +3132,10 @@ function addWaiver(id){
   const current = ((targetTeam.picks||[]).filter(p=>!irIds.has(Number(p.id)))).length;
   if(current >= maxRoster){
     // Show drop picker for this claim
-    window._pendingClaim = {player:player, pod:pod, teamId:targetTeam.id, team:targetTeam};
+    const sel = document.getElementById("waiver-control-team");
+    const selectedId = sel ? Number(sel.value) : window.waiverControlTeamId;
+    if(selectedId != null && !isNaN(selectedId)) window.waiverControlTeamId = selectedId;
+    window._pendingClaim = {player:player, pod:pod, teamId:selectedId || targetTeam.id, team:targetTeam};
     showDropPicker(targetTeam, player);
     return;
   }
@@ -3197,8 +3200,12 @@ function showDropPicker(team, claimPlayer){
   const pod = window.waiverPod || "east";
   const d = ensureDraft(s, pod);
   let realTeam = team;
-  if(s.owner && window.waiverControlTeamId){
-    realTeam = (d.teams||[]).find(t => Number(t.id) === Number(window.waiverControlTeamId)) || team;
+  // Pull directly from the select element for the freshest value
+  const sel = document.getElementById("waiver-control-team");
+  const selectedId = sel ? Number(sel.value) : window.waiverControlTeamId;
+  if(s.owner && selectedId != null && !isNaN(selectedId)){
+    realTeam = (d.teams||[]).find(t => Number(t.id) === selectedId) || team;
+    window.waiverControlTeamId = selectedId;
   }
   const picks = (realTeam.picks || []).filter(p => p && p.id);
   const list = picks.length ? picks.map(p => '<div class="team-row"><span style="flex:1">'+(p.name||"")+' <span style="color:#a5acaf">('+(p.pos||"")+')</span></span><button class="btn" data-drop="'+p.id+'" data-name="'+(p.name||"").replace(/"/g,"")+'">Drop</button></div>').join("") : '<p style="color:#a5acaf">No players on this roster.</p>';
