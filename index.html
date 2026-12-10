@@ -3192,12 +3192,30 @@ function deleteClaim(id){
 window.deleteClaim = deleteClaim;
 
 function showDropPicker(team, claimPlayer){
-  const picks = (team.picks || []).filter(p => p && p.id);
-  const list = picks.map(p => '<div class="team-row"><span style="flex:1">'+p.name+' <span style="color:#a5acaf">('+p.pos+')</span></span><button class="btn" onclick="selectDrop('+p.id+',\''+String(p.name).replace(/'/g,"\\'")+'\')">Drop</button></div>').join("");
+  // Re-fetch the team to make sure we have the right roster
+  const s = waiverState();
+  const pod = window.waiverPod || "east";
+  const d = ensureDraft(s, pod);
+  let realTeam = team;
+  if(s.owner && window.waiverControlTeamId){
+    realTeam = (d.teams||[]).find(t => Number(t.id) === Number(window.waiverControlTeamId)) || team;
+  }
+  const picks = (realTeam.picks || []).filter(p => p && p.id);
+  const list = picks.length ? picks.map(p => '<div class="team-row"><span style="flex:1">'+(p.name||"")+' <span style="color:#a5acaf">('+(p.pos||"")+')</span></span><button class="btn" data-drop="'+p.id+'" data-name="'+(p.name||"").replace(/"/g,"")+'">Drop</button></div>').join("") : '<p style="color:#a5acaf">No players on this roster.</p>';
   const modal = document.createElement("div");
+  modal.id = "drop-modal";
   modal.style.cssText = "position:fixed;inset:0;background:#000a;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px";
-  modal.innerHTML = '<div class="card" style="max-width:420px;width:100%;max-height:80vh;overflow:auto"><h3 style="margin:0 0 8px;color:#c6f25a">Drop a player for '+claimPlayer.name+'</h3><p style="font-size:13px;color:#a5acaf;margin:0 0 12px">Roster is full. Pick who to drop. The drop only happens if this claim is awarded.</p>'+list+'<button class="btn" style="margin-top:12px;width:100%" onclick="this.closest(\'div[style*=z-index:60]\').remove();window._pendingClaim=null">Cancel</button></div>';
+  modal.innerHTML = '<div class="card" style="max-width:420px;width:100%;max-height:80vh;overflow:auto"><h3 style="margin:0 0 8px;color:#c6f25a">Drop a player for '+(claimPlayer.name||"")+'</h3><p style="font-size:13px;color:#a5acaf;margin:0 0 12px">Roster: '+(realTeam.name||"")+' · Pick who to drop. The drop only happens if this claim is awarded.</p>'+list+'<button class="btn" id="drop-cancel" style="margin-top:12px;width:100%">Cancel</button></div>';
   document.body.appendChild(modal);
+  modal.querySelectorAll("[data-drop]").forEach(btn => {
+    btn.onclick = function(){ selectDrop(Number(this.dataset.drop), this.dataset.name); };
+  });
+  document.getElementById("drop-cancel").onclick = function(){
+    modal.remove();
+    window._pendingClaim = null;
+    window._pendingDropId = null;
+    window._pendingDropName = null;
+  };
 }
 function selectDrop(dropId, dropName){
   window._pendingDropId = dropId;
