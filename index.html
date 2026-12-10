@@ -1128,19 +1128,21 @@ setTimeout(()=>{ autoCloseIfNeeded(); autoProcessWaivers(); }, 2000);
 function getWaiverPriority(s){
   const rows = (s.records && s.records.rows) || {};
   const waiverType = (s.records && s.records.waiverType) || "priority";
-  const teams = [];
+  const byPod = {};
+  const map = {};
   podsOf(s).forEach(pod=>{
+    const teams = [];
     ensureDraft(s, pod).teams.forEach(t=>{
       const key = pod+"-"+t.id;
       const r = rows[key] || {w:0,l:0,pf:0};
       teams.push({pod, id:t.id, key, name:t.name||"Team", owner:t.ownerName||"", w:Number(r.w)||0, l:Number(r.l)||0, pf:Number(r.pf)||0});
     });
+    // Worst record first within the division
+    teams.sort((a,b)=> (a.w - a.l) - (b.w - b.l) || a.pf - b.pf || a.name.localeCompare(b.name));
+    teams.forEach((t,i)=> map[t.key] = i+1);
+    byPod[pod] = teams;
   });
-  // Worst record first (standard waiver priority)
-  teams.sort((a,b)=> (a.w - a.l) - (b.w - b.l) || a.pf - b.pf || a.name.localeCompare(b.name));
-  const map = {};
-  teams.forEach((t,i)=> map[t.key] = i+1);
-  return {list: teams, map: map, type: waiverType};
+  return {byPod, map, type: waiverType};
 }
 
 function resetStandings(){
@@ -4337,9 +4339,15 @@ document.addEventListener("click", function(e){
 function renderWaiverPriority(){
   const s = load();
   const wp = getWaiverPriority(s);
-  const rows = wp.list.map((t,i)=>'<div class="team-row"><span style="font-weight:800;color:#f5c518;width:28px">'+(i+1)+'</span><span style="flex:1">'+t.name+(t.owner?" · "+t.owner:"")+'</span><span style="color:#69be28">'+t.w+'-'+t.l+'</span></div>').join("");
+  const pods = podsOf(s);
+  let sections = "";
+  pods.forEach(pod=>{
+    const list = (wp.byPod && wp.byPod[pod]) || [];
+    const rows = list.map((t,i)=>'<div class="team-row"><span style="font-weight:800;color:#f5c518;width:28px">'+(i+1)+'</span><span style="flex:1">'+t.name+(t.owner?" · "+t.owner:"")+'</span><span style="color:#69be28">'+t.w+'-'+t.l+'</span></div>').join("");
+    sections += '<div class="card" style="margin-top:12px"><div style="font-family:Oswald,sans-serif;font-weight:800;color:#f5c518;margin-bottom:8px">'+podName(pod).toUpperCase()+'</div>'+rows+'</div>';
+  });
   document.getElementById("app").innerHTML = header('<a class="btn" href="#home">Home</a><a class="btn" href="#waiver">Waiver</a>')+
-    '<div class="page"><div class="eyebrow">WAIVER</div><h1>Waiver Priority</h1><p class="lede">Worst record first. Updates automatically as standings change. System: '+(wp.type||"priority")+'</p><div class="card">'+rows+'</div></div>';
+    '<div class="page"><div class="eyebrow">WAIVER</div><h1>Waiver Priority</h1><p class="lede">Per division. Worst record first. Updates automatically as standings change. System: '+(wp.type||"priority")+'</p>'+sections+'</div>';
 }
 
 function route(){const page=(location.hash.replace("#","").split("/")[0]||"lobby"); if(page!=="mock") window._isMock=false; const st=load(); if(!st.email && page!=="login"){ location.hash="#login"; return renderLogin(); } if(page==="login"){ return renderLogin(); } if(page!=="lobby"&&!leagueCode()&&page!=="draft"&&page!=="board"&&page!=="trade"&&page!=="mock"){location.hash="#lobby"; return renderLobby();}if(page==="pay")renderPay();else if(page==="draft")renderDraft();else if(page==="mock")renderMock();else if(page==="board")renderBoard();else if(page==="wall")renderWall();else if(page==="payout"){ if(!unlocked(load())){ alert("Commissioner code required."); location.hash="#home"; return;} renderPayout(); }else if(page==="scores")renderScores();else if(page==="scoreboard")renderScoreboard();else if(page==="schedule")renderSchedule();else if(page==="bracket")renderBracket();else if(page==="talk")renderTalk();else if(page==="waiver")renderWaiver();else if(page==="waiver-priority")renderWaiverPriority();else if(page==="roster")renderRoster();else if(page==="history")renderHistory();else if(page==="scoring")renderScoring();else if(page==="settings")renderSettings();else if(page==="matchup")renderMatchup();else if(page==="trade")renderTrade();else if(page==="dash")renderDash();else if(page==="nfl")renderNflScoreboard();else if(page==="injuries")renderInjuries();else if(page==="lobby"||page==="")renderLobby();else renderHome();
