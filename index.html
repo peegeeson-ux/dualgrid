@@ -2143,6 +2143,9 @@ pods.forEach(pod=>{
   const ranked=d.teams.map(team=>{const key=pod+"-"+team.id; const row=rec.rows[key]||{w:0,l:0,pf:0,pa:0}; return {team,key,row,w:Number(row.w)||0,l:Number(row.l)||0,pf:Number(row.pf)||0};}).sort((a,b)=>{
     if(b.w !== a.w) return b.w - a.w;
     if(a.l !== b.l) return a.l - b.l;
+    // Commissioner tiebreaker
+    if(tieRule === "pf" || tieRule === "split") return b.pf - a.pf;
+    // h2h falls back to PF until full H2H data is wired
     return b.pf - a.pf;
   });
   const lead=ranked[0]||{w:0,l:0};
