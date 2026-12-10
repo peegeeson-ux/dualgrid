@@ -2162,15 +2162,16 @@ pods.forEach(pod=>{
     const gb=i===0?"—":(((lead.w-item.w)+(item.l-lead.l))/2).toFixed(1);
     const winPct = item.w / (item.w + item.l || 1);
     const rankFactor = Math.max(0.15, 1 - (i / Math.max(1, ranked.length)));
-    let pct = Math.round(winPct * 55 + rankFactor * 45);
-    if(i < spots) pct = Math.max(pct, 60);
-    if(weeksLeft === 0) pct = i < spots ? 100 : 0;
-    pct = Math.max(1, Math.min(99, pct));
     // Clinch: if even if all remaining games are losses, still in top spots
     const maxPossibleLosses = item.l + weeksLeft;
     const worstCaseWins = item.w;
     const teamsAhead = ranked.filter(r => (r.w > worstCaseWins) || (r.w === worstCaseWins && r.l < maxPossibleLosses)).length;
     const clinched = weeksLeft === 0 ? (i < spots) : (teamsAhead < spots && (item.w - (ranked[spots] && ranked[spots].w || 0)) > weeksLeft);
+    let pct = Math.round(winPct * 55 + rankFactor * 45);
+    if(i < spots) pct = Math.max(pct, 60);
+    if(weeksLeft === 0) pct = i < spots ? 100 : 0;
+    if(clinched) pct = 100;
+    pct = Math.max(1, Math.min(100, pct));
     const divWinner = i === 0 && (weeksLeft === 0 || clinched);
     const bestRec = Number(row.w) === leagueBestW && leagueBestW > 0;
     const badges = [];
