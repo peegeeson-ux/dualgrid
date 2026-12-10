@@ -3130,7 +3130,12 @@ function addWaiver(id){
   const maxRoster = (Number(rs.qb)||0)+(Number(rs.rb)||0)+(Number(rs.wr)||0)+(Number(rs.te)||0)+(Number(rs.teamDef)||0)+(Number(rs.defPlayers)||0)+(Number(rs.k)||0)+(Number(rs.flex)||0)+(Number(rs.superflex)||0)+(Number(rs.bench)||0);
   const irIds = new Set(((targetTeam.lineup&&targetTeam.lineup.ir)||[]).map(p=>Number(p.id)));
   const current = ((targetTeam.picks||[]).filter(p=>!irIds.has(Number(p.id)))).length;
-  if(current >= maxRoster){ alert("Roster is full ("+current+"/"+maxRoster+"). Drop a player or move one to IR first."); return; }
+  if(current >= maxRoster){
+    // Show drop picker for this claim
+    window._pendingClaim = {player:player, pod:pod, teamId:targetTeam.id, team:targetTeam};
+    showDropPicker(targetTeam, player);
+    return;
+  }
   const onClaim = (rec.claims||[]).some(c => Number(c.id)===Number(player.id) && c.pod===pod);
   const isGold = !closed || onClaim;
   if(!isGold){
@@ -3163,7 +3168,11 @@ function addWaiver(id){
     if(raw === null) return;
     bid = Math.max(0, Math.min(100, Number(raw)||0));
   }
-  rec.claims.unshift({id:player.id, player:player.name, kind:closed?"fa":"waiver", at:Date.now(), pod:pod, teamId:targetTeam.id, team:targetTeam.name, bid:bid});
+  const dropId = window._pendingDropId || null;
+  const dropName = window._pendingDropName || null;
+  window._pendingDropId = null;
+  window._pendingDropName = null;
+  rec.claims.unshift({id:player.id, player:player.name, kind:closed?"fa":"waiver", at:Date.now(), pod:pod, teamId:targetTeam.id, team:targetTeam.name, bid:bid, dropId:dropId, dropName:dropName});
   saveWaiver(s);
   renderWaiver();
   alert(player.name + " claimed by " + targetTeam.name + (isFaab && !closed ? " for $"+bid : "") + ".");
@@ -3181,6 +3190,42 @@ function deleteClaim(id){
   renderWaiver();
 }
 window.deleteClaim = deleteClaim;
+
+function showDropPicker(team, claimPlayer){
+  const picks = (team.picks || []).filter(p => p && p.id);
+  const list = picks.map(p => '<div class="team-row"><span style="flex:1">'+p.name+' <span style="color:#a5acaf">('+p.pos+')</span></span><button class="btn" onclick="selectDrop('+p.id+',\''+String(p.name).replace(/'/g,"\\'")+'\')">Drop</button></div>').join("");
+  const modal = document.createElement("div");
+  modal.style.cssText = "position:fixed;inset:0;background:#000a;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px";
+  modal.innerHTML = '<div class="card" style="max-width:420px;width:100%;max-height:80vh;overflow:auto"><h3 style="margin:0 0 8px;color:#c6f25a">Drop a player for '+claimPlayer.name+'</h3><p style="font-size:13px;color:#a5acaf;margin:0 0 12px">Roster is full. Pick who to drop. The drop only happens if this claim is awarded.</p>'+list+'<button class="btn" style="margin-top:12px;width:100%" onclick="this.closest(\'div[style*=z-index:60]\').remove();window._pendingClaim=null">Cancel</button></div>';
+  document.body.appendChild(modal);
+}
+function selectDrop(dropId, dropName){
+  window._pendingDropId = dropId;
+  window._pendingDropName = dropName;
+  document.querySelectorAll("div[style*='z-index:60']").forEach(m => m.remove());
+  const pc = window._pendingClaim;
+  if(!pc) return;
+  // Re-trigger the claim path with the drop selected
+  const s = waiverState();
+  const rec = s.records;
+  const pod = pc.pod;
+  const player = pc.player;
+  const targetTeam = pc.team;
+  const isFaab = (rec.waiverType || "priority") === "faab";
+  let bid = 0;
+  if(isFaab){
+    const raw = prompt("Enter bid amount ($0–$100):", "0");
+    if(raw === null){ window._pendingClaim=null; return; }
+    bid = Math.max(0, Math.min(100, Number(raw)||0));
+  }
+  rec.claims = rec.claims || [];
+  rec.claims.unshift({id:player.id, player:player.name, kind:"waiver", at:Date.now(), pod:pod, teamId:targetTeam.id, team:targetTeam.name, bid:bid, dropId:dropId, dropName:dropName});
+  saveWaiver(s);
+  window._pendingClaim = null;
+  renderWaiver();
+  alert(player.name + " claimed by " + targetTeam.name + (dropName ? " (drop "+dropName+")" : "") + (isFaab ? " for $"+bid : "") + ".");
+}
+window.selectDrop = selectDrop;
 function awardClaim(id, teamId){
   const s = waiverState();
   const rec = s.records;
@@ -3191,6 +3236,16 @@ function awardClaim(id, teamId){
   const team = (d.teams||[]).find(t => Number(t.id) === Number(teamId));
   if(!team){ alert("Team not found."); return; }
   team.picks = team.picks || [];
+  // Do the drop if this claim had one
+  const claim = (rec.claims||[]).find(c => Number(c.id)===Number(id) && c.pod===pod && Number(c.teamId)===Number(teamId));
+  if(claim && claim.dropId){
+    team.picks = team.picks.filter(p => Number(p.id) !== Number(claim.dropId));
+    if(team.lineup){
+      ["starters","bench","ir"].forEach(slot=>{
+        team.lineup[slot] = (team.lineup[slot]||[]).filter(p => Number(p.id) !== Number(claim.dropId));
+      });
+    }
+  }
   if(!team.picks.some(p => Number(p.id) === Number(player.id))){
     team.picks.push({id:player.id, name:player.name, pos:player.pos, addedAt:Date.now()});
   }
