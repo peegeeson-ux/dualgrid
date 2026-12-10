@@ -3156,6 +3156,11 @@ function addWaiver(id){
   if(!isGold){
     // Free agent pickup - add directly
     targetTeam.picks = targetTeam.picks || [];
+    const rs2 = window.rosterSettings || {qb:1,rb:2,wr:2,te:1,flex:1,superflex:0,bench:6,ir:1,teamDef:0,defPlayers:0,k:1};
+    const maxRoster2 = (Number(rs2.qb)||0)+(Number(rs2.rb)||0)+(Number(rs2.wr)||0)+(Number(rs2.te)||0)+(Number(rs2.teamDef)||0)+(Number(rs2.defPlayers)||0)+(Number(rs2.k)||0)+(Number(rs2.flex)||0)+(Number(rs2.superflex)||0)+(Number(rs2.bench)||0);
+    const irIds2 = new Set(((targetTeam.lineup&&targetTeam.lineup.ir)||[]).map(p=>Number(p.id)));
+    const current2 = ((targetTeam.picks||[]).filter(p=>!irIds2.has(Number(p.id)))).length;
+    if(current2 >= maxRoster2){ alert("Roster is full ("+current2+"/"+maxRoster2+"). Drop a player first."); return; }
     if(!targetTeam.picks.some(p => Number(p.id) === Number(player.id))){
       const maxes = {QB: (s.records||{}).maxQB||2, RB:(s.records||{}).maxRB||6, WR:(s.records||{}).maxWR||6, TE:(s.records||{}).maxTE||3};
       const count = (targetTeam.picks||[]).filter(p=>p.pos===player.pos).length;
@@ -3277,6 +3282,16 @@ function selectDrop(dropId, dropName){
   }
   if(doFA){
     // Deadline passed = free agent pickup, do the swap now
+    // Check roster limit after drop
+    const rs = window.rosterSettings || {qb:1,rb:2,wr:2,te:1,flex:1,superflex:0,bench:6,ir:1,teamDef:0,defPlayers:0,k:1};
+    const maxRoster = (Number(rs.qb)||0)+(Number(rs.rb)||0)+(Number(rs.wr)||0)+(Number(rs.te)||0)+(Number(rs.teamDef)||0)+(Number(rs.defPlayers)||0)+(Number(rs.k)||0)+(Number(rs.flex)||0)+(Number(rs.superflex)||0)+(Number(rs.bench)||0);
+    const irIds = new Set(((targetTeam.lineup&&targetTeam.lineup.ir)||[]).map(p=>Number(p.id)));
+    const afterDrop = ((targetTeam.picks||[]).filter(p=>!irIds.has(Number(p.id)))).length;
+    if(afterDrop >= maxRoster){
+      alert("Roster is still full after drop ("+afterDrop+"/"+maxRoster+"). Drop another player first.");
+      window._pendingClaim = null;
+      return;
+    }
     if(!targetTeam.picks.some(p => Number(p.id) === Number(player.id))){
       targetTeam.picks.push({id:player.id, name:player.name, pos:player.pos, addedAt:Date.now()});
     }
