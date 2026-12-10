@@ -3089,7 +3089,19 @@ function isTeamInPlayoffs(s, pod, teamId){
   });
   return teams.slice(0, spots).some(t => Number(t.id) === Number(teamId));
 }
-function filterWaiver(v){const s=waiverState(); s.records.waiverQ=v; save(s); renderWaiver();}
+function filterWaiver(v){
+  const s=waiverState();
+  s.records.waiverQ=v;
+  save(s);
+  const el = document.getElementById("waiver-q");
+  const start = el ? el.selectionStart : null;
+  renderWaiver();
+  const next = document.getElementById("waiver-q");
+  if(next){
+    next.focus();
+    if(start != null) next.setSelectionRange(start, start);
+  }
+}
 function addWaiver(id){
   const s = waiverState();
   const rec = s.records;
@@ -3185,6 +3197,21 @@ function deleteClaim(id){
   if(!s.owner){ alert("Commissioner only."); return; }
   const rec = s.records;
   const pod = window.waiverPod || "east";
+  const claim = (rec.claims||[]).find(c => Number(c.id) === Number(id) && c.pod === pod);
+  // Restore dropped player if this claim had one
+  if(claim && claim.dropId){
+    const d = ensureDraft(s, pod);
+    const team = (d.teams||[]).find(t => Number(t.id) === Number(claim.teamId));
+    if(team){
+      team.picks = team.picks || [];
+      if(!team.picks.some(p => Number(p.id) === Number(claim.dropId))){
+        const dropPlayer = PLAYERS.find(p => Number(p.id) === Number(claim.dropId));
+        if(dropPlayer) team.picks.push({id:dropPlayer.id, name:dropPlayer.name, pos:dropPlayer.pos, addedAt:Date.now()});
+      }
+      try{ dataRef("drafts/"+pod+"/teams/"+team.id+"/picks").set(team.picks); }catch(e){}
+      publish(pod);
+    }
+  }
   rec.claims = (rec.claims||[]).filter(c => !(Number(c.id) === Number(id) && c.pod === pod));
   save(s);
   // Write both places so it doesn't come back
@@ -3239,6 +3266,8 @@ function selectDrop(dropId, dropName){
   const targetTeam = (d.teams||[]).find(t => Number(t.id) === selectedId) || pc.team;
   if(!targetTeam){ alert("Team not found."); window._pendingClaim=null; return; }
   const closed = isWaiverClosed(rec);
+  const pageSaysFA = document.querySelector("h1") && document.querySelector("h1").textContent.indexOf("Free agents") !== -1;
+  const doFA = !closed || pageSaysFA;
   // Do the drop
   targetTeam.picks = (targetTeam.picks||[]).filter(p => Number(p.id) !== Number(dropId));
   if(targetTeam.lineup){
@@ -3246,7 +3275,7 @@ function selectDrop(dropId, dropName){
       targetTeam.lineup[slot] = (targetTeam.lineup[slot]||[]).filter(p => Number(p.id) !== Number(dropId));
     });
   }
-  if(!closed){
+  if(doFA){
     // Deadline passed = free agent pickup, do the swap now
     if(!targetTeam.picks.some(p => Number(p.id) === Number(player.id))){
       targetTeam.picks.push({id:player.id, name:player.name, pos:player.pos, addedAt:Date.now()});
