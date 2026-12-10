@@ -1137,8 +1137,15 @@ function getWaiverPriority(s){
       const r = rows[key] || {w:0,l:0,pf:0};
       teams.push({pod, id:t.id, key, name:t.name||"Team", owner:t.ownerName||"", w:Number(r.w)||0, l:Number(r.l)||0, pf:Number(r.pf)||0});
     });
-    // Worst record first within the division
-    teams.sort((a,b)=> (a.w - a.l) - (b.w - b.l) || a.pf - b.pf || a.name.localeCompare(b.name));
+    // At the start of the season (everyone 0-0), reverse of first-round draft order
+    const allZero = teams.every(t => t.w === 0 && t.l === 0);
+    if(allZero){
+      // Later in the draft order = better waiver priority
+      teams.sort((a,b)=> b.id - a.id);
+    } else {
+      // Worst record first within the division
+      teams.sort((a,b)=> (a.w - a.l) - (b.w - b.l) || a.pf - b.pf || a.name.localeCompare(b.name));
+    }
     teams.forEach((t,i)=> map[t.key] = i+1);
     byPod[pod] = teams;
   });
