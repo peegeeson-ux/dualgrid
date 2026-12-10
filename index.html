@@ -2436,6 +2436,51 @@ function seasonSchedule(s){
   });
   const out=[]; for(let i=0;i<seasonGames;i++)out.push(weeks[i%Math.max(1,weeks.length)]||[]); return out;
 }
+function getPlayoffMatchups(s, week){
+  const start = Number((s.records||{}).playoffStartWeek) || 15;
+  if(week < start) return null;
+  const pods = podsOf(s);
+  const spots = Number(window.playoffSpots) || 4;
+  const round = week - start + 1;
+  const games = [];
+  pods.forEach(pod => {
+    const d = ensureDraft(s, pod);
+    const rows = (s.records && s.records.rows) || {};
+    const ranked = (d.teams||[]).slice().map(team => {
+      const key = pod + "-" + team.id;
+      const row = rows[key] || {w:0, l:0, pf:0};
+      return {team, key, w:Number(row.w)||0, l:Number(row.l)||0, pf:Number(row.pf)||0};
+    }).sort((a,b) => {
+      if(b.w !== a.w) return b.w - a.w;
+      if(a.l !== b.l) return a.l - b.l;
+      return b.pf - a.pf;
+    }).slice(0, spots);
+    // Pair 1 vs last, 2 vs second-last, etc.
+    const n = ranked.length;
+    for(let i = 0; i < Math.floor(n/2); i++){
+      const home = ranked[i].team;
+      const away = ranked[n-1-i].team;
+      games.push({
+        pod: pod,
+        home: Object.assign({}, home, {seed: i+1}),
+        away: Object.assign({}, away, {seed: n-i}),
+        playoff: true,
+        round: round
+      });
+    }
+    if(n % 2){
+      games.push({
+        pod: pod,
+        home: ranked[Math.floor(n/2)].team,
+        away: {name:"BYE", id:"BYE"},
+        playoff: true,
+        round: round
+      });
+    }
+  });
+  return games;
+}
+
 function renderScoreboard(){
 try{ window._matchTotals = JSON.parse(localStorage.getItem("dualgrid-match-totals-"+ (leagueCode()||"local"))||"{}"); }catch(e){}
 const s=load(); if(!s.records)s.records={week:1,rows:{}};
@@ -3617,12 +3662,14 @@ autoAdvanceWeek();
 const s=load(); if(!s.records)s.records={week:1,rows:{}};
 const week=s.records.week||1;
 const seat=JSON.parse(localStorage.getItem("dualgrid-my-seat")||"null") || (JSON.parse(localStorage.getItem("dualgrid-my-seats")||"{}")[leagueCode()]||null);
+const playoffGames = (typeof getPlayoffMatchups === "function") ? getPlayoffMatchups(s, week) : null;
 const schedule=seasonSchedule(s);
-const games=schedule[week-1]||[];
+const games = (playoffGames && playoffGames.length) ? playoffGames : (schedule[week-1]||[]);
 if(!games.length){
   document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><h1>Matchups</h1><p class="lede">No games scheduled for week '+week+' yet.</p></div>';
   return;
 }
+const isPlayoff = !!(playoffGames && playoffGames.length);
 const posColor = {QB:"#8b5cf6",RB:"#3b82f6",WR:"#f59e0b",TE:"#14b8a6",FLEX:"#a855f7",K:"#ef4444",DEF:"#22c55e",DST:"#22c55e"};
 const slotOrder = ["QB","RB","RB","WR","WR","TE","FLEX","K","DEF"];
 const assign = (list) => {
@@ -3659,7 +3706,7 @@ const cards = games.map(g=>{
   const key = (g.home.name||"Home") + "|" + (g.away.name||"Away");
   return '<details class="card" data-key="'+key+'" data-pod="'+(g.pod||"")+'" data-home="'+(g.home.id||"")+'" data-away="'+(g.away.id||"")+'" '+(isMine?'open':'')+' style="margin-bottom:16px;background:transparent;border:none;padding:0"><summary style="font-family:Oswald,sans-serif;font-weight:700;letter-spacing:.08em;color:#f5c518;cursor:pointer;padding:8px 0;text-shadow:0 1px 0 #b8860b,0 2px 2px #000">'+(g.home.name||"Home")+' vs '+(g.away.name||"Away")+(isMine?' · YOUR MATCHUP':'')+'</summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px">'+teamCard(g.home,"home")+teamCard(g.away,"away")+'</div></details>';
 }).join("");
-document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><h1 style="font-family:Oswald,sans-serif;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">Week '+week+' Matchups</h1>'+cards+'</div>';
+document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><h1 style="font-family:Oswald,sans-serif;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">'+(isPlayoff?"PLAYOFFS · ":"")+'Week '+week+' Matchups</h1>'+(isPlayoff?'<p class="lede">Playoff round '+(games[0]&&games[0].round||1)+'. Projections until games start, then live scores.</p>':'')+cards+'</div>';
 function doLive(){
   if(location.hash.indexOf("matchup") === -1) return;
   loadBoxCache().then(()=>{
