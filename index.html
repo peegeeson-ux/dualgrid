@@ -2147,14 +2147,39 @@ pods.forEach(pod=>{
   });
   const lead=ranked[0]||{w:0,l:0};
   const spots=Number(playoffSpots)||4;
+  const weeksLeft = Math.max(0, (Number(seasonGames)||14) - (Number(rec.week)||1));
+  // League best record
+  let leagueBestW = -1;
+  pods.forEach(p=>{
+    ensureDraft(s,p).teams.forEach(t=>{
+      const r = rec.rows[p+"-"+t.id] || {w:0};
+      if(Number(r.w) > leagueBestW) leagueBestW = Number(r.w)||0;
+    });
+  });
   let rows="";
   ranked.forEach((item,i)=>{
     const team=item.team, key=item.key, row=item.row;
     const gb=i===0?"—":(((lead.w-item.w)+(item.l-lead.l))/2).toFixed(1);
-    const pct=Math.max(1,Math.min(99,Math.round((spots/(i+1))*55+(item.w/(item.w+item.l||1))*45)));
+    const winPct = item.w / (item.w + item.l || 1);
+    const rankFactor = Math.max(0.15, 1 - (i / Math.max(1, ranked.length)));
+    let pct = Math.round(winPct * 55 + rankFactor * 45);
+    if(i < spots) pct = Math.max(pct, 60);
+    if(weeksLeft === 0) pct = i < spots ? 100 : 0;
+    pct = Math.max(1, Math.min(99, pct));
+    // Clinch: if even if all remaining games are losses, still in top spots
+    const maxPossibleLosses = item.l + weeksLeft;
+    const worstCaseWins = item.w;
+    const teamsAhead = ranked.filter(r => (r.w > worstCaseWins) || (r.w === worstCaseWins && r.l < maxPossibleLosses)).length;
+    const clinched = weeksLeft === 0 ? (i < spots) : (teamsAhead < spots && (item.w - (ranked[spots] && ranked[spots].w || 0)) > weeksLeft);
+    const divWinner = i === 0 && (weeksLeft === 0 || clinched);
+    const bestRec = Number(row.w) === leagueBestW && leagueBestW > 0;
+    const badges = [];
+    if(clinched) badges.push('<span title="Clinched playoff berth" style="background:#69be28;color:#111;font-size:10px;font-weight:900;padding:2px 6px;border-radius:4px;letter-spacing:.04em">CLINCH</span>');
+    if(divWinner) badges.push('<span title="Division winner" style="background:#f5c518;color:#111;font-size:10px;font-weight:900;padding:2px 6px;border-radius:4px;letter-spacing:.04em">DIV</span>');
+    if(bestRec) badges.push('<span title="Best record in league" style="background:#7cc8ff;color:#111;font-size:10px;font-weight:900;padding:2px 6px;border-radius:4px;letter-spacing:.04em">BEST</span>');
     const logo = team.photo ? '<img src="'+team.photo+'" alt="" style="width:36px;height:36px;border-radius:6px;object-fit:cover;border:2px solid #f5c518">' : '<div style="width:36px;height:36px;border-radius:6px;border:2px solid #f5c518;background:#0a1a33;display:flex;align-items:center;justify-content:center;font-size:16px">🛡️</div>';
-rows+='<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:#051428;border:1px solid #1a3a5c;border-radius:8px;margin:4px 0"><div style="font-family:Oswald,sans-serif;font-weight:800;color:#f5c518;width:24px">'+(i+1)+'</div>'+logo+'<div style="flex:1"><div style="font-family:Oswald,sans-serif;font-weight:700;color:#fff">'+(team.name||"Team")+'</div><div style="font-size:11px;color:#a5acaf">'+(team.ownerName||"")+'</div></div><div style="display:flex;gap:10px;align-items:center;font-family:Oswald,sans-serif;font-weight:800"><span style="color:#69be28;font-size:18px">'+row.w+'-'+row.l+'</span><span style="color:#fff;font-size:14px">PF <b>'+row.pf+'</b></span><span style="color:#fff;font-size:14px">PA <b>'+(row.pa||0)+'</b></span><span style="color:#a5acaf;font-size:13px">GB '+gb+'</span><span style="color:#e6f25a;font-size:14px">'+pct+'%</span></div></div>';
-if(can){ rows+='<div class="no-print" style="display:flex;gap:6px;padding:2px 10px 6px;font-size:11px"><input data-k="'+key+'" data-f="w" value="'+row.w+'" style="width:50px" placeholder="W"><input data-k="'+key+'" data-f="l" value="'+row.l+'" style="width:50px" placeholder="L"><input data-k="'+key+'" data-f="pf" value="'+row.pf+'" style="width:60px" placeholder="PF"><input data-k="'+key+'" data-f="pa" value="'+(row.pa||0)+'" style="width:60px" placeholder="PA"></div>'; }
+    rows+='<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:#051428;border:1px solid #1a3a5c;border-radius:8px;margin:4px 0"><div style="font-family:Oswald,sans-serif;font-weight:800;color:#f5c518;width:24px">'+(i+1)+'</div>'+logo+'<div style="flex:1"><div style="font-family:Oswald,sans-serif;font-weight:700;color:#fff">'+(team.name||"Team")+'</div><div style="font-size:11px;color:#a5acaf">'+(team.ownerName||"")+'</div><div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">'+badges.join("")+'</div></div><div style="display:flex;gap:10px;align-items:center;font-family:Oswald,sans-serif;font-weight:800"><span style="color:#69be28;font-size:18px">'+row.w+'-'+row.l+'</span><span style="color:#fff;font-size:14px">PF <b>'+row.pf+'</b></span><span style="color:#fff;font-size:14px">PA <b>'+(row.pa||0)+'</b></span><span style="color:#a5acaf;font-size:13px">GB '+gb+'</span><span style="color:#e6f25a;font-size:14px">'+pct+'%</span></div></div>';
+    if(can){ rows+='<div class="no-print" style="display:flex;gap:6px;padding:2px 10px 6px;font-size:11px"><input data-k="'+key+'" data-f="w" value="'+row.w+'" style="width:50px" placeholder="W"><input data-k="'+key+'" data-f="l" value="'+row.l+'" style="width:50px" placeholder="L"><input data-k="'+key+'" data-f="pf" value="'+row.pf+'" style="width:60px" placeholder="PF"><input data-k="'+key+'" data-f="pa" value="'+(row.pa||0)+'" style="width:60px" placeholder="PA"></div>'; }
   });
   sections+='<div style="background:#4a4f57;border:2px solid #f5c518;border-radius:12px;padding:12px;margin:20px 0;box-shadow:0 0 12px #f5c51833"><div style="font-family:Oswald,sans-serif;font-weight:800;font-size:20px;color:#f5c518;letter-spacing:.08em;text-shadow:0 1px 0 #b8860b;margin-bottom:10px">'+podName(pod).toUpperCase()+'</div>'+rows+'</div>';
 });
