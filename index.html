@@ -3225,17 +3225,47 @@ function showDropPicker(team, claimPlayer){
   };
 }
 function selectDrop(dropId, dropName){
-  window._pendingDropId = dropId;
-  window._pendingDropName = dropName;
   document.querySelectorAll("div[style*='z-index:60']").forEach(m => m.remove());
   const pc = window._pendingClaim;
   if(!pc) return;
-  // Re-trigger the claim path with the drop selected
   const s = waiverState();
   const rec = s.records;
   const pod = pc.pod;
   const player = pc.player;
-  const targetTeam = pc.team;
+  // Re-fetch the controlled team fresh
+  const d = ensureDraft(s, pod);
+  const sel = document.getElementById("waiver-control-team");
+  const selectedId = sel ? Number(sel.value) : window.waiverControlTeamId;
+  const targetTeam = (d.teams||[]).find(t => Number(t.id) === selectedId) || pc.team;
+  if(!targetTeam){ alert("Team not found."); window._pendingClaim=null; return; }
+  const closed = isWaiverClosed(rec);
+  // Do the drop
+  targetTeam.picks = (targetTeam.picks||[]).filter(p => Number(p.id) !== Number(dropId));
+  if(targetTeam.lineup){
+    ["starters","bench","ir"].forEach(slot=>{
+      targetTeam.lineup[slot] = (targetTeam.lineup[slot]||[]).filter(p => Number(p.id) !== Number(dropId));
+    });
+  }
+  if(!closed){
+    // Deadline passed = free agent pickup, do the swap now
+    if(!targetTeam.picks.some(p => Number(p.id) === Number(player.id))){
+      targetTeam.picks.push({id:player.id, name:player.name, pos:player.pos, addedAt:Date.now()});
+    }
+    targetTeam.lineup = targetTeam.lineup || {starters:[], bench:[], ir:[]};
+    targetTeam.lineup.bench = targetTeam.lineup.bench || [];
+    if(!targetTeam.lineup.bench.some(p => Number(p.id) === Number(player.id))){
+      targetTeam.lineup.bench.push({id:player.id, name:player.name, pos:player.pos});
+    }
+    try{ dataRef("drafts/"+pod+"/teams/"+targetTeam.id+"/picks").set(targetTeam.picks); }catch(e){}
+    try{ dataRef("drafts/"+pod+"/teams/"+targetTeam.id+"/lineup").set(targetTeam.lineup); }catch(e){}
+    publish(pod);
+    saveWaiver(s);
+    window._pendingClaim = null;
+    renderWaiver();
+    alert(player.name + " picked up by " + targetTeam.name + " (dropped " + dropName + ").");
+    return;
+  }
+  // Still in waiver window = claim
   const isFaab = (rec.waiverType || "priority") === "faab";
   let bid = 0;
   if(isFaab){
