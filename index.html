@@ -529,13 +529,21 @@ function loadBoxCache(){
             if(name){
               const k = name.toLowerCase();
               boxCache[k] = p;
+              // Always also key by team abbr if present
+              const teamAbbr = (p.player && p.player.team && (p.player.team.abbr || p.player.team.name)) || "";
+              if(teamAbbr){
+                const ab = teamAbbr.toLowerCase();
+                boxCache[ab] = p;
+                boxCache[ab + " defense"] = p;
+                boxCache[ab + " dst"] = p;
+                boxCache[ab + " def"] = p;
+              }
               if(k.includes(" defense") || k.includes(" dst") || k.includes(" def")){
                 const clean = k.replace(/ defense| dst| def| d\/st/g,"").trim();
                 boxCache[clean] = p;
                 boxCache[clean + " defense"] = p;
                 boxCache[clean + " dst"] = p;
                 boxCache[clean + " def"] = p;
-                // Reverse: abbreviation -> full name used on rosters
                 const full = Object.keys(TEAM_ABV).find(fn => (TEAM_ABV[fn]||"").toLowerCase() === clean);
                 if(full){
                   boxCache[full] = p;
@@ -655,6 +663,11 @@ function fillLiveStats(){
     }
     // Live stats are optional — only replace if real data arrives and we don't already have a live number
     if(livePts[id] != null) return;
+    // Skip individual /stats fallback if we already have a decent box cache (saves quota)
+    if(Object.keys(boxCache).length > 20) return;
+    if(window._statsTried && window._statsTried[id]) return;
+    window._statsTried = window._statsTried || {};
+    window._statsTried[id] = true;
     findApiId(p.name).then(apiId => {
       if(!apiId) return;
       fetchPlayerStats(apiId, week, p && p.team).then(stats => {
