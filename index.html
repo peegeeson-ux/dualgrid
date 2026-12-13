@@ -346,11 +346,13 @@ const API_SPORTS_KEY = "72aa8795b08068b343ffce67c6dc19b8";
 let nflGamesCache = null;
 let nflCacheTime = 0;
 let playerStatsCache = {};
-function fetchPlayerStats(playerId, week){
+function fetchPlayerStats(playerId, week, team){
   if(!playerId) return Promise.resolve(null);
-  const key = playerId + "-" + (week || currentNflWeek());
+  const key = playerId + "-" + (week || currentNflWeek()) + "-" + (team||"");
   if(playerStatsCache[key]) return Promise.resolve(playerStatsCache[key]);
-  return fetch("https://dualgrid-players.peegeeson.workers.dev/stats?player="+playerId, {cache:"no-store"})
+  const t = (team||"").toUpperCase();
+  const url = "https://dualgrid-players.peegeeson.workers.dev/stats?player="+encodeURIComponent(playerId)+"&team="+encodeURIComponent(t)+"&week="+(week||currentNflWeek());
+  return fetch(url, {cache:"no-store"})
     .then(r => r.json()).then(d => {
       const stats = (d.response && d.response[0]) || null;
       playerStatsCache[key] = stats;
@@ -657,7 +659,7 @@ function fillLiveStats(){
     if(livePts[id] != null) return;
     findApiId(p.name).then(apiId => {
       if(!apiId) return;
-      fetchPlayerStats(apiId, week).then(stats => {
+      fetchPlayerStats(apiId, week, p && p.team).then(stats => {
         const pts = fantasyPoints(stats);
         if(pts != null && pts > 0){
           if(ptsEl){ ptsEl.textContent = pts; livePts[id] = pts; }
