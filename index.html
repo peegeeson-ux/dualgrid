@@ -518,9 +518,7 @@ function loadBoxCache(){
     const done = (games||[]).filter(g => {
       if(!g.game) return false;
       const st = g.game.status && g.game.status.short;
-      if(st !== "Completed" && st !== "Live - In Progress") return false;
-      const gid = (g.game.id || "").split("_")[0];
-      return gid >= startStr && gid < endStr;
+      return st === "Completed" || st === "Live - In Progress";
     });
     return Promise.all(done.map(g => {
       const id = g.game.id;
@@ -662,8 +660,8 @@ function fillLiveStats(){
       fetchPlayerStats(apiId, week, p && p.team).then(stats => {
         const pts = fantasyPoints(stats);
         if(pts != null && pts > 0){
-          if(ptsEl){ ptsEl.textContent = pts; livePts[id] = pts; }
-          if(lineEl) lineEl.textContent = liveLine(stats) || "Live";
+          if(ptsEls && ptsEls.length){ ptsEls.forEach(el => { el.textContent = pts; el.setAttribute("data-live","1"); }); livePts[id] = pts; livePts[id+"_wk"] = week; }
+          if(lineEls && lineEls.length) lineEls.forEach(el => el.textContent = liveLine(stats) || "Live");
         }
       });
     });
