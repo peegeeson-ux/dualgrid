@@ -57,7 +57,7 @@ h1{letter-spacing:.02em}
 .live{font-size:12px;color:var(--lime);font-weight:800}
 label{display:block;margin:8px 0 4px}
 .bulb{display:inline-block;min-width:.72em;text-align:center;color:#3a2a10;text-shadow:0 0 2px #000}.bulb.on{color:#ffe08a;text-shadow:0 0 6px #ffb000,0 0 2px #fff4c2}@keyframes peck{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}.bulbs{background:#16110c;background-image:radial-gradient(circle,#4a3418 1.1px,transparent 1.5px);background-size:7px 7px;border:5px solid #5c3d16;border-radius:8px;padding:12px;font-family:ui-monospace,monospace}
-.ticker{position:fixed;left:0;right:0;bottom:0;background:#051428;border-top:1px solid #2a3228;color:#69be28;font-weight:800;font-size:13px;padding:8px 0;overflow:hidden;z-index:8}.ticker span{display:inline-block;padding-left:100%;animation:tick 300s linear infinite;white-space:nowrap}@media(max-width:700px){.ticker{font-size:10px}.ticker span{animation-duration:180s;white-space:nowrap}}
+.ticker{position:fixed;left:0;right:0;bottom:0;background:#051428;border-top:1px solid #2a3228;color:#69be28;font-weight:800;font-size:13px;padding:8px 0;overflow:hidden;z-index:8}.ticker span{display:inline-block;padding-left:100%;animation:tick 110s linear infinite;white-space:nowrap}@media(max-width:700px){.ticker{font-size:10px}.ticker span{animation-duration:40s;white-space:nowrap}}@keyframes tick{0%{transform:translateX(0)}100%{transform:translateX(-100%)}}
 #nfl-ticker{top:0;bottom:auto;background:#001122;color:#7cc8ff;border-bottom:1px solid #1a3a5c;z-index:9}
 @media print{body{background:#fff;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}.app-header,.ticker,.btn,.no-print{display:none!important}.page{max-width:none;padding:12px}.card{break-inside:avoid;background:#fff!important;color:#111;border:1px solid #ccc}h1,h2,.eyebrow{color:#111}.lede{color:#333}img{opacity:1!important}}
 .brand{letter-spacing:.14em}
@@ -522,7 +522,7 @@ function loadBoxCache(){
     });
     return Promise.all(done.map(g => {
       const id = g.game.id;
-      return fetch("https://dualgrid-players.peegeeson.workers.dev/box?game="+encodeURIComponent(id)+"&t="+Date.now(), {cache:"no-store"})
+      return fetch("https://dualgrid-players.peegeeson.workers.dev/box?game="+encodeURIComponent(id), {cache:"no-store"})
         .then(r=>r.json()).then(d => {
           (d.response||[]).forEach(p => {
             const name = (p.player && p.player.name)||"";
@@ -881,7 +881,7 @@ function loadNflTicker(){
     if(!window._nflTickerWatch){
       window._nflTickerWatch = setInterval(()=>{
         if(document.visibilityState === "visible") go(true);
-      }, 90000);
+      }, 300000);
     }
   } catch(e){ /* never crash the page */ }
 }
@@ -909,10 +909,10 @@ function gameDate(g){
   return new Date(s.slice(0,4)+"-"+s.slice(4,6)+"-"+s.slice(6,8)+"T12:00:00");
 }
 function isCurrentWeekGame(g){
-  const id = (g && g.game && g.game.id) || "";
-  const m = id.match(/^(\d{8})/);
+  const time = (g && g.game && g.game.date && g.game.date.time) || "";
+  const m = time.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if(!m) return false;
-  const gameDay = m[1]; // YYYYMMDD
+  const gameDay = m[1] + m[2] + m[3]; // YYYYMMDD
   const now = new Date();
   const et = new Date(now.toLocaleString("en-US", {timeZone:"America/New_York"}));
   const seasonStart = new Date("2026-09-10T00:00:00-04:00");
@@ -4309,7 +4309,7 @@ if(!window._scoreWatch){
       if(page === "scoreboard") renderScoreboard();
       else loadWeekTicker();
     }catch(e){}
-  }, 90000);
+  }, 300000);
 }
 // Refresh immediately when the tab becomes visible again
 document.addEventListener("visibilitychange", ()=>{
