@@ -1037,12 +1037,6 @@ function applyWeekResults(s){
     }
   });
 }
-function safeTeamKey(pod, team){
-  if(!team || team.name === "BYE") return null;
-  const id = team.id;
-  if(id == null || id === "") return null;
-  return String(pod) + "-" + String(id);
-}
 function closeWeek(week){
   if(!load().owner){ alert("Commissioner only."); return; }
   const s = load();
@@ -1051,25 +1045,18 @@ function closeWeek(week){
   let matchTotals = {};
   try{ matchTotals = JSON.parse(localStorage.getItem("dualgrid-match-totals-"+(leagueCode()||"local"))||"{}"); }catch(e){}
   const closed = {};
-  const skipped = [];
   games.forEach(g=>{
     if(!g.home || !g.away || g.home.name==="BYE" || g.away.name==="BYE") return;
-    const homeKey = safeTeamKey(g.pod, g.home);
-    const awayKey = safeTeamKey(g.pod, g.away);
-    if(!homeKey || !awayKey){
-      skipped.push((g.home&&g.home.name)||"?");
-      return;
-    }
     const key = g.home.name+"|"+g.away.name;
     const t = matchTotals[key] || {};
     const homePts = Number(t.home || matchTotals[g.home.name] || 0);
     const awayPts = Number(t.away || matchTotals[g.away.name] || 0);
     if(homePts > 0 || awayPts > 0){
-      closed[homeKey] = {pf:homePts, pa:awayPts, opp:awayKey, name:g.home.name};
-      closed[awayKey] = {pf:awayPts, pa:homePts, opp:homeKey, name:g.away.name};
+      closed[g.pod+"-"+g.home.id] = {pf:homePts, pa:awayPts, opp:g.pod+"-"+g.away.id, name:g.home.name};
+      closed[g.pod+"-"+g.away.id] = {pf:awayPts, pa:homePts, opp:g.pod+"-"+g.home.id, name:g.away.name};
     }
   });
-  if(Object.keys(closed).length === 0){ alert("No scores found for week "+week+". Check matchups first." + (skipped.length ? " (skipped "+skipped.length+" games with missing team ids)" : "")); return; }
+  if(Object.keys(closed).length === 0){ alert("No scores found for week "+week+". Check matchups first."); return; }
   // Write official closed scores
   dataRef("season/closed/w"+week).set(closed).catch(()=>{});
   // Update standings from closed scores
@@ -1091,7 +1078,7 @@ function closeWeek(week){
   save(s);
   publishRecords();
   dataRef("season/currentWeek").set(week + 1).catch(()=>{});
-  alert("Week "+week+" closed. Standings updated." + (skipped.length ? " ("+skipped.length+" games skipped for missing ids)" : ""));
+  alert("Week "+week+" closed. Standings updated.");
   renderStandings();
 }
 function autoCloseIfNeeded(){
@@ -2584,8 +2571,15 @@ const rec=s.records; if(!rec.board)rec.board={style:"standard"};
 const pods=podsOf(s); const can=!!s.owner;
 const style=rec.board.style||"standard";
 const week = Number(localStorage.getItem("dualgrid-view-week") || currentNflWeek() || rec.week || 1);
-const season = seasonSchedule(s);
-const weekGames = season[week-1] || [];
+const start = Number((s.records||{}).playoffStartWeek) || 15;
+let weekGames = [];
+if(week >= start && typeof getPlayoffMatchups === "function"){
+  weekGames = getPlayoffMatchups(s, week) || [];
+}
+if(!weekGames.length){
+  const season = seasonSchedule(s);
+  weekGames = season[week-1] || [];
+}
 const games=[];
 weekGames.forEach(g=>{
   if(!g.home||!g.away||g.home.name==="BYE"||g.away.name==="BYE") return;
@@ -2614,9 +2608,14 @@ weekGames.forEach(g=>{
     }
   }
   if(homePts === 0 && awayPts === 0){
-    const sumLive = (team) => (team.lineup && team.lineup.starters || []).reduce((s,p) => s + (livePts[p.id] != null ? Number(livePts[p.id]) : 0), 0);
-    homePts = sumLive(g.home);
-    awayPts = sumLive(g.away);
+    const sumPts = (team) => (team.lineup && team.lineup.starters || []).reduce((s,p) => {
+      const live = (livePts[p.id] != null) ? Number(livePts[p.id]) : 0;
+      if(live > 0) return s + live;
+      const proj = (p.projWeek && Number(p.projWeek) > 0) ? Number(p.projWeek) : 0;
+      return s + proj;
+    }, 0);
+    homePts = sumPts(g.home);
+    awayPts = sumPts(g.away);
   }
   games.push({key,pod:g.pod,home:g.home,away:g.away,hs:Number(homePts||saved.hs||0).toFixed(1),as:Number(awayPts||saved.as||0).toFixed(1),teams:ensureDraft(s,g.pod).teams});
 });
@@ -4269,8 +4268,15 @@ function loadWeekTicker(){
   try {
     const s = load(); // always fresh for the current league
     const week = Number(localStorage.getItem("dualgrid-view-week") || currentNflWeek() || (s.records && s.records.week) || 1);
-    const schedule = (typeof seasonSchedule === "function") ? seasonSchedule(s) : [];
-    const games = schedule[week-1] || [];
+    const start = Number((s.records||{}).playoffStartWeek) || 15;
+    let games = [];
+    if(week >= start && typeof getPlayoffMatchups === "function"){
+      games = getPlayoffMatchups(s, week) || [];
+    }
+    if(!games.length){
+      const schedule = (typeof seasonSchedule === "function") ? seasonSchedule(s) : [];
+      games = schedule[week-1] || [];
+    }
     if(!games.length){
       ticker.innerHTML = '<span>No matchups this week</span>';
       return;
@@ -4296,9 +4302,14 @@ function loadWeekTicker(){
         }
       }
       if(hPts === 0 && aPts === 0){
-        const sumLive = (team) => (team.lineup && team.lineup.starters || []).reduce((s,p) => s + (livePts[p.id] != null ? Number(livePts[p.id]) : 0), 0);
-        hPts = sumLive(g.home);
-        aPts = sumLive(g.away);
+        const sumPts = (team) => (team.lineup && team.lineup.starters || []).reduce((s,p) => {
+          const live = (livePts[p.id] != null) ? Number(livePts[p.id]) : 0;
+          if(live > 0) return s + live;
+          const proj = (p.projWeek && Number(p.projWeek) > 0) ? Number(p.projWeek) : 0;
+          return s + proj;
+        }, 0);
+        hPts = sumPts(g.home);
+        aPts = sumPts(g.away);
       }
       const live = (hPts || aPts) ? " " + aPts.toFixed(1) + "-" + hPts.toFixed(1) : "";
       return a + " vs " + h + live;
