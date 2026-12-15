@@ -2698,7 +2698,8 @@ if(retro){
   card += '<div class="header">';
   if(leagueLogo) card += '<img src="'+leagueLogo+'" alt="" style="height:56px;border-radius:8px;margin-bottom:8px;box-shadow:0 0 10px #ffb000">';
   card += '<div class="league-name">'+leagueName.toUpperCase()+'</div>';
-  card += '<div class="week">WEEK '+weekNum+'</div>';
+  const retroLabel = (typeof playoffLabel === "function") ? playoffLabel(weekNum, start, Number(window.playoffSpots)||4).toUpperCase() : ("WEEK "+weekNum);
+  card += '<div class="week">'+retroLabel+'</div>';
   card += '</div>';
   card += '<div class="divisions">';
   pods.forEach(pod => {
@@ -4401,7 +4402,8 @@ function loadWeekTicker(){
       const live = (hPts || aPts) ? " " + aPts.toFixed(1) + "-" + hPts.toFixed(1) : "";
       return a + " vs " + h + live;
     }).join("   ·   ");
-    ticker.innerHTML = '<span>Week ' + week + ': ' + text + '</span>';
+    const label = (typeof playoffLabel === "function") ? playoffLabel(week, start, Number(window.playoffSpots)||4) : ("Week " + week);
+    ticker.innerHTML = '<span>' + label + ': ' + text + '</span>';
   } catch(e){
     ticker.innerHTML = '<span>Matchups loading…</span>';
   }
