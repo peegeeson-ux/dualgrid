@@ -1037,6 +1037,12 @@ function applyWeekResults(s){
     }
   });
 }
+function safeTeamKey(pod, team){
+  if(!team || team.name === "BYE") return null;
+  const id = team.id;
+  if(id == null || id === "") return null;
+  return String(pod) + "-" + String(id);
+}
 function closeWeek(week){
   if(!load().owner){ alert("Commissioner only."); return; }
   const s = load();
@@ -1045,18 +1051,25 @@ function closeWeek(week){
   let matchTotals = {};
   try{ matchTotals = JSON.parse(localStorage.getItem("dualgrid-match-totals-"+(leagueCode()||"local"))||"{}"); }catch(e){}
   const closed = {};
+  const skipped = [];
   games.forEach(g=>{
     if(!g.home || !g.away || g.home.name==="BYE" || g.away.name==="BYE") return;
+    const homeKey = safeTeamKey(g.pod, g.home);
+    const awayKey = safeTeamKey(g.pod, g.away);
+    if(!homeKey || !awayKey){
+      skipped.push((g.home&&g.home.name)||"?");
+      return;
+    }
     const key = g.home.name+"|"+g.away.name;
     const t = matchTotals[key] || {};
     const homePts = Number(t.home || matchTotals[g.home.name] || 0);
     const awayPts = Number(t.away || matchTotals[g.away.name] || 0);
     if(homePts > 0 || awayPts > 0){
-      closed[g.pod+"-"+g.home.id] = {pf:homePts, pa:awayPts, opp:g.pod+"-"+g.away.id, name:g.home.name};
-      closed[g.pod+"-"+g.away.id] = {pf:awayPts, pa:homePts, opp:g.pod+"-"+g.home.id, name:g.away.name};
+      closed[homeKey] = {pf:homePts, pa:awayPts, opp:awayKey, name:g.home.name};
+      closed[awayKey] = {pf:awayPts, pa:homePts, opp:homeKey, name:g.away.name};
     }
   });
-  if(Object.keys(closed).length === 0){ alert("No scores found for week "+week+". Check matchups first."); return; }
+  if(Object.keys(closed).length === 0){ alert("No scores found for week "+week+". Check matchups first." + (skipped.length ? " (skipped "+skipped.length+" games with missing team ids)" : "")); return; }
   // Write official closed scores
   dataRef("season/closed/w"+week).set(closed).catch(()=>{});
   // Update standings from closed scores
@@ -1078,7 +1091,7 @@ function closeWeek(week){
   save(s);
   publishRecords();
   dataRef("season/currentWeek").set(week + 1).catch(()=>{});
-  alert("Week "+week+" closed. Standings updated.");
+  alert("Week "+week+" closed. Standings updated." + (skipped.length ? " ("+skipped.length+" games skipped for missing ids)" : ""));
   renderStandings();
 }
 function autoCloseIfNeeded(){
