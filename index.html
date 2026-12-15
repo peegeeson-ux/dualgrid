@@ -4024,7 +4024,23 @@ const cards = games.map(g=>{
   const key = (g.home.name||"Home") + "|" + (g.away.name||"Away");
   return '<details class="card" data-key="'+key+'" data-pod="'+(g.pod||"")+'" data-home="'+(g.home.id||"")+'" data-away="'+(g.away.id||"")+'" '+(isMine?'open':'')+' style="margin-bottom:16px;background:transparent;border:none;padding:0"><summary style="font-family:Oswald,sans-serif;font-weight:700;letter-spacing:.08em;color:#f5c518;cursor:pointer;padding:8px 0;text-shadow:0 1px 0 #b8860b,0 2px 2px #000">'+(g.home.name||"Home")+' vs '+(g.away.name||"Away")+(isMine?' · YOUR MATCHUP':'')+'</summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px">'+teamCard(g.home,"home")+teamCard(g.away,"away")+'</div></details>';
 }).join("");
-document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><h1 style="font-family:Oswald,sans-serif;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">'+(isPlayoff?"PLAYOFFS · ":"")+'Week '+week+' Matchups</h1>'+(isPlayoff?'<p class="lede">Playoff round '+(games[0]&&games[0].round||1)+'. Projections until games start, then live scores.</p>':'')+cards+'</div>';
+const isChamp = isPlayoff && (games[0] && (games[0].round === "Championship" || Number(games[0].round) >= 3 || games.length === 1));
+const banner = isPlayoff ? `
+<style>
+.bunting{position:fixed;pointer-events:none;z-index:40;width:180px;height:180px}
+.bunting.tl{top:0;left:0;background:repeating-linear-gradient(135deg,#b22234 0 12px,#fff 12px 24px,#3c3b6e 24px 36px);clip-path:polygon(0 0,100% 0,0 100%)}
+.bunting.tr{top:0;right:0;background:repeating-linear-gradient(-135deg,#b22234 0 12px,#fff 12px 24px,#3c3b6e 24px 36px);clip-path:polygon(0 0,100% 0,100% 100%)}
+.bunting.bl{bottom:0;left:0;background:repeating-linear-gradient(45deg,#b22234 0 12px,#fff 12px 24px,#3c3b6e 24px 36px);clip-path:polygon(0 0,0 100%,100% 100%)}
+.bunting.br{bottom:0;right:0;background:repeating-linear-gradient(-45deg,#b22234 0 12px,#fff 12px 24px,#3c3b6e 24px 36px);clip-path:polygon(100% 0,0 100%,100% 100%)}
+.sparkle{display:inline-block;background:linear-gradient(90deg,#fff 0%,#f5c518 20%,#fff 40%,#b22234 60%,#fff 80%,#3c3b6e 100%);background-size:200% auto;color:transparent;-webkit-background-clip:text;background-clip:text;animation:spark 2.4s linear infinite;font-weight:900;letter-spacing:.12em}
+@keyframes spark{0%{background-position:0% center}100%{background-position:200% center}}
+</style>
+<div class="bunting tl"></div><div class="bunting tr"></div><div class="bunting bl"></div><div class="bunting br"></div>
+` : "";
+const title = isChamp
+  ? '<span class="sparkle">CHAMPIONSHIP</span>'
+  : (isPlayoff ? '<span class="sparkle">PLAYOFFS</span> · ' : "");
+document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+banner+'<div class="page"><h1 style="font-family:Oswald,sans-serif;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">'+title+'Week '+week+' Matchups</h1>'+(isPlayoff?'<p class="lede">'+(isChamp?"Championship game. ":"Playoff round "+(games[0]&&games[0].round||1)+". ")+'Projections until games start, then live scores.</p>':'')+cards+'</div>';
 function doLive(){
   if(location.hash.indexOf("matchup") === -1) return;
   loadBoxCache().then(()=>{
