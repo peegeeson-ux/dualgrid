@@ -2577,6 +2577,18 @@ function seasonSchedule(s){
   });
   const out=[]; for(let i=0;i<seasonGames;i++)out.push(weeks[i%Math.max(1,weeks.length)]||[]); return out;
 }
+function playoffLabel(week, start, spots){
+  if(!week || !start || week < start) return "Week " + week;
+  const round = week - start + 1;
+  // spots determines rounds: 2 spots = 1 round, 4 spots = 2 rounds, 6 spots = 3 rounds
+  const rounds = Math.max(1, Math.ceil(Math.log2(spots || 4)));
+  if(round === 1) return "Playoffs";
+  if(round === rounds) return "Championship";
+  if(round === rounds - 1 && rounds >= 3) return "Conference Championship";
+  if(round === 2) return "Semi Finals";
+  return "Playoff Round " + round;
+}
+
 function getPlayoffMatchups(s, week){
   const start = Number((s.records||{}).playoffStartWeek) || 15;
   if(week < start) return null;
@@ -2713,7 +2725,7 @@ if(retro){
 const sections=pods.map(pod=>'<h2 style="margin:16px 0 8px">'+podName(pod)+'</h2>'+games.filter(g=>g.pod===pod).map(g=>g.key).length?"":"").join("");
 document.getElementById("app").innerHTML=header('<a class="btn btn-lime" href="#home" id="go-home">Home</a><a class="btn" href="#scores">Standings</a>')+
 '<div class="page" style="position:relative">'+
-'<div style="position:relative;z-index:1" class="flat"><img class="hero-mark" src="mark.png" alt="Dualgrid"><div class="eyebrow">'+(retro?"RETRO SCOREBOARD":"SCOREBOARD")+'</div>'+
+'<div style="position:relative;z-index:1" class="flat"><img class="hero-mark" src="mark.png" alt="Dualgrid"><div class="eyebrow">'+(retro?"RETRO SCOREBOARD":"SCOREBOARD")+' · '+(typeof playoffLabel==="function"?playoffLabel(week, start, Number(window.playoffSpots)||4):("Week "+week))+'</div>'+
 (can?'<button class="btn '+(style!=="retro"?"btn-lime":"")+'" id="style-standard">Standard</button> <button class="btn '+(style==="retro"?"btn-lime":"")+'" id="style-retro">Retro</button>':'')+
 card+
 '</div></div>';
@@ -3622,7 +3634,8 @@ sched.forEach((weekGames, wi) => {
   if(g){
     const isHome = g.home && Number(g.home.id)===Number(team.id);
     const opp = isHome ? (g.away&&g.away.name||"BYE") : (g.home&&g.home.name||"BYE");
-    schedHtml += '<div class="sched-line"><span class="wk">W'+(wi+1)+'</span><span class="opp">'+(isHome?"vs ":"@ ")+opp+'</span></div>';
+    const wkLabel = (typeof playoffLabel === "function") ? playoffLabel(wi+1, Number((s.records||{}).playoffStartWeek)||15, Number(window.playoffSpots)||4) : ("W"+(wi+1));
+    schedHtml += '<div class="sched-line"><span class="wk">'+wkLabel+'</span><span class="opp">'+(isHome?"vs ":"@ ")+opp+'</span></div>';
   }
 });
 schedHtml += '</div>';
