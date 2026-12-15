@@ -1098,8 +1098,66 @@ function autoCloseIfNeeded(){
   if(hour >= 14) finishedWeek -= 1;
   if(finishedWeek < 1) return;
   const key = "w"+finishedWeek;
-  if(s.records.counted && s.records.counted[key]) return;
-  closeWeek(finishedWeek);
+  // Check Firebase first so we never re-close a week or overwrite standings
+  dataRef("records/counted/"+key).once("value", snap => {
+    if(snap.val()) return; // already counted
+    safeCloseWeek(finishedWeek);
+  }).catch(()=>{});
+}
+function safeCloseWeek(week){
+  // Pull current standings from Firebase, then add only this week
+  Promise.all([
+    dataRef("records/rows").once("value"),
+    dataRef("season/closed/w"+week).once("value")
+  ]).then(([rowsSnap, closedSnap]) => {
+    const existing = rowsSnap.val() || {};
+    let closed = closedSnap.val();
+    if(!closed || Object.keys(closed).length === 0){
+      // No stored closed scores — fall back to local match totals
+      const s = load();
+      const schedule = seasonSchedule(s);
+      const games = schedule[week-1] || [];
+      let matchTotals = {};
+      try{ matchTotals = JSON.parse(localStorage.getItem("dualgrid-match-totals-"+(leagueCode()||"local"))||"{}"); }catch(e){}
+      closed = {};
+      games.forEach(g=>{
+        if(!g.home || !g.away || g.home.name==="BYE" || g.away.name==="BYE") return;
+        const key = g.home.name+"|"+g.away.name;
+        const t = matchTotals[key] || {};
+        const homePts = Number(t.home || matchTotals[g.home.name] || 0);
+        const awayPts = Number(t.away || matchTotals[g.away.name] || 0);
+        if(homePts > 0 || awayPts > 0){
+          closed[g.pod+"-"+g.home.id] = {pf:homePts, pa:awayPts};
+          closed[g.pod+"-"+g.away.id] = {pf:awayPts, pa:homePts};
+        }
+      });
+    }
+    if(!closed || Object.keys(closed).length === 0) return;
+    // Merge onto existing rows — never replace
+    const rows = Object.assign({}, existing);
+    Object.keys(closed).forEach(k=>{
+      const r = closed[k];
+      if(!rows[k]) rows[k] = {w:0,l:0,pf:0,pa:0};
+      const row = rows[k];
+      row.pf = (Number(row.pf)||0) + (Number(r.pf)||0);
+      row.pa = (Number(row.pa)||0) + (Number(r.pa)||0);
+      if(r.pf > r.pa) row.w = (Number(row.w)||0) + 1;
+      else if(r.pa > r.pf) row.l = (Number(row.l)||0) + 1;
+    });
+    // Write only the merge + counted flag
+    dataRef("records/rows").set(rows).catch(()=>{});
+    dataRef("records/counted/"+("w"+week)).set(true).catch(()=>{});
+    dataRef("season/closed/w"+week).set(closed).catch(()=>{});
+    // Update local so the page shows the new totals
+    const s = load();
+    if(!s.records) s.records = {};
+    s.records.rows = rows;
+    if(!s.records.counted) s.records.counted = {};
+    s.records.counted["w"+week] = true;
+    s.records.week = week + 1;
+    save(s);
+    publishRecords();
+  }).catch(()=>{});
 }
 function autoProcessWaivers(){
   if(!load().owner) return;
