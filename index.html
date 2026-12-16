@@ -3069,7 +3069,7 @@ function nextWaiverDeadline(rec){
   return d;
 }
 function isWaiverClosed(rec){
-  // Claims open (WA) until the deadline. After deadline until next Tuesday 00:00 = free agents.
+  // Claims open until the next deadline. After that deadline until next Tuesday 00:00 = free agents.
   const day = Number(rec.waiverDay!=null?rec.waiverDay:3); // default Wednesday
   const time = rec.waiverTime || "03:00";
   const [hh,mm] = time.split(":").map(Number);
@@ -3078,23 +3078,21 @@ function isWaiverClosed(rec){
   const dow = et.getDay();
 
   // Next deadline from now
-  const deadline = new Date(et);
-  deadline.setHours(hh||0, mm||0, 0, 0);
+  const nextDeadline = new Date(et);
+  nextDeadline.setHours(hh||0, mm||0, 0, 0);
   let add = (day - dow + 7) % 7;
-  if(add === 0 && et >= deadline) add = 7;
-  deadline.setDate(deadline.getDate() + add);
+  if(add === 0 && et >= nextDeadline) add = 7;
+  nextDeadline.setDate(nextDeadline.getDate() + add);
 
-  // Last deadline was 7 days before the next one
-  const lastDeadline = new Date(deadline);
-  lastDeadline.setDate(lastDeadline.getDate() - 7);
+  // If we haven't reached the next deadline yet, claims are still open
+  if(et < nextDeadline) return false;
 
-  // Free agents only after the last deadline has passed and before the next Tuesday midnight
+  // Past the deadline — free agents until next Tuesday midnight
   const nextTue = new Date(et);
   const toTue = (2 - dow + 7) % 7;
   nextTue.setDate(nextTue.getDate() + (toTue === 0 && et.getHours() >= 0 ? 7 : toTue));
   nextTue.setHours(0, 0, 0, 0);
-
-  return et >= lastDeadline && et < nextTue;
+  return et < nextTue;
 }
 
 function renderWaiver(){
