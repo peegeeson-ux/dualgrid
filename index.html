@@ -3069,39 +3069,34 @@ function nextWaiverDeadline(rec){
   return d;
 }
 function isWaiverClosed(rec){
-  // Schedule (ET):
-  // - Tue 00:00 → deadline (default Wed 03:00): claims open (WA)
-  // - After deadline → Monday 23:59: free agents (FA)
-  // - Tuesday 00:00: back to claims
+  // Claims open (WA) until the deadline. After deadline until next Tuesday 00:00 = free agents.
   const day = Number(rec.waiverDay!=null?rec.waiverDay:3); // default Wednesday
   const time = rec.waiverTime || "03:00";
   const [hh,mm] = time.split(":").map(Number);
   const now = new Date();
   const et = new Date(now.toLocaleString("en-US", {timeZone:"America/New_York"}));
-  const dow = et.getDay(); // 0=Sun … 6=Sat
+  const dow = et.getDay();
 
-  // Find this week's deadline
+  // Next deadline from now
   const deadline = new Date(et);
   deadline.setHours(hh||0, mm||0, 0, 0);
   let add = (day - dow + 7) % 7;
   if(add === 0 && et >= deadline) add = 7;
   deadline.setDate(deadline.getDate() + add);
 
-  // Free-agent window: after the most recent deadline until next Tuesday 00:00
+  // Last deadline was 7 days before the next one
   const lastDeadline = new Date(deadline);
   lastDeadline.setDate(lastDeadline.getDate() - 7);
-  const nextTue = new Date(et);
-  const daysToTue = (2 - dow + 7) % 7;
-  nextTue.setDate(nextTue.getDate() + (daysToTue === 0 ? 0 : daysToTue));
-  nextTue.setHours(0, 0, 0, 0);
-  if(dow === 2 && et.getHours() >= 0){
-    // already Tuesday — next Tuesday is next week
-    nextTue.setDate(nextTue.getDate() + 7);
-  }
 
-  // Closed (FA) only if we are past lastDeadline AND before next Tuesday midnight
-  return et.getTime() >= lastDeadline.getTime() && et.getTime() < nextTue.getTime();
+  // Free agents only after the last deadline has passed and before the next Tuesday midnight
+  const nextTue = new Date(et);
+  const toTue = (2 - dow + 7) % 7;
+  nextTue.setDate(nextTue.getDate() + (toTue === 0 && et.getHours() >= 0 ? 7 : toTue));
+  nextTue.setHours(0, 0, 0, 0);
+
+  return et >= lastDeadline && et < nextTue;
 }
+
 function renderWaiver(){
   const s=waiverState();
   const rec=s.records;
@@ -3143,8 +3138,9 @@ const posMatch = !window.waiverPos || p.pos===window.waiverPos || (window.waiver
   // Commissioner team selector
   let teamSelector = "";
   if(s.owner){
-    const teams = (d.teams||[]).map(t => '<option value="'+t.id+'"'+(window.waiverControlTeamId==t.id?' selected':'')+'>'+t.name+'</option>').join("");
-    teamSelector = '<div class="card" style="background:#1a3a1a;border-color:var(--lime)"><strong>Commissioner control</strong><br><select id="waiver-control-team" onchange="window.waiverControlTeamId=Number(this.value);renderWaiver()" style="margin-top:6px;padding:6px;background:#111;color:#fff;border:1px solid var(--lime);border-radius:6px"><option value="">— Select team to control —</option>'+teams+'</select><p style="font-size:12px;opacity:.7;margin-top:4px">Claims and pickups will go to the selected team.</p></div>';
+    const ctrl = window.waiverControlTeamId;
+    const teams = (d.teams||[]).map(t => '<option value="'+t.id+'"'+(ctrl!=null && Number(ctrl)===Number(t.id)?' selected':'')+'>'+t.name+'</option>').join("");
+    teamSelector = '<div class="card" style="background:#1a3a1a;border-color:var(--lime)"><strong>Commissioner control</strong><br><select id="waiver-control-team" onchange="window.waiverControlTeamId=this.value===\'\'?null:Number(this.value);renderWaiver()" style="margin-top:6px;padding:6px;background:#111;color:#fff;border:1px solid var(--lime);border-radius:6px"><option value=""'+(ctrl==null?' selected':'')+'>Select team to control</option>'+teams+'</select><p style="font-size:12px;opacity:.7;margin-top:4px">Claims and pickups will go to the selected team.</p></div>';
   }
   document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><div class="eyebrow">WAIVER BUILD 66</div><h1>'+(closed?"Free agents until Tuesday midnight.":"Claims open until deadline.")+'</h1><div style="display:flex;gap:14px;align-items:center;margin:6px 0 10px;font-size:12px"><span style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#2ecc71"></span> Green = Free agent (immediate pickup)</span><span style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#c9a227"></span> Gold = On waivers (must claim)</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+podBtns+'</div>'+teamSelector+(s.owner?'<div class="card"><p>Next process: '+deadlineLabel+'</p><p style="opacity:.7;font-size:12px;margin-top:6px">Non-playoff lock and start week are in League Settings.</p></div>':'')+'<div class="card"><p>Next process: '+deadlineLabel+'</p><input id="waiver-q" class="search" placeholder="Find a player" value="'+q+'" oninput="filterWaiver(this.value)"><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+["ALL","QB","RB","WR","TE","K","DEF"].concat((Number((window.rosterSettings||{}).defPlayers)>0)?["IDP"]:[]).map(pos=>'<button class="btn" data-wpos="'+pos+'" style="padding:4px 10px;font-size:12px'+(window.waiverPos===pos||(pos==="ALL"&&!window.waiverPos)?" ;background:var(--lime);color:#111":"")+'" onclick="window.waiverPos=\''+(pos==="ALL"?"":pos)+'\';renderWaiver()">'+pos+'</button>').join("")+'</div><p style="opacity:.6;font-size:12px;margin:4px 0">Top '+shown.length+' available (rostered players hidden)</p><table><tr><th>Player</th><th>Status</th><th>Proj</th><th></th></tr>'+shown.map(pl=>{
     const onClaim = (rec.claims||[]).some(c => Number(c.id)===Number(pl.id) && c.pod===pod);
@@ -3379,30 +3375,29 @@ function selectDrop(dropId, dropName){
   if(!targetTeam){ alert("Team not found."); window._pendingClaim=null; return; }
   const closed = isWaiverClosed(rec);
   const pageSaysFA = document.querySelector("h1") && document.querySelector("h1").textContent.indexOf("Free agents") !== -1;
-  const doFA = !closed || pageSaysFA;
-  // Do the drop
-  targetTeam.picks = (targetTeam.picks||[]).filter(p => Number(p.id) !== Number(dropId));
-  if(targetTeam.lineup){
-    ["starters","bench","ir"].forEach(slot=>{
-      targetTeam.lineup[slot] = (targetTeam.lineup[slot]||[]).filter(p => Number(p.id) !== Number(dropId));
-    });
-  }
+  const doFA = closed || pageSaysFA;
   if(doFA){
-    // Deadline passed = free agent pickup, do the swap now
-    // Check roster limit after drop
+    // Free agent: only drop after the new player is successfully added
     const rs = window.rosterSettings || {qb:1,rb:2,wr:2,te:1,flex:1,superflex:0,bench:6,ir:1,teamDef:0,defPlayers:0,k:1};
     const maxRoster = (Number(rs.qb)||0)+(Number(rs.rb)||0)+(Number(rs.wr)||0)+(Number(rs.te)||0)+(Number(rs.teamDef)||0)+(Number(rs.defPlayers)||0)+(Number(rs.k)||0)+(Number(rs.flex)||0)+(Number(rs.superflex)||0)+(Number(rs.bench)||0);
+    // Simulate the swap
+    const after = (targetTeam.picks||[]).filter(p => Number(p.id) !== Number(dropId));
     const irIds = new Set(((targetTeam.lineup&&targetTeam.lineup.ir)||[]).map(p=>Number(p.id)));
-    const afterDrop = ((targetTeam.picks||[]).filter(p=>!irIds.has(Number(p.id)))).length;
-    if(afterDrop >= maxRoster){
-      alert("Roster is still full after drop ("+afterDrop+"/"+maxRoster+"). Drop another player first.");
+    const afterCount = after.filter(p=>!irIds.has(Number(p.id))).length;
+    if(afterCount >= maxRoster){
+      alert("Roster would still be full after the swap. Drop another player first.");
       window._pendingClaim = null;
       return;
     }
+    // Now do the swap
+    targetTeam.picks = after;
     if(!targetTeam.picks.some(p => Number(p.id) === Number(player.id))){
       targetTeam.picks.push({id:player.id, name:player.name, pos:player.pos, addedAt:Date.now()});
     }
     targetTeam.lineup = targetTeam.lineup || {starters:[], bench:[], ir:[]};
+    ["starters","bench","ir"].forEach(slot=>{
+      targetTeam.lineup[slot] = (targetTeam.lineup[slot]||[]).filter(p => Number(p.id) !== Number(dropId));
+    });
     targetTeam.lineup.bench = targetTeam.lineup.bench || [];
     if(!targetTeam.lineup.bench.some(p => Number(p.id) === Number(player.id))){
       targetTeam.lineup.bench.push({id:player.id, name:player.name, pos:player.pos});
