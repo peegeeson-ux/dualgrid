@@ -1612,6 +1612,76 @@ function publishRivals(){dataRef("config/rivals").set(rivals).catch(()=>{});}
 function publishRings(){const s=load(); dataRef("config/rings").set(s.rings||{}).catch(()=>{});}
 function publishBanners(){const s=load(); dataRef("config/banners").set(s.banners||{}).catch(()=>{});}
 function publishConferenceBanners(){const s=load(); dataRef("config/conferenceBanners").set(s.conferenceBanners||{}).catch(()=>{});}
+function assignSeasonAwards(){
+  if(!load().owner){ alert("Commissioner only."); return; }
+  const year = prompt("Season year for these awards? (e.g. 2026)") || "";
+  if(!year) return;
+  const st = load();
+  const pods = podsOf(st);
+  st.rings = st.rings || {};
+  st.banners = st.banners || {};
+  st.conferenceBanners = st.conferenceBanners || {};
+
+  // Division winners (top team in each division by record)
+  pods.forEach(pod => {
+    const d = ensureDraft(st, pod);
+    const ranked = (d.teams||[]).map(t => {
+      const row = (st.records && st.records.rows && st.records.rows[pod+"-"+t.id]) || {w:0,l:0,pf:0};
+      return {team:t, w:Number(row.w)||0, l:Number(row.l)||0, pf:Number(row.pf)||0};
+    }).sort((a,b) => b.w - a.w || a.l - b.l || b.pf - a.pf);
+    if(ranked.length){
+      const winner = ranked[0].team;
+      const key = pod+"-"+winner.id;
+      st.banners[key] = st.banners[key] || [];
+      if(!st.banners[key].some(b => b.year === year.slice(0,4))){
+        st.banners[key].push({ year: year.slice(0,4) });
+      }
+    }
+  });
+
+  // Conference banners to the two championship teams
+  const finalists = prompt("Enter the two teams in the championship (comma separated team names):") || "";
+  const names = finalists.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+  if(names.length === 2){
+    pods.forEach(pod => {
+      const d = ensureDraft(st, pod);
+      (d.teams||[]).forEach(t => {
+        if(names.includes((t.name||"").toLowerCase())){
+          const key = pod+"-"+t.id;
+          st.conferenceBanners[key] = st.conferenceBanners[key] || [];
+          if(!st.conferenceBanners[key].some(b => b.year === year.slice(0,4))){
+            st.conferenceBanners[key].push({ year: year.slice(0,4) });
+          }
+        }
+      });
+    });
+  }
+
+  // Championship ring to the overall champion
+  const champName = prompt("Enter the overall champion team name:") || "";
+  if(champName){
+    pods.forEach(pod => {
+      const d = ensureDraft(st, pod);
+      (d.teams||[]).forEach(t => {
+        if((t.name||"").toLowerCase() === champName.trim().toLowerCase()){
+          const key = pod+"-"+t.id;
+          st.rings[key] = st.rings[key] || [];
+          if(!st.rings[key].some(r => r.year === year.slice(0,4))){
+            st.rings[key].push({ year: year.slice(0,4) });
+          }
+        }
+      });
+    });
+  }
+
+  save(st);
+  publishRings();
+  publishBanners();
+  publishConferenceBanners();
+  alert("Season awards assigned.");
+  if((location.hash||"").startsWith("#roster")) renderRoster();
+}
+
 function isCommish(s){const code=leagueCode();return !!(s&&code&&s.commish&&s.commish[code]);}
 function syncOwner(s){if(s){ s.owner=isCommish(s); try{ if(localStorage.getItem("dualgrid_owner")==="1") s.owner=true; }catch(e){} } return s;}
 function unlocked(s){s=syncOwner(s);return !!(s&&(s.owner||(s.paid&&s.plan)));}
@@ -2926,7 +2996,7 @@ function renderHistory(){
 const s=load();
 document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+
 '<div class="page"><div class="eyebrow">'+((s.league&&s.league.name)||leagueName)+'</div><h1>League history</h1><p class="lede">Champions, records, and streaks stay with this league.</p><div id="history-highlights"></div><div id="history-list" style="margin-top:16px"></div>'+
-(s.owner?'<div class="card no-print" style="margin-top:16px"><h2>Add season</h2><label>Season</label><input id="hist-season" placeholder="2026"><label>Champion</label><input id="hist-champ" placeholder="Team name"><label>Best regular season record</label><input id="hist-record" placeholder="12-2"><label>Longest winning streak</label><input id="hist-streak" placeholder="8 games"><label>Runner-up</label><input id="hist-runner" placeholder="Team name"><button class="btn btn-lime" id="hist-save" style="margin-top:8px">Add season</button></div>':"")+'</div>';
+(s.owner?'<div class="card no-print" style="margin-top:16px"><h2>Season awards</h2><button class="btn btn-lime" id="assign-awards" style="margin-bottom:12px">Assign season awards</button><h2>Add season</h2><label>Season</label><input id="hist-season" placeholder="2026"><label>Champion</label><input id="hist-champ" placeholder="Team name"><label>Best regular season record</label><input id="hist-record" placeholder="12-2"><label>Longest winning streak</label><input id="hist-streak" placeholder="8 games"><label>Runner-up</label><input id="hist-runner" placeholder="Team name"><button class="btn btn-lime" id="hist-save" style="margin-top:8px">Add season</button></div>':"")+'</div>';
 dataRef("history").on("value",snap=>{
   const val=snap.val()||{};
   const keys=Object.keys(val);
