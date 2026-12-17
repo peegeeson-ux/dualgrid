@@ -3257,20 +3257,19 @@ function addWaiver(id){
     alert(targetTeam.name + " is not in the playoffs (week " + ((s.records||{}).week||currentNflWeek()) + "). Transactions are locked.");
     return;
   }
-  // Roster size check
+  // Roster size check — always show roster so commissioner can drop if needed
   const rs = window.rosterSettings || {qb:1,rb:2,wr:2,te:1,flex:1,superflex:0,bench:6,ir:1,teamDef:0,defPlayers:0,k:1};
   const maxRoster = (Number(rs.qb)||0)+(Number(rs.rb)||0)+(Number(rs.wr)||0)+(Number(rs.te)||0)+(Number(rs.teamDef)||0)+(Number(rs.defPlayers)||0)+(Number(rs.k)||0)+(Number(rs.flex)||0)+(Number(rs.superflex)||0)+(Number(rs.bench)||0);
   const irIds = new Set(((targetTeam.lineup&&targetTeam.lineup.ir)||[]).map(p=>Number(p.id)));
   const current = ((targetTeam.picks||[]).filter(p=>!irIds.has(Number(p.id)))).length;
-  if(current >= maxRoster){
-    // Show drop picker for this claim
-    const sel = document.getElementById("waiver-control-team");
-    const selectedId = sel ? Number(sel.value) : window.waiverControlTeamId;
-    if(selectedId != null && !isNaN(selectedId)) window.waiverControlTeamId = selectedId;
-    window._pendingClaim = {player:player, pod:pod, teamId:selectedId || targetTeam.id, team:targetTeam};
-    showDropPicker(targetTeam, player);
-    return;
-  }
+  // Always show drop picker for claims so the roster is visible and a drop can be chosen
+  // The drop is not applied until the claim is awarded
+  const sel = document.getElementById("waiver-control-team");
+  const selectedId = sel ? Number(sel.value) : window.waiverControlTeamId;
+  if(selectedId != null && !isNaN(selectedId)) window.waiverControlTeamId = selectedId;
+  window._pendingClaim = {player:player, pod:pod, teamId:selectedId || targetTeam.id, team:targetTeam, current:current, max:maxRoster};
+  showDropPicker(targetTeam, player, current >= maxRoster);
+  return;
   const onClaim = (rec.claims||[]).some(c => Number(c.id)===Number(player.id) && c.pod===pod);
   const isGold = !closed || onClaim;
   if(!isGold){
@@ -3346,7 +3345,7 @@ function deleteClaim(id){
 }
 window.deleteClaim = deleteClaim;
 
-function showDropPicker(team, claimPlayer){
+function showDropPicker(team, claimPlayer, required){
   // Re-fetch the team to make sure we have the right roster
   const s = waiverState();
   const pod = window.waiverPod || "east";
@@ -3364,7 +3363,10 @@ function showDropPicker(team, claimPlayer){
   const modal = document.createElement("div");
   modal.id = "drop-modal";
   modal.style.cssText = "position:fixed;inset:0;background:#000a;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px";
-  modal.innerHTML = '<div class="card" style="max-width:420px;width:100%;max-height:80vh;overflow:auto"><h3 style="margin:0 0 8px;color:#c6f25a">Drop a player for '+(claimPlayer.name||"")+'</h3><p style="font-size:13px;color:#a5acaf;margin:0 0 12px">Roster: '+(realTeam.name||"")+' · Pick who to drop. The drop only happens if this claim is awarded.</p>'+list+'<button class="btn" id="drop-cancel" style="margin-top:12px;width:100%">Cancel</button></div>';
+  const pending = window._pendingClaim || {};
+  const hasRoom = pending.current == null || pending.max == null || pending.current < pending.max;
+  const skipBtn = hasRoom ? '<button class="btn btn-lime" id="drop-skip" style="margin-top:8px;width:100%">Claim without drop</button>' : '';
+  modal.innerHTML = '<div class="card" style="max-width:420px;width:100%;max-height:80vh;overflow:auto"><h3 style="margin:0 0 8px;color:#c6f25a">'+(hasRoom?"Roster for ":"Drop a player for ")+(claimPlayer.name||"")+'</h3><p style="font-size:13px;color:#a5acaf;margin:0 0 12px">Roster: '+(realTeam.name||"")+' · '+(pending.current!=null?pending.current+"/"+pending.max+" spots. ":"")+(hasRoom?"You can claim without dropping, or pick someone to drop. The drop only happens when the new player is added.":"Roster is full. Pick who to drop. The drop only happens when the new player is added.")+'</p>'+list+skipBtn+'<button class="btn" id="drop-cancel" style="margin-top:8px;width:100%">Cancel</button></div>';
   document.body.appendChild(modal);
   modal.querySelectorAll("[data-drop]").forEach(btn => {
     btn.onclick = function(){ selectDrop(Number(this.dataset.drop), this.dataset.name); };
@@ -3375,6 +3377,8 @@ function showDropPicker(team, claimPlayer){
     window._pendingDropId = null;
     window._pendingDropName = null;
   };
+  const skip = document.getElementById("drop-skip");
+  if(skip) skip.onclick = function(){ selectDrop(null, null); };
 }
 function selectDrop(dropId, dropName){
   document.querySelectorAll("div[style*='z-index:60']").forEach(m => m.remove());
@@ -3397,8 +3401,8 @@ function selectDrop(dropId, dropName){
     // Free agent: only drop after the new player is successfully added
     const rs = window.rosterSettings || {qb:1,rb:2,wr:2,te:1,flex:1,superflex:0,bench:6,ir:1,teamDef:0,defPlayers:0,k:1};
     const maxRoster = (Number(rs.qb)||0)+(Number(rs.rb)||0)+(Number(rs.wr)||0)+(Number(rs.te)||0)+(Number(rs.teamDef)||0)+(Number(rs.defPlayers)||0)+(Number(rs.k)||0)+(Number(rs.flex)||0)+(Number(rs.superflex)||0)+(Number(rs.bench)||0);
-    // Simulate the swap
-    const after = (targetTeam.picks||[]).filter(p => Number(p.id) !== Number(dropId));
+    // Simulate the swap — only filter if a drop was chosen
+    const after = dropId != null ? (targetTeam.picks||[]).filter(p => Number(p.id) !== Number(dropId)) : (targetTeam.picks||[]);
     const irIds = new Set(((targetTeam.lineup&&targetTeam.lineup.ir)||[]).map(p=>Number(p.id)));
     const afterCount = after.filter(p=>!irIds.has(Number(p.id))).length;
     if(afterCount >= maxRoster){
@@ -3412,9 +3416,11 @@ function selectDrop(dropId, dropName){
       targetTeam.picks.push({id:player.id, name:player.name, pos:player.pos, addedAt:Date.now()});
     }
     targetTeam.lineup = targetTeam.lineup || {starters:[], bench:[], ir:[]};
-    ["starters","bench","ir"].forEach(slot=>{
-      targetTeam.lineup[slot] = (targetTeam.lineup[slot]||[]).filter(p => Number(p.id) !== Number(dropId));
-    });
+    if(dropId != null){
+      ["starters","bench","ir"].forEach(slot=>{
+        targetTeam.lineup[slot] = (targetTeam.lineup[slot]||[]).filter(p => Number(p.id) !== Number(dropId));
+      });
+    }
     targetTeam.lineup.bench = targetTeam.lineup.bench || [];
     if(!targetTeam.lineup.bench.some(p => Number(p.id) === Number(player.id))){
       targetTeam.lineup.bench.push({id:player.id, name:player.name, pos:player.pos});
