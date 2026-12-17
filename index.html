@@ -1166,7 +1166,9 @@ function autoProcessWaivers(){
   if(!deadline) return;
   const now = Date.now();
   const dl = new Date(deadline).getTime();
-  if(now < dl) return;
+  if(isNaN(dl) || now < dl) return;
+  // Only process once per deadline
+  if(s.records.waiverProcessed && s.records.waiverProcessed[deadline]) return;
   const claims = (s.records && s.records.claims) || [];
   if(claims.length === 0) return;
   const waiverType = (s.records && s.records.waiverType) || "priority";
@@ -1196,6 +1198,25 @@ function autoProcessWaivers(){
       taken[c.id] = true;
       winners.push(c);
     }
+  });
+  // Add winners to their teams with full player data (so position label works)
+  winners.forEach(c => {
+    const pod = c.pod;
+    const d = ensureDraft(s, pod);
+    const team = (d.teams||[]).find(t => Number(t.id) === Number(c.teamId));
+    if(!team) return;
+    const full = (PLAYERS||[]).find(p => Number(p.id) === Number(c.id)) || {id:c.id, name:c.player||"Player", pos:c.pos||"?"};
+    team.picks = team.picks || [];
+    if(!team.picks.some(p => Number(p.id) === Number(full.id))){
+      team.picks.push({id:full.id, name:full.name, pos:full.pos, addedAt:Date.now()});
+    }
+    team.lineup = team.lineup || {starters:[], bench:[], ir:[]};
+    team.lineup.bench = team.lineup.bench || [];
+    if(!team.lineup.bench.some(p => Number(p.id) === Number(full.id))){
+      team.lineup.bench.push({id:full.id, name:full.name, pos:full.pos});
+    }
+    try{ dataRef("drafts/"+pod+"/teams/"+team.id+"/picks").set(team.picks); }catch(e){}
+    try{ dataRef("drafts/"+pod+"/teams/"+team.id+"/lineup").set(team.lineup); }catch(e){}
   });
   s.records.claims = [];
   s.records.waiverProcessed = s.records.waiverProcessed || {};
