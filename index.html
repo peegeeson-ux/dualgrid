@@ -3136,11 +3136,11 @@ const posMatch = !window.waiverPos || p.pos===window.waiverPos || (window.waiver
   // Commissioner team selector
   let teamSelector = "";
   if(s.owner){
-    let ctrl = null;
-    try{ const saved = localStorage.getItem("dualgrid-waiver-control"); if(saved !== null && saved !== "") ctrl = Number(saved); }catch(e){}
-    window.waiverControlTeamId = ctrl;
+    // Start blank. Do not read a saved value.
+    window.waiverControlTeamId = null;
+    localStorage.removeItem("dualgrid-waiver-control");
     const teams = (d.teams||[]).map(t => '<option value="'+t.id+'">'+t.name+'</option>').join("");
-    teamSelector = '<div class="card" style="background:#1a3a1a;border-color:var(--lime)"><strong>Commissioner control</strong><br><div style="display:flex;gap:8px;align-items:center;margin-top:6px"><select id="waiver-control-team" style="flex:1;padding:6px;background:#111;color:#fff;border:1px solid var(--lime);border-radius:6px"><option value="">Select team to control</option>'+teams+'</select><button class="btn" id="waiver-control-clear" style="padding:6px 10px">Clear</button></div><p style="font-size:12px;opacity:.7;margin-top:4px">Claims and pickups will go to the selected team.</p></div>';
+    teamSelector = '<div class="card" style="background:#1a3a1a;border-color:var(--lime)"><strong>Commissioner control</strong><br><div style="display:flex;gap:8px;align-items:center;margin-top:6px"><select id="waiver-control-team" style="flex:1;padding:6px;background:#111;color:#fff;border:1px solid var(--lime);border-radius:6px"><option value="" selected>Select team to control</option>'+teams+'</select></div><p style="font-size:12px;opacity:.7;margin-top:4px">Pick a team. Claims go to that team.</p></div>';
   }
   document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+'<div class="page"><div class="eyebrow">WAIVER BUILD 66</div><h1>'+(closed?"Free agents until Tuesday midnight.":"Claims open until deadline.")+'</h1><div style="display:flex;gap:14px;align-items:center;margin:6px 0 10px;font-size:12px"><span style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#2ecc71"></span> Green = Free agent (immediate pickup)</span><span style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#c9a227"></span> Gold = On waivers (must claim)</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+podBtns+'</div>'+teamSelector+(s.owner?'<div class="card"><p>Next process: '+deadlineLabel+'</p><p style="opacity:.7;font-size:12px;margin-top:6px">Non-playoff lock and start week are in League Settings.</p></div>':'')+'<div class="card"><p>Next process: '+deadlineLabel+'</p><input id="waiver-q" class="search" placeholder="Find a player" value="'+q+'" oninput="filterWaiver(this.value)"><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+["ALL","QB","RB","WR","TE","K","DEF"].concat((Number((window.rosterSettings||{}).defPlayers)>0)?["IDP"]:[]).map(pos=>'<button class="btn" data-wpos="'+pos+'" style="padding:4px 10px;font-size:12px'+(window.waiverPos===pos||(pos==="ALL"&&!window.waiverPos)?" ;background:var(--lime);color:#111":"")+'" onclick="window.waiverPos=\''+(pos==="ALL"?"":pos)+'\';renderWaiver()">'+pos+'</button>').join("")+'</div><p style="opacity:.6;font-size:12px;margin:4px 0">Top '+shown.length+' available (rostered players hidden)</p><table><tr><th>Player</th><th>Status</th><th>Proj</th><th></th></tr>'+shown.map(pl=>{
     const onClaim = (rec.claims||[]).some(c => Number(c.id)===Number(pl.id) && c.pod===pod);
@@ -3163,29 +3163,11 @@ const posMatch = !window.waiverPos || p.pos===window.waiverPos || (window.waiver
 // Attach commissioner control handlers after render
 setTimeout(function(){
   const sel = document.getElementById("waiver-control-team");
-  const clr = document.getElementById("waiver-control-clear");
   if(sel){
-    // Set current value without triggering change
-    if(window.waiverControlTeamId != null) sel.value = String(window.waiverControlTeamId);
-    else sel.value = "";
+    sel.value = "";
     sel.onchange = function(){
       const v = this.value;
-      if(v === ""){
-        window.waiverControlTeamId = null;
-        localStorage.removeItem("dualgrid-waiver-control");
-      } else {
-        window.waiverControlTeamId = Number(v);
-        localStorage.setItem("dualgrid-waiver-control", v);
-      }
-      // Do not re-render — just save the choice
-    };
-  }
-  if(clr){
-    clr.onclick = function(){
-      window.waiverControlTeamId = null;
-      localStorage.removeItem("dualgrid-waiver-control");
-      const s2 = document.getElementById("waiver-control-team");
-      if(s2) s2.value = "";
+      window.waiverControlTeamId = v === "" ? null : Number(v);
     };
   }
 }, 50);
