@@ -3921,7 +3921,9 @@ html+='<div class="ticket-row"><div class="card ticket-header"><div style="posit
       }).join("")+'</div>';
       html+='<div class="card"><h3>IR</h3>'+ir.map(pl=>{
         const e = enrich(pl);
-        const opp = playerOpp(e); return '<div class="log-item" data-player-id="'+pl.id+'"><b>'+(pl.pos||"?")+'</b><span class="name" data-player-id="'+pl.id+'">'+(e.name+injuryBadge(e.name)||"Player")+(e.team?' <span style="opacity:.7;font-size:11px">'+e.team+'</span>':'')+(opp?' <span style="opacity:.6;font-size:11px">'+opp+'</span>':'')+'</span><span style="opacity:.7">'+(e.proj||"")+'</span><span style="opacity:.7">'+(e.projWeek||"")+'</span><span style="color:#69be28;font-weight:700" class="live-pts" data-id="'+pl.id+'">—</span><span class="game-score" data-id="'+pl.id+'" style="font-size:10px;color:#aaa;margin-left:6px"></span>'+((mineHere || override)?'<button class="btn" data-move="bench" data-pod="'+pod+'" data-team="'+team.id+'" data-id="'+pl.id+'">Bench</button>':'<span></span>')+'</div>';
+        const opp = playerOpp(e); const fullPl = (PLAYERS||[]).find(x => Number(x.id)===Number(pl.id)) || pl;
+      const posLabel = fullPl.pos || pl.pos || "?";
+      return '<div class="log-item" data-player-id="'+pl.id+'"><b class="pos '+posLabel+'">'+posLabel+'</b><span class="name" data-player-id="'+pl.id+'">'+(e.name+injuryBadge(e.name)||"Player")+(e.team?' <span style="opacity:.7;font-size:11px">'+e.team+'</span>':'')+(opp?' <span style="opacity:.6;font-size:11px">'+opp+'</span>':'')+'</span><span style="opacity:.7">'+(e.proj||"")+'</span><span style="opacity:.7">'+(e.projWeek||"")+'</span><span style="color:#69be28;font-weight:700" class="live-pts" data-id="'+pl.id+'">—</span><span class="game-score" data-id="'+pl.id+'" style="font-size:10px;color:#aaa;margin-left:6px"></span>'+((mineHere || override)?'<button class="btn" data-move="bench" data-pod="'+pod+'" data-team="'+team.id+'" data-id="'+pl.id+'">Bench</button>':'<span></span>')+'</div>';
       }).join("")+'</div>';
       html += wrapClose;
     });
