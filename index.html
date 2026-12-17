@@ -1162,13 +1162,23 @@ function safeCloseWeek(week){
 function autoProcessWaivers(){
   if(!load().owner) return;
   const s = load();
-  const deadline = s.records && s.records.waiverDeadline;
-  if(!deadline) return;
-  const now = Date.now();
-  const dl = new Date(deadline).getTime();
-  if(isNaN(dl) || now < dl) return;
-  // Only process once per deadline
-  if(s.records.waiverProcessed && s.records.waiverProcessed[deadline]) return;
+  if(!s.records) s.records = {};
+  const next = nextWaiverDeadline(s.records);
+  // Use the most recent past deadline
+  const day = Number(s.records.waiverDay!=null?s.records.waiverDay:3);
+  const time = s.records.waiverTime || "03:00";
+  const [hh,mm] = time.split(":").map(Number);
+  const now = new Date();
+  const et = new Date(now.toLocaleString("en-US", {timeZone:"America/New_York"}));
+  const dow = et.getDay();
+  const lastDeadline = new Date(et);
+  lastDeadline.setHours(hh||0, mm||0, 0, 0);
+  let sub = (dow - day + 7) % 7;
+  if(sub === 0 && et < lastDeadline) sub = 7;
+  lastDeadline.setDate(lastDeadline.getDate() - sub);
+  if(et < lastDeadline) return; // deadline not yet passed
+  const deadlineKey = lastDeadline.toISOString().slice(0,16);
+  if(s.records.waiverProcessed && s.records.waiverProcessed[deadlineKey]) return;
   const claims = (s.records && s.records.claims) || [];
   if(claims.length === 0) return;
   const waiverType = (s.records && s.records.waiverType) || "priority";
@@ -1220,9 +1230,14 @@ function autoProcessWaivers(){
   });
   s.records.claims = [];
   s.records.waiverProcessed = s.records.waiverProcessed || {};
-  s.records.waiverProcessed[deadline] = winners;
+  s.records.waiverProcessed[deadlineKey] = winners;
   save(s);
-  dataRef("config/waiver").set({deadline:s.records.waiverDeadline, claims:[]}).catch(()=>{});
+  dataRef("config/waiver").set({
+    deadline: deadlineKey,
+    waiverDay: s.records.waiverDay,
+    waiverTime: s.records.waiverTime,
+    claims: []
+  }).catch(()=>{});
   publishRecords();
   if((location.hash||"").startsWith("#waiver")) renderWaiver();
 }
@@ -3155,7 +3170,16 @@ const std=document.getElementById("preset-std"); if(std) std.onclick=()=>applyPr
 }
 
 function waiverState(){const s=load(); if(!s.records)s.records={}; return s;}
-function saveWaiver(s){save(s); try{dataRef("config/waiver").set({deadline:s.records.waiverDeadline||"", claims:s.records.claims||[], priority:s.records.priority||[], faab:s.records.faab||{}, lockNonPlayoff:!!s.records.lockNonPlayoff, playoffStartWeek:Number(s.records.playoffStartWeek)||15});}catch(e){}}
+function saveWaiver(s){save(s); try{dataRef("config/waiver").set({
+  deadline:s.records.waiverDeadline||"",
+  waiverDay:s.records.waiverDay!=null?s.records.waiverDay:3,
+  waiverTime:s.records.waiverTime||"03:00",
+  claims:s.records.claims||[],
+  priority:s.records.priority||[],
+  faab:s.records.faab||{},
+  lockNonPlayoff:!!s.records.lockNonPlayoff,
+  playoffStartWeek:Number(s.records.playoffStartWeek)||15
+});}catch(e){}}
 function nextWaiverDeadline(rec){
   const day = Number(rec.waiverDay!=null?rec.waiverDay:3);
   const time = rec.waiverTime || "03:00";
@@ -3461,7 +3485,7 @@ function deleteClaim(id){
   rec.claims = (rec.claims||[]).filter(c => !(Number(c.id) === Number(id) && c.pod === pod));
   save(s);
   // Write both places so it doesn't come back
-  try{ dataRef("config/waiver").set({deadline:rec.waiverDeadline||"", claims:rec.claims||[], lockNonPlayoff:!!rec.lockNonPlayoff, playoffStartWeek:Number(rec.playoffStartWeek)||15}); }catch(e){}
+  try{ dataRef("config/waiver").set({deadline:rec.waiverDeadline||"", waiverDay:rec.waiverDay, waiverTime:rec.waiverTime, claims:rec.claims||[], lockNonPlayoff:!!rec.lockNonPlayoff, playoffStartWeek:Number(rec.playoffStartWeek)||15}); }catch(e){}
   try{ dataRef("records").update({claims:rec.claims||[]}); }catch(e){}
   renderWaiver();
 }
@@ -3614,7 +3638,7 @@ function awardClaim(id, teamId){
   publish(pod);
   rec.claims = (rec.claims||[]).filter(c => !(Number(c.id) === Number(player.id) && c.pod === pod));
   saveWaiver(s);
-  try{ dataRef("config/waiver").set({deadline:rec.waiverDeadline||"", claims:rec.claims||[], lockNonPlayoff:!!rec.lockNonPlayoff, playoffStartWeek:Number(rec.playoffStartWeek)||15}); }catch(e){}
+  try{ dataRef("config/waiver").set({deadline:rec.waiverDeadline||"", waiverDay:rec.waiverDay, waiverTime:rec.waiverTime, claims:rec.claims||[], lockNonPlayoff:!!rec.lockNonPlayoff, playoffStartWeek:Number(rec.playoffStartWeek)||15}); }catch(e){}
   try{ dataRef("records").update({claims:rec.claims||[]}); }catch(e){}
   renderWaiver();
   alert(player.name + " awarded to " + team.name + ".");
@@ -4796,6 +4820,7 @@ function renderSettings(){
     if(!st.records) st.records = {};
     st.records.waiverDay = Number(wday);
     st.records.waiverTime = wtime || "03:00";
+    saveWaiver(st);
     if(td) st.records.tradeDeadline = new Date(td).toISOString();
     st.records.waiverType = waiverType;
     st.records.maxKeepers = Number(document.getElementById("rs-keepers").value) || 0;
@@ -5009,6 +5034,9 @@ dataRef("config/waiver").on("value", snap => {
   if(v.priority) s.records.priority = v.priority;
   if(v.faab) s.records.faab = v.faab;
   if(Array.isArray(v.claims)) s.records.claims = v.claims;
+  if(v.waiverDay != null) s.records.waiverDay = Number(v.waiverDay);
+  if(v.waiverTime) s.records.waiverTime = v.waiverTime;
+  if(v.deadline) s.records.waiverDeadline = v.deadline;
   save(s);
   applyingRemote=false;
   if((location.hash||"").startsWith("#waiver")) renderWaiver();
