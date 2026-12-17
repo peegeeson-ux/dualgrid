@@ -3257,7 +3257,7 @@ const posMatch = !window.waiverPos || p.pos===window.waiverPos || (window.waiver
     return Object.keys(byTeam).map(tid => {
       const g = byTeam[tid];
       const isFaab = (rec.waiverType || "priority") === "faab";
-      return '<div style="margin-bottom:10px"><strong>'+g.name+'</strong>'+(g.claims.length ? g.claims.map(c=>'<div class="log-item">'+c.player+(isFaab && c.bid!=null?' · $'+c.bid:'')+' <button class="btn" style="margin-left:8px;padding:2px 8px;font-size:11px" onclick="awardClaim('+c.id+','+tid+')">Award</button> <button class="btn" style="margin-left:4px;padding:2px 8px;font-size:11px" onclick="deleteClaim('+c.id+')">Delete</button></div>').join("") : '<div class="log-item" style="opacity:.5">None</div>')+'</div>';
+      return '<div style="margin-bottom:10px"><strong>'+g.name+'</strong>'+(g.claims.length ? g.claims.map(c=>'<div class="log-item">'+c.player+(isFaab && c.bid!=null?' · $'+c.bid:'')+(closed ? ' <button class="btn" style="margin-left:8px;padding:2px 8px;font-size:11px" onclick="awardClaim('+c.id+','+tid+')">Manual Award</button>' : '')+' <button class="btn" style="margin-left:4px;padding:2px 8px;font-size:11px" onclick="deleteClaim('+c.id+')">Delete</button></div>').join("") : '<div class="log-item" style="opacity:.5">None</div>')+'</div>';
     }).join("") || '<p>No claims yet.</p>';
   })()+'</div></div>';
 }
@@ -3523,8 +3523,8 @@ function selectDrop(dropId, dropName){
   const targetTeam = (d.teams||[]).find(t => Number(t.id) === selectedId) || pc.team;
   if(!targetTeam){ alert("Team not found."); window._pendingClaim=null; return; }
   const closed = isWaiverClosed(rec);
-  const pageSaysFA = document.querySelector("h1") && document.querySelector("h1").textContent.indexOf("Free agents") !== -1;
-  const doFA = closed || pageSaysFA;
+  // Only award immediately if the waiver window is actually closed
+  const doFA = closed;
   if(doFA){
     // Free agent: only drop after the new player is successfully added
     const rs = window.rosterSettings || {qb:1,rb:2,wr:2,te:1,flex:1,superflex:0,bench:6,ir:1,teamDef:0,defPlayers:0,k:1};
@@ -3579,6 +3579,7 @@ function selectDrop(dropId, dropName){
 }
 window.selectDrop = selectDrop;
 function awardClaim(id, teamId){
+  if(!confirm("Manually award this player now? (Normally awards happen automatically after the deadline.)")) return;
   const s = waiverState();
   const rec = s.records;
   const pod = window.waiverPod || "east";
@@ -3609,8 +3610,10 @@ function awardClaim(id, teamId){
   try{ dataRef("drafts/"+pod+"/teams/"+team.id+"/lineup").set(team.lineup); }catch(e){}
   try{ dataRef("drafts/"+pod+"/teams/"+team.id+"/picks").set(team.picks); }catch(e){}
   publish(pod);
-  rec.claims = (rec.claims||[]).filter(c => !(c.id === player.id && c.pod === pod));
+  rec.claims = (rec.claims||[]).filter(c => !(Number(c.id) === Number(player.id) && c.pod === pod));
   saveWaiver(s);
+  try{ dataRef("config/waiver").set({deadline:rec.waiverDeadline||"", claims:rec.claims||[], lockNonPlayoff:!!rec.lockNonPlayoff, playoffStartWeek:Number(rec.playoffStartWeek)||15}); }catch(e){}
+  try{ dataRef("records").update({claims:rec.claims||[]}); }catch(e){}
   renderWaiver();
   alert(player.name + " awarded to " + team.name + ".");
 }
