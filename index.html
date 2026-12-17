@@ -3236,7 +3236,13 @@ function addWaiver(id){
   if(!closed && rec.claims.some(c => c.id === player.id && c.pod === pod && c.kind !== "fa")){ alert("Already claimed."); return; }
   let targetTeam = null;
   const d = ensureDraft(s, pod);
-  if(s.owner && window.waiverControlTeamId){
+  // Always read the dropdown directly
+  const sel = document.getElementById("waiver-control-team");
+  const selectedId = sel && sel.value !== "" ? Number(sel.value) : null;
+  if(s.owner && selectedId != null && !isNaN(selectedId)){
+    targetTeam = (d.teams||[]).find(t => Number(t.id) === selectedId);
+    window.waiverControlTeamId = selectedId;
+  } else if(s.owner && window.waiverControlTeamId != null){
     targetTeam = (d.teams||[]).find(t => Number(t.id) === Number(window.waiverControlTeamId));
   } else {
     (d.teams||[]).forEach(team => {
