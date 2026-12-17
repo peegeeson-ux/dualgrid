@@ -3236,22 +3236,22 @@ function addWaiver(id){
   if(!closed && rec.claims.some(c => c.id === player.id && c.pod === pod && c.kind !== "fa")){ alert("Already claimed."); return; }
   let targetTeam = null;
   const d = ensureDraft(s, pod);
-  // Always read the dropdown directly
-  const sel = document.getElementById("waiver-control-team");
-  const selectedId = sel && sel.value !== "" ? Number(sel.value) : null;
-  if(s.owner && selectedId != null && !isNaN(selectedId)){
+  // Commissioner must pick from the dropdown. No fallback to claimed team.
+  if(s.owner){
+    const sel = document.getElementById("waiver-control-team");
+    const selectedId = sel && sel.value !== "" ? Number(sel.value) : null;
+    if(selectedId == null || isNaN(selectedId)){
+      alert("Pick a team in Commissioner control first.");
+      return;
+    }
     targetTeam = (d.teams||[]).find(t => Number(t.id) === selectedId);
     window.waiverControlTeamId = selectedId;
-  } else if(s.owner && window.waiverControlTeamId != null){
-    targetTeam = (d.teams||[]).find(t => Number(t.id) === Number(window.waiverControlTeamId));
   } else {
     (d.teams||[]).forEach(team => {
-      const overrideOn = localStorage.getItem("dualgrid-override-"+pod+"-"+team.id) === "1";
-      if(s.owner && overrideOn) targetTeam = team;
-      else if(!s.owner && canEditTeam(s, pod, team.id)) targetTeam = team;
+      if(canEditTeam(s, pod, team.id)) targetTeam = team;
     });
   }
-  if(!targetTeam){ alert(s.owner ? "Select a team in Commissioner control first." : "Claim or link your team first."); return; }
+  if(!targetTeam){ alert(s.owner ? "Team not found." : "Claim or link your team first."); return; }
   // Playoff lock
   if((s.records||{}).lockNonPlayoff && isPlayoffsStarted(s) && !isTeamInPlayoffs(s, pod, targetTeam.id)){
     alert(targetTeam.name + " is not in the playoffs (week " + ((s.records||{}).week||currentNflWeek()) + "). Transactions are locked.");
