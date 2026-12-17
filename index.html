@@ -1551,6 +1551,15 @@ dataRef("config/banners").on("value", function(snap){
     if((location.hash||"").startsWith("#roster")) renderRoster();
   }
 });
+dataRef("config/conferenceBanners").on("value", function(snap){
+  const v = snap.val();
+  if(v){
+    const st = load();
+    st.conferenceBanners = v;
+    save(st);
+    if((location.hash||"").startsWith("#roster")) renderRoster();
+  }
+});
 function publishLeague(){dataRef("config/leagueName").set(leagueName).catch(()=>{});}
 function publishLogo(){dataRef("config/leagueLogo").set(leagueLogo).catch(()=>{});}
 let playoffSpots = 4;
@@ -1602,6 +1611,7 @@ dataRef("config/rivals").on("value", snap => { rivals=snap.val()||[]; const h=lo
 function publishRivals(){dataRef("config/rivals").set(rivals).catch(()=>{});}
 function publishRings(){const s=load(); dataRef("config/rings").set(s.rings||{}).catch(()=>{});}
 function publishBanners(){const s=load(); dataRef("config/banners").set(s.banners||{}).catch(()=>{});}
+function publishConferenceBanners(){const s=load(); dataRef("config/conferenceBanners").set(s.conferenceBanners||{}).catch(()=>{});}
 function isCommish(s){const code=leagueCode();return !!(s&&code&&s.commish&&s.commish[code]);}
 function syncOwner(s){if(s){ s.owner=isCommish(s); try{ if(localStorage.getItem("dualgrid_owner")==="1") s.owner=true; }catch(e){} } return s;}
 function unlocked(s){s=syncOwner(s);return !!(s&&(s.owner||(s.paid&&s.plan)));}
@@ -3728,6 +3738,7 @@ html+='<div class="ticket-row"><div class="card ticket-header"><div style="posit
       
       // rings + banners case
       const rings = (s.rings && s.rings[pod+"-"+team.id]) || [];
+      const confBanners = (s.conferenceBanners && s.conferenceBanners[pod+"-"+team.id]) || [];
       const banners = (s.banners && s.banners[pod+"-"+team.id]) || [];
       html+='<div class="card" style="background:#0a0a0a;border:1px solid #333;padding:16px">'+
         '<div style="font-size:11px;letter-spacing:1px;color:#c9a227;margin-bottom:10px">CHAMPIONSHIP RINGS</div>'+
@@ -3743,6 +3754,36 @@ html+='<div class="ticket-row"><div class="card ticket-header"><div style="posit
               '<div style="font-size:10px;font-weight:700;color:#c9a227">'+(r.year||"")+'</div>'+
             '</div>').join("") : '<span style="opacity:.5;font-size:12px;align-self:center">No rings yet</span>')+
             (s.owner ? '<button class="btn" data-add-ring="'+pod+'-'+team.id+'" style="margin-left:auto;font-size:11px;align-self:center">Add ring</button>' : '')+
+          '</div>'+
+        '</div>'+
+        '<div style="font-size:11px;letter-spacing:1px;color:#c9a227;margin-bottom:10px">CONFERENCE BANNERS</div>'+
+        '<div style="position:relative;background:linear-gradient(180deg,#1a1510,#0d0c0a);border-radius:8px;padding:36px 16px 16px;min-height:130px;box-shadow:inset 0 0 20px #0006;margin-bottom:16px">'+
+          '<svg style="position:absolute;top:6px;left:8px;right:8px;height:28px;width:calc(100% - 16px)" viewBox="0 0 400 28" preserveAspectRatio="none">'+
+            '<defs><linearGradient id="gold2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f5e6a0"/><stop offset="50%" stop-color="#c9a227"/><stop offset="100%" stop-color="#8b6914"/></linearGradient></defs>'+
+            '<rect x="0" y="0" width="400" height="6" fill="url(#gold2)" rx="1"/>'+
+            '<rect x="0" y="22" width="400" height="6" fill="url(#gold2)" rx="1"/>'+
+            '<path d="M0 6 L40 22 M40 6 L80 22 M80 6 L120 22 M120 6 L160 22 M160 6 L200 22 M200 6 L240 22 M240 6 L280 22 M280 6 L320 22 M320 6 L360 22 M360 6 L400 22" stroke="#c9a227" stroke-width="2" fill="none"/>'+
+            '<path d="M0 22 L40 6 M40 22 L80 6 M80 22 L120 6 M120 22 L160 6 M160 22 L200 6 M200 22 L240 6 M240 22 L280 6 M280 22 L320 6 M320 22 L360 6 M360 22 L400 6" stroke="#c9a227" stroke-width="2" fill="none"/>'+
+            '<circle cx="40" cy="14" r="2.5" fill="#f5e6a0"/>'+
+            '<circle cx="80" cy="14" r="2.5" fill="#f5e6a0"/>'+
+            '<circle cx="120" cy="14" r="2.5" fill="#f5e6a0"/>'+
+            '<circle cx="160" cy="14" r="2.5" fill="#f5e6a0"/>'+
+            '<circle cx="200" cy="14" r="2.5" fill="#f5e6a0"/>'+
+            '<circle cx="240" cy="14" r="2.5" fill="#f5e6a0"/>'+
+            '<circle cx="280" cy="14" r="2.5" fill="#f5e6a0"/>'+
+            '<circle cx="320" cy="14" r="2.5" fill="#f5e6a0"/>'+
+            '<circle cx="360" cy="14" r="2.5" fill="#f5e6a0"/>'+
+          '</svg>'+
+          '<div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;justify-content:center;padding-top:4px">'+
+            (confBanners.length ? confBanners.map((b,i)=>'<div style="display:flex;flex-direction:column;align-items:center;position:relative">'+
+              '<div style="width:3px;height:14px;background:linear-gradient(180deg,#f5e6a0,#c9a227);margin-bottom:0;border-radius:1px"></div>'+
+              '<div style="position:relative;height:70px;border-radius:2px 2px 0 0;display:flex;align-items:center;overflow:hidden;box-shadow:0 6px 10px #0007;margin-top:-2px">'+
+                '<img src="'+(b.img||"conference-banner.png")+'" style="height:100%;object-fit:contain">'+
+                (s.owner?'<button data-del-conf="'+pod+'-'+team.id+'-'+i+'" style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:#ff2d2d;color:#fff;border:2px solid #fff;font-size:12px;font-weight:900;cursor:pointer;padding:0;z-index:2">×</button>':'')+
+              '</div>'+
+              '<div style="font-size:10px;font-weight:700;color:#c9a227;margin-top:4px">'+(b.year||"")+'</div>'+
+            '</div>').join("") : '<span style="opacity:.5;font-size:12px;align-self:center;margin-top:32px">No banners yet</span>')+
+            (s.owner ? '<button class="btn" data-add-conf="'+pod+'-'+team.id+'" style="margin-left:auto;font-size:11px;align-self:center">Add banner</button>' : '')+
           '</div>'+
         '</div>'+
         '<div style="font-size:11px;letter-spacing:1px;color:#c9a227;margin-bottom:10px">DIVISION BANNERS</div>'+
@@ -3919,6 +3960,37 @@ document.querySelectorAll("[data-override]").forEach(cb=>{
         st.banners[key].splice(idx, 1);
         save(st);
         publishBanners();
+        renderRoster();
+      }
+    };
+  });
+  document.querySelectorAll("[data-add-conf]").forEach(btn=>{
+    btn.onclick=()=>{
+      if(!load().owner) return;
+      const key = btn.dataset.addConf;
+      const year = prompt("Year of the conference banner? (e.g. 2026)") || "";
+      if(!year) return;
+      const st = load();
+      st.conferenceBanners = st.conferenceBanners || {};
+      st.conferenceBanners[key] = st.conferenceBanners[key] || [];
+      st.conferenceBanners[key].push({ year: year.slice(0,4) });
+      save(st);
+      publishConferenceBanners();
+      renderRoster();
+    };
+  });
+  document.querySelectorAll("[data-del-conf]").forEach(btn=>{
+    btn.onclick=()=>{
+      if(!load().owner) return;
+      const parts = btn.dataset.delConf.split("-");
+      const idx = Number(parts.pop());
+      const key = parts.join("-");
+      if(!confirm("Remove this conference banner?")) return;
+      const st = load();
+      if(st.conferenceBanners && st.conferenceBanners[key]){
+        st.conferenceBanners[key].splice(idx, 1);
+        save(st);
+        publishConferenceBanners();
         renderRoster();
       }
     };
