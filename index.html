@@ -3268,7 +3268,19 @@ function addWaiver(id){
   const selectedId = sel ? Number(sel.value) : window.waiverControlTeamId;
   if(selectedId != null && !isNaN(selectedId)) window.waiverControlTeamId = selectedId;
   window._pendingClaim = {player:player, pod:pod, teamId:selectedId || targetTeam.id, team:targetTeam, current:current, max:maxRoster};
-  showDropPicker(targetTeam, player, current >= maxRoster);
+  // Refresh the team from Firebase before showing the picker
+  dataRef("drafts/"+pod+"/teams/"+targetTeam.id).once("value").then(snap => {
+    const fresh = snap.val();
+    if(fresh && fresh.picks) targetTeam.picks = fresh.picks;
+    if(fresh && fresh.lineup) targetTeam.lineup = fresh.lineup;
+    const irIds2 = new Set(((targetTeam.lineup&&targetTeam.lineup.ir)||[]).map(p=>Number(p.id)));
+    const current2 = ((targetTeam.picks||[]).filter(p=>!irIds2.has(Number(p.id)))).length;
+    window._pendingClaim.current = current2;
+    window._pendingClaim.team = targetTeam;
+    showDropPicker(targetTeam, player, current2 >= maxRoster);
+  }).catch(() => {
+    showDropPicker(targetTeam, player, current >= maxRoster);
+  });
   return;
   const onClaim = (rec.claims||[]).some(c => Number(c.id)===Number(player.id) && c.pod===pod);
   const isGold = !closed || onClaim;
