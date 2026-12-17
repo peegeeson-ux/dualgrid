@@ -3401,16 +3401,17 @@ function addWaiver(id){
     const irIds2 = new Set(((targetTeam.lineup&&targetTeam.lineup.ir)||[]).map(p=>Number(p.id)));
     const current2 = ((targetTeam.picks||[]).filter(p=>!irIds2.has(Number(p.id)))).length;
     if(current2 >= maxRoster2){ alert("Roster is full ("+current2+"/"+maxRoster2+"). Drop a player first."); return; }
-    if(!targetTeam.picks.some(p => Number(p.id) === Number(player.id))){
+    const fullP = (PLAYERS||[]).find(x => Number(x.id)===Number(player.id)) || player;
+    if(!targetTeam.picks.some(p => Number(p.id) === Number(fullP.id))){
       const maxes = {QB: (s.records||{}).maxQB||2, RB:(s.records||{}).maxRB||6, WR:(s.records||{}).maxWR||6, TE:(s.records||{}).maxTE||3};
-      const count = (targetTeam.picks||[]).filter(p=>p.pos===player.pos).length;
-      if(maxes[player.pos] && count >= maxes[player.pos]){ alert("Position limit reached for "+player.pos+"."); return; }
-      targetTeam.picks.push({id:player.id, name:player.name, pos:player.pos, addedAt:Date.now()});
+      const count = (targetTeam.picks||[]).filter(p=>p.pos===fullP.pos).length;
+      if(maxes[fullP.pos] && count >= maxes[fullP.pos]){ alert("Position limit reached for "+fullP.pos+"."); return; }
+      targetTeam.picks.push({id:fullP.id, name:fullP.name, pos:fullP.pos, addedAt:Date.now()});
     }
     targetTeam.lineup = targetTeam.lineup || {starters:[], bench:[], ir:[]};
     targetTeam.lineup.bench = targetTeam.lineup.bench || [];
-    if(!targetTeam.lineup.bench.some(p => Number(p.id) === Number(player.id))){
-      targetTeam.lineup.bench.push({id:player.id, name:player.name, pos:player.pos});
+    if(!targetTeam.lineup.bench.some(p => Number(p.id) === Number(fullP.id))){
+      targetTeam.lineup.bench.push({id:fullP.id, name:fullP.name, pos:fullP.pos});
     }
     try{ dataRef("drafts/"+pod+"/teams/"+targetTeam.id+"/lineup").set(targetTeam.lineup); }catch(e){}
     try{ dataRef("drafts/"+pod+"/teams/"+targetTeam.id+"/picks").set(targetTeam.picks); }catch(e){}
@@ -3600,12 +3601,13 @@ function awardClaim(id, teamId){
     }
   }
   if(!team.picks.some(p => Number(p.id) === Number(player.id))){
-    team.picks.push({id:player.id, name:player.name, pos:player.pos, addedAt:Date.now()});
+    const fullP = (PLAYERS||[]).find(x => Number(x.id)===Number(player.id)) || player;
+    team.picks.push({id:fullP.id, name:fullP.name, pos:fullP.pos||player.pos, addedAt:Date.now()});
   }
   team.lineup = team.lineup || {starters:[], bench:[], ir:[]};
   team.lineup.bench = team.lineup.bench || [];
   if(!team.lineup.bench.some(p => Number(p.id) === Number(player.id))){
-    team.lineup.bench.push({id:player.id, name:player.name, pos:player.pos});
+    team.lineup.bench.push({id:fullP.id, name:fullP.name, pos:fullP.pos||player.pos});
   }
   try{ dataRef("drafts/"+pod+"/teams/"+team.id+"/lineup").set(team.lineup); }catch(e){}
   try{ dataRef("drafts/"+pod+"/teams/"+team.id+"/picks").set(team.picks); }catch(e){}
@@ -3926,7 +3928,7 @@ html+='<div class="ticket-row"><div class="card ticket-header"><div style="posit
       }).join("")+'</div>';
       html+='<div class="card"><h3>IR</h3>'+ir.map(pl=>{
         const e = enrich(pl);
-        const opp = playerOpp(e); const fullPl = (PLAYERS||[]).find(x => Number(x.id)===Number(pl.id)) || pl;
+        const opp = playerOpp(e); const fullPl = (PLAYERS||[]).find(x => Number(x.id)===Number(pl.id)) || (PLAYERS||[]).find(x => (x.name||"").toLowerCase() === (pl.name||"").toLowerCase()) || pl;
       const posLabel = fullPl.pos || pl.pos || "?";
       return '<div class="log-item" data-player-id="'+pl.id+'"><b class="pos '+posLabel+'">'+posLabel+'</b><span class="name" data-player-id="'+pl.id+'">'+(e.name+injuryBadge(e.name)||"Player")+(e.team?' <span style="opacity:.7;font-size:11px">'+e.team+'</span>':'')+(opp?' <span style="opacity:.6;font-size:11px">'+opp+'</span>':'')+'</span><span style="opacity:.7">'+(e.proj||"")+'</span><span style="opacity:.7">'+(e.projWeek||"")+'</span><span style="color:#69be28;font-weight:700" class="live-pts" data-id="'+pl.id+'">—</span><span class="game-score" data-id="'+pl.id+'" style="font-size:10px;color:#aaa;margin-left:6px"></span>'+((mineHere || override)?'<button class="btn" data-move="bench" data-pod="'+pod+'" data-team="'+team.id+'" data-id="'+pl.id+'">Bench</button>':'<span></span>')+'</div>';
       }).join("")+'</div>';
