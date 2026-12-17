@@ -3273,8 +3273,15 @@ function addWaiver(id){
     const fresh = snap.val();
     if(fresh && fresh.picks) targetTeam.picks = fresh.picks;
     if(fresh && fresh.lineup) targetTeam.lineup = fresh.lineup;
+    // Count the merged roster (picks + lineup) so it matches the popup
+    const byId = {};
+    (targetTeam.picks || []).forEach(p => { if(p && p.id) byId[Number(p.id)] = p; });
+    const lu = targetTeam.lineup || {};
+    ["starters","bench","ir"].forEach(slot => {
+      (lu[slot] || []).forEach(p => { if(p && p.id && !byId[Number(p.id)]) byId[Number(p.id)] = p; });
+    });
     const irIds2 = new Set(((targetTeam.lineup&&targetTeam.lineup.ir)||[]).map(p=>Number(p.id)));
-    const current2 = ((targetTeam.picks||[]).filter(p=>!irIds2.has(Number(p.id)))).length;
+    const current2 = Object.values(byId).filter(p=>!irIds2.has(Number(p.id))).length;
     window._pendingClaim.current = current2;
     window._pendingClaim.team = targetTeam;
     showDropPicker(targetTeam, player, current2 >= maxRoster);
