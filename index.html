@@ -3209,7 +3209,7 @@ function renderWaiver(){
   window.waiverPod = pod;
   const claims=(rec.claims||[]).filter(c=>c.pod===pod);
   const d=ensureDraft(s,pod);
-  const taken=new Set(claims.map(c=>Number(c.id)));
+  const taken=new Set();   // do not hide players that other teams have claimed
   const takenNames=new Set();
   // hide players rostered in ANY division
   ["east","west","north","south"].forEach(div=>{
@@ -3333,8 +3333,7 @@ function addWaiver(id){
   if(!player){ alert("Player not found."); return; }
   const pod = window.waiverPod || "east";
   rec.claims = rec.claims || [];
-  // Only block if there's an open waiver claim and we're still in the waiver window
-  if(!closed && rec.claims.some(c => c.id === player.id && c.pod === pod && c.kind !== "fa")){ alert("Already claimed."); return; }
+  // Multiple teams can claim the same player. Awarded later by priority/FAAB.
   let targetTeam = null;
   const d = ensureDraft(s, pod);
   // Commissioner must pick from the dropdown. No fallback to claimed team.
