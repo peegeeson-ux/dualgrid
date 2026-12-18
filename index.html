@@ -3763,7 +3763,7 @@ function playerLocked(pl){
   if(!g) return false;
   const status = (g.game && g.game.status && g.game.status.short) || (g.status && g.status.short) || "";
   const st = String(status).toUpperCase();
-  return st === "COMPLETED" || st === "FINAL" || st === "FT" || st === "LIVE" || st === "IN PROGRESS";
+  return st === "COMPLETED" || st === "FINAL" || st === "FT" || st.includes("LIVE") || st.includes("PROGRESS") || st.includes("1H") || st.includes("2H") || st.includes("HT") || st.includes("OT");
 }
 function movePlayer(pod, teamId, playerId, to){
   try{
