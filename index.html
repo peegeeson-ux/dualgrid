@@ -622,8 +622,23 @@ function fillLiveStats(){
     const fallback = (wk != null) ? wk : (proj != null ? proj : "—");
     // Show projection until real live data arrives for this week
     const hasLive = livePts[id] != null && livePts[id+"_wk"] == week;
+    const gameLive = (()=>{
+      const games = (nflGamesCache || []).filter(g => isCurrentWeekGame(g));
+      const team = (p.team||"").toUpperCase();
+      if(!team) return false;
+      return games.some(gm => {
+        const st = (gm.game && gm.game.status && gm.game.status.short) || "";
+        if(st !== "Live - In Progress") return false;
+        const home = ((gm.teams && gm.teams.home && (gm.teams.home.name || gm.teams.home.id)) || "").toUpperCase();
+        const away = ((gm.teams && gm.teams.away && (gm.teams.away.name || gm.teams.away.id)) || "").toUpperCase();
+        return home.includes(team) || away.includes(team);
+      });
+    })();
     if(hasLive){
       ptsEls.forEach(el => el.textContent = livePts[id]);
+      lineEls.forEach(el => el.textContent = "Live");
+    } else if(gameLive){
+      ptsEls.forEach(el => { el.textContent = "0"; el.setAttribute("data-live","1"); });
       lineEls.forEach(el => el.textContent = "Live");
     } else {
       ptsEls.forEach(el => el.textContent = fallback);
