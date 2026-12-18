@@ -3273,7 +3273,8 @@ const posMatch = !window.waiverPos || p.pos===window.waiverPos || (window.waiver
     // After deadline, ignore old claims and show free agent
     const isGold = !closed;
     const badge = '<span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:'+(isGold?"#c9a227":"#2ecc71")+';margin-right:6px;vertical-align:middle" title="'+(isGold?"On waivers":"Free agent")+'"></span>';
-    return '<tr><td>'+badge+'<span class="name" data-player-id="'+pl.id+'" style="cursor:pointer">'+pl.name+'</span> · '+pl.pos+(pl.team?' · '+pl.team:'')+' <span style="opacity:.7;font-size:12px">'+(pl.projWeek?' · '+pl.projWeek:'')+'</span> '+injuryBadge(pl.name)+' <span class="live-pts" data-id="'+pl.id+'" style="color:#69be28;font-weight:700;margin-left:6px">—</span> <span class="game-score" data-id="'+pl.id+'" style="font-size:10px;color:#aaa;margin-left:6px"></span></td><td style="font-size:11px;color:'+(isGold?"#c9a227":"#2ecc71")+'">'+(isGold?"WA":"FA")+'</td><td>'+(pl.projWeek||"—")+'</td><td><button class="btn" type="button" onclick="addWaiver('+pl.id+')">'+(isGold?"Claim":"Pick up")+'</button></td></tr>';
+    const opp = playerOpp(pl);
+    return '<tr><td>'+badge+'<span class="name" data-player-id="'+pl.id+'" style="cursor:pointer">'+pl.name+'</span> · '+pl.pos+(pl.team?' · '+pl.team:'')+(opp?' <span style="opacity:.6;font-size:11px">'+opp+'</span>':'')+' <span style="opacity:.7;font-size:12px">'+(pl.projWeek?' · '+pl.projWeek:'')+'</span> '+injuryBadge(pl.name)+' <span class="live-pts" data-id="'+pl.id+'" style="color:#69be28;font-weight:700;margin-left:6px">—</span> <span class="game-score" data-id="'+pl.id+'" style="font-size:10px;color:#aaa;margin-left:6px"></span></td><td style="font-size:11px;color:'+(isGold?"#c9a227":"#2ecc71")+'">'+(isGold?"WA":"FA")+'</td><td>'+(pl.projWeek||"—")+'</td><td><button class="btn" type="button" onclick="addWaiver('+pl.id+')">'+(isGold?"Claim":"Pick up")+'</button></td></tr>';
   }).join("")+'</table></div><div class="card"><h2>'+(closed?"Pickups":"Claims")+' · '+podName(pod)+'</h2>'+(function(){
     if(!s.owner) return '<p style="opacity:.6">Commissioner view only.</p>';
     const controlled = window.waiverControlTeamId;
@@ -4265,7 +4266,8 @@ const teamCard = (team, side) => {
   const rows = starters.map((p,i)=>{
     const slot = slotOrder[i];
     const color = posColor[slot]||"#666";
-    const name = p ? p.name : "—";
+    const opp = p ? playerOpp(p) : "";
+    const name = p ? (p.name + (opp ? " <span style=\"opacity:.6;font-size:11px\">"+opp+"</span>" : "")) : "—";
     const hasLive = p && livePts[p.id] != null && String(livePts[p.id+"_wk"]) === String(week);
     const pts = hasLive ? Number(livePts[p.id]).toFixed(1) : (p && p.projWeek != null ? Number(p.projWeek).toFixed(1) : "—");
     const label = hasLive ? "LIVE" : "PROJ";
