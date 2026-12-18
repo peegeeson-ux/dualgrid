@@ -712,16 +712,34 @@ function playerOpp(p){
   if(!p || !p.team) return "";
   const games = (nflGamesCache || []).filter(g => isCurrentWeekGame(g));
   if(!games.length) return "";
-  const team = (p.team||"").toUpperCase();
+  const abbr = {
+    "NYJ":"JETS","NYG":"GIANTS","SF":"49ERS","NE":"PATRIOTS","KC":"CHIEFS","LV":"RAIDERS",
+    "GB":"PACKERS","TB":"BUCCANEERS","NO":"SAINTS","LAR":"RAMS","LAC":"CHARGERS","WAS":"COMMANDERS",
+    "PHI":"EAGLES","DAL":"COWBOYS","BUF":"BILLS","MIA":"DOLPHINS","BAL":"RAVENS","CIN":"BENGALS",
+    "PIT":"STEELERS","CLE":"BROWNS","HOU":"TEXANS","IND":"COLTS","JAX":"JAGUARS","TEN":"TITANS",
+    "DEN":"BRONCOS","MIN":"VIKINGS","DET":"LIONS","CHI":"BEARS","ATL":"FALCONS","CAR":"PANTHERS",
+    "SEA":"SEAHAWKS","ARI":"CARDINALS","SFN":"49ERS"
+  };
+  const team = (p.team||"").toUpperCase().trim();
+  const nick = abbr[team] || team;
   const g = games.find(gm => {
-    const home = ((gm.teams && gm.teams.home && (gm.teams.home.name || gm.teams.home.id)) || "").toUpperCase();
-    const away = ((gm.teams && gm.teams.away && (gm.teams.away.name || gm.teams.away.id)) || "").toUpperCase();
-    return home === team || away === team || home.includes(team) || away.includes(team);
+    const homeName = ((gm.teams && gm.teams.home && gm.teams.home.name) || "").toUpperCase();
+    const awayName = ((gm.teams && gm.teams.away && gm.teams.away.name) || "").toUpperCase();
+    const homeId = ((gm.teams && gm.teams.home && gm.teams.home.id) || "").toUpperCase();
+    const awayId = ((gm.teams && gm.teams.away && gm.teams.away.id) || "").toUpperCase();
+    const home = homeName + " " + homeId;
+    const away = awayName + " " + awayId;
+    return home.includes(team) || away.includes(team) || home.includes(nick) || away.includes(nick);
   });
   if(!g) return "";
-  const home = ((g.teams && g.teams.home && g.teams.home.name) || "").toUpperCase();
-  const away = ((g.teams && g.teams.away && g.teams.away.name) || "").toUpperCase();
-  return (home === team) ? ("vs "+away) : ("@"+home);
+  const homeName = ((g.teams && g.teams.home && g.teams.home.name) || "").toUpperCase();
+  const awayName = ((g.teams && g.teams.away && g.teams.away.name) || "").toUpperCase();
+  const homeId = ((g.teams && g.teams.home && g.teams.home.id) || "").toUpperCase();
+  const awayId = ((g.teams && g.teams.away && g.teams.away.id) || "").toUpperCase();
+  const isHome = homeName.includes(team) || homeId.includes(team) || homeName.includes(nick) || homeId.includes(nick);
+  const oppName = isHome ? awayName : homeName;
+  const short = oppName.split(" ").pop() || oppName;
+  return isHome ? ("vs "+short) : ("@"+short);
 }
 function updateRosterTotal(){
   document.querySelectorAll(".live-sum:not([data-side])").forEach(sum => {
