@@ -4332,17 +4332,21 @@ const title = isChamp
   ? '<span class="sparkle">CHAMPIONSHIP</span>'
   : (isPlayoff ? '<span class="sparkle">PLAYOFFS</span> · ' : "");
 document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+banner+'<div class="page"><h1 style="font-family:Oswald,sans-serif;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">'+title+'Week '+week+' Matchups</h1>'+(isPlayoff?'<p class="lede">'+(isChamp?"Championship game. ":"Playoff round "+(games[0]&&games[0].round||1)+". ")+'Projections until games start, then live scores.</p>':'')+cards+'</div>';
-function doLive(){
+function doLive(force){
   if(location.hash.indexOf("matchup") === -1) return;
-  loadBoxCache().then(()=>{
-    fillLiveStats();
-    refreshMatchupByName();
-    updateCardTotals();
-  }).catch(()=>{});
+  const now = Date.now();
+  const needFetch = force || !window._lastBoxFetch || (now - window._lastBoxFetch > 180000);
+  const run = () => { fillLiveStats(); refreshMatchupByName(); updateCardTotals(); };
+  if(needFetch){
+    window._lastBoxFetch = now;
+    loadBoxCache().then(run).catch(run);
+  } else {
+    run();
+  }
 }
-doLive();
+doLive(true);
 if(window._matchupTimer) clearInterval(window._matchupTimer);
-window._matchupTimer = setInterval(doLive, 45000);
+window._matchupTimer = setInterval(()=>doLive(false), 20000);
 }
 
 function renderLogin(){
