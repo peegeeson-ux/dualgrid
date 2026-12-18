@@ -4318,11 +4318,11 @@ const cards = games.map(g=>{
 const isChamp = isPlayoff && (games[0] && (games[0].round === "Championship" || Number(games[0].round) >= 3 || games.length === 1));
 const banner = isPlayoff ? `
 <style>
-.bunting{position:fixed;pointer-events:none;z-index:40;width:180px;height:180px}
-.bunting.tl{top:0;left:0;background:repeating-linear-gradient(135deg,#b22234 0 12px,#fff 12px 24px,#3c3b6e 24px 36px);clip-path:polygon(0 0,100% 0,0 100%)}
-.bunting.tr{top:0;right:0;background:repeating-linear-gradient(-135deg,#b22234 0 12px,#fff 12px 24px,#3c3b6e 24px 36px);clip-path:polygon(0 0,100% 0,100% 100%)}
-.bunting.bl{bottom:0;left:0;background:repeating-linear-gradient(45deg,#b22234 0 12px,#fff 12px 24px,#3c3b6e 24px 36px);clip-path:polygon(0 0,0 100%,100% 100%)}
-.bunting.br{bottom:0;right:0;background:repeating-linear-gradient(-45deg,#b22234 0 12px,#fff 12px 24px,#3c3b6e 24px 36px);clip-path:polygon(100% 0,0 100%,100% 100%)}
+.bunting{position:fixed;pointer-events:none;z-index:2;width:140px;height:140px}
+.bunting.tl{top:70px;left:0;background:repeating-linear-gradient(135deg,#b22234 0 12px,#fff 12px 24px,#3c3b6e 24px 36px);clip-path:polygon(0 0,100% 0,0 100%)}
+.bunting.tr{top:70px;right:0;background:repeating-linear-gradient(-135deg,#b22234 0 12px,#fff 12px 24px,#3c3b6e 24px 36px);clip-path:polygon(0 0,100% 0,100% 100%)}
+.bunting.bl{bottom:40px;left:0;background:repeating-linear-gradient(45deg,#b22234 0 12px,#fff 12px 24px,#3c3b6e 24px 36px);clip-path:polygon(0 0,0 100%,100% 100%)}
+.bunting.br{bottom:40px;right:0;background:repeating-linear-gradient(-45deg,#b22234 0 12px,#fff 12px 24px,#3c3b6e 24px 36px);clip-path:polygon(100% 0,0 100%,100% 100%)}
 .sparkle{display:inline-block;background:linear-gradient(90deg,#fff 0%,#f5c518 20%,#fff 40%,#b22234 60%,#fff 80%,#3c3b6e 100%);background-size:200% auto;color:transparent;-webkit-background-clip:text;background-clip:text;animation:spark 2.4s linear infinite;font-weight:900;letter-spacing:.12em}
 @keyframes spark{0%{background-position:0% center}100%{background-position:200% center}}
 </style>
