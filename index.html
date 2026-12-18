@@ -3194,30 +3194,29 @@ function nextWaiverDeadline(rec){
   return d;
 }
 function isWaiverClosed(rec){
-  // Claims open until the next deadline. After that deadline until next Tuesday 00:00 = free agents.
-  const day = Number(rec.waiverDay!=null?rec.waiverDay:3); // default Wednesday
+  // Free agents from the most recent deadline until the following Tuesday 00:00.
+  // Outside that window, claims are open.
+  const day = Number(rec.waiverDay!=null?rec.waiverDay:3);
   const time = rec.waiverTime || "03:00";
   const [hh,mm] = time.split(":").map(Number);
-  const now = new Date();
-  const et = new Date(now.toLocaleString("en-US", {timeZone:"America/New_York"}));
+  const et = new Date(new Date().toLocaleString("en-US", {timeZone:"America/New_York"}));
   const dow = et.getDay();
 
-  // Next deadline from now
-  const nextDeadline = new Date(et);
-  nextDeadline.setHours(hh||0, mm||0, 0, 0);
-  let add = (day - dow + 7) % 7;
-  if(add === 0 && et >= nextDeadline) add = 7;
-  nextDeadline.setDate(nextDeadline.getDate() + add);
+  // Most recent past deadline
+  const last = new Date(et);
+  last.setHours(hh||0, mm||0, 0, 0);
+  let sub = (dow - day + 7) % 7;
+  if(sub === 0 && et < last) sub = 7;
+  last.setDate(last.getDate() - sub);
 
-  // If we haven't reached the next deadline yet, claims are still open
-  if(et < nextDeadline) return false;
+  // Following Tuesday midnight after that deadline
+  const tue = new Date(last);
+  const toTue = (2 - day + 7) % 7;
+  tue.setDate(tue.getDate() + (toTue === 0 ? 7 : toTue));
+  tue.setHours(0, 0, 0, 0);
 
-  // Past the deadline — free agents until next Tuesday midnight
-  const nextTue = new Date(et);
-  const toTue = (2 - dow + 7) % 7;
-  nextTue.setDate(nextTue.getDate() + (toTue === 0 && et.getHours() >= 0 ? 7 : toTue));
-  nextTue.setHours(0, 0, 0, 0);
-  return et < nextTue;
+  // Free agent window: after last deadline and before next Tuesday midnight
+  return et >= last && et < tue;
 }
 
 function renderWaiver(){
@@ -3225,7 +3224,9 @@ function renderWaiver(){
   const rec=s.records;
   const next = nextWaiverDeadline(rec);
   const closed = isWaiverClosed(rec);
-  const deadlineLabel = next.toLocaleString();
+  const deadlineLabel = closed 
+  ? ("Free agents until Tuesday midnight") 
+  : ("Next process: " + next.toLocaleString());
   let seat = null;
   try{ seat = (JSON.parse(localStorage.getItem("dualgrid-my-seats")||"{}")[leagueCode()] || JSON.parse(localStorage.getItem("dualgrid-my-seat")||"null")); }catch(e){}
   const myPod = seat && seat.pod;
