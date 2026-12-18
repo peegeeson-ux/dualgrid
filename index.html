@@ -739,7 +739,23 @@ function playerOpp(p){
   const isHome = homeName.includes(team) || homeId.includes(team) || homeName.includes(nick) || homeId.includes(nick);
   const oppName = isHome ? awayName : homeName;
   const short = oppName.split(" ").pop() || oppName;
-  return isHome ? ("vs "+short) : ("@"+short);
+  const rawTime = (g.game && g.game.date && g.game.date.time) || "";
+  let when = "";
+  if(rawTime){
+    try{
+      const dt = new Date(rawTime);
+      if(!isNaN(dt)){
+        const days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+        const day = days[dt.getDay()];
+        let h = dt.getHours();
+        const m = dt.getMinutes();
+        const ampm = h >= 12 ? "pm" : "am";
+        h = h % 12 || 12;
+        when = " " + day + " " + h + (m ? ":" + String(m).padStart(2,"0") : "") + ampm;
+      }
+    }catch(e){}
+  }
+  return (isHome ? ("vs "+short) : ("@"+short)) + when;
 }
 function updateRosterTotal(){
   document.querySelectorAll(".live-sum:not([data-side])").forEach(sum => {
