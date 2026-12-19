@@ -616,22 +616,20 @@ function fillLiveStats(){
     }
     const ptsEls = document.querySelectorAll('.live-pts[data-id="'+id+'"]');
     const lineEls = document.querySelectorAll('.live-line[data-id="'+id+'"]');
-    // Always show projection as fallback, then live if available
-    const proj = (p.projWeek && Number(p.projWeek) > 0) ? Number(p.projWeek) : null;
-    const wk = (p.weeks && p.weeks[week] != null && Number(p.weeks[week]) > 0) ? Number(p.weeks[week]) : null;
-    const fallback = (wk != null) ? wk : (proj != null ? proj : "—");
-    // Show projection until real live data arrives for this week
+    // Green number is live/final only — 0 until the game starts
     const hasLive = livePts[id] != null && livePts[id+"_wk"] == week;
     const gameLive = (()=>{
-      const games = (nflGamesCache || []).filter(g => isCurrentWeekGame(g));
+      const games = (window._allNflGames || nflGamesCache || []).filter(g => isCurrentWeekGame(g));
       const team = (p.team||"").toUpperCase();
       if(!team) return false;
       return games.some(gm => {
-        const st = (gm.game && gm.game.status && gm.game.status.short) || "";
-        if(st !== "Live - In Progress") return false;
-        const home = ((gm.teams && gm.teams.home && (gm.teams.home.name || gm.teams.home.id)) || "").toUpperCase();
-        const away = ((gm.teams && gm.teams.away && (gm.teams.away.name || gm.teams.away.id)) || "").toUpperCase();
-        return home.includes(team) || away.includes(team);
+        const st = ((gm.game && gm.game.status && gm.game.status.short) || "").toUpperCase();
+        const homeAbbr = ((gm.teams && gm.teams.home && (gm.teams.home.abbr || gm.teams.home.id || "")) || "").toUpperCase();
+        const awayAbbr = ((gm.teams && gm.teams.away && (gm.teams.away.abbr || gm.teams.away.id || "")) || "").toUpperCase();
+        const homeName = ((gm.teams && gm.teams.home && gm.teams.home.name) || "").toUpperCase();
+        const awayName = ((gm.teams && gm.teams.away && gm.teams.away.name) || "").toUpperCase();
+        const match = homeAbbr === team || awayAbbr === team || homeName.includes(team) || awayName.includes(team);
+        return match && (st.includes("LIVE") || st.includes("PROGRESS") || st.includes("FINAL") || st.includes("COMPLETED") || st === "FT");
       });
     })();
     if(hasLive){
@@ -641,8 +639,8 @@ function fillLiveStats(){
       ptsEls.forEach(el => { el.textContent = "0"; el.setAttribute("data-live","1"); });
       lineEls.forEach(el => el.textContent = "Live");
     } else {
-      ptsEls.forEach(el => el.textContent = fallback);
-      lineEls.forEach(el => { if(!el.textContent) el.textContent = (proj != null ? "Proj" : ""); });
+      ptsEls.forEach(el => el.textContent = "0");
+      lineEls.forEach(el => el.textContent = "");
     }
     // Prefer live box score data only if it matches the current week
     const key = (p.name||"").toLowerCase().trim().replace(/[^a-z ]/g,"").replace(/\s+(ii|iii|iv|jr|sr)$/,"").trim();
