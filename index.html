@@ -3756,9 +3756,11 @@ function playerLocked(pl){
   // Automatic: check current-week games only
   const games = (window._allNflGames || nflGamesCache || []).filter(g => isCurrentWeekGame(g));
   const g = games.find(gm => {
-    const home = ((gm.teams && gm.teams.home && (gm.teams.home.name || gm.teams.home.id)) || "").toUpperCase();
-    const away = ((gm.teams && gm.teams.away && (gm.teams.away.name || gm.teams.away.id)) || "").toUpperCase();
-    return home === team || away === team;
+    const homeName = ((gm.teams && gm.teams.home && (gm.teams.home.name || "")) || "").toUpperCase();
+    const awayName = ((gm.teams && gm.teams.away && (gm.teams.away.name || "")) || "").toUpperCase();
+    const homeAbbr = ((gm.teams && gm.teams.home && (gm.teams.home.abbr || gm.teams.home.id || "")) || "").toUpperCase();
+    const awayAbbr = ((gm.teams && gm.teams.away && (gm.teams.away.abbr || gm.teams.away.id || "")) || "").toUpperCase();
+    return homeName === team || awayName === team || homeAbbr === team || awayAbbr === team || homeName.includes(team) || awayName.includes(team);
   });
   if(!g) return false;
   const status = (g.game && g.game.status && g.game.status.short) || (g.status && g.status.short) || "";
