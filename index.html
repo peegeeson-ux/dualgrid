@@ -4349,7 +4349,14 @@ const teamCard = (team, side) => {
 const cards = games.map(g=>{
   const isMine = seat && g.pod===seat.pod && (Number(g.home.id)===Number(seat.teamId) || Number(g.away.id)===Number(seat.teamId));
   const key = (g.home.name||"Home") + "|" + (g.away.name||"Away");
-  return '<details class="card" data-key="'+key+'" data-pod="'+(g.pod||"")+'" data-home="'+(g.home.id||"")+'" data-away="'+(g.away.id||"")+'" '+(isMine?'open':'')+' style="margin-bottom:16px;background:transparent;border:none;padding:0"><summary style="font-family:Oswald,sans-serif;font-weight:700;letter-spacing:.08em;color:#f5c518;cursor:pointer;padding:8px 0;text-shadow:0 1px 0 #b8860b,0 2px 2px #000">'+(g.home.name||"Home")+' vs '+(g.away.name||"Away")+(isMine?' · YOUR MATCHUP':'')+'</summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px">'+teamCard(g.home,"home")+teamCard(g.away,"away")+'</div></details>';
+  const hStarters = (g.home.lineup && g.home.lineup.starters) || [];
+  const aStarters = (g.away.lineup && g.away.lineup.starters) || [];
+  const hProj = hStarters.reduce((a,p)=>a+(p&&p.projWeek||0),0);
+  const aProj = aStarters.reduce((a,p)=>a+(p&&p.projWeek||0),0);
+  const total = (hProj + aProj) || 1;
+  const hPct = Math.round(hProj / total * 100);
+  const aPct = 100 - hPct;
+  return '<details class="card" data-key="'+key+'" data-pod="'+(g.pod||"")+'" data-home="'+(g.home.id||"")+'" data-away="'+(g.away.id||"")+'" '+(isMine?'open':'')+' style="margin-bottom:16px;background:transparent;border:none;padding:0"><summary style="font-family:Oswald,sans-serif;font-weight:700;letter-spacing:.08em;color:#f5c518;cursor:pointer;padding:8px 0;text-shadow:0 1px 0 #b8860b,0 2px 2px #000">'+(g.home.name||"Home")+' vs '+(g.away.name||"Away")+(isMine?' · YOUR MATCHUP':'')+'</summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px">'+teamCard(g.home,"home")+teamCard(g.away,"away")+'</div><div class="odds-line" data-home="'+(g.home.name||"Home")+'" data-away="'+(g.away.name||"Away")+'" style="text-align:center;margin-top:10px;font-size:13px;color:#f5c518;letter-spacing:.06em">Odds · '+(g.home.name||"Home")+' '+hPct+'% · '+(g.away.name||"Away")+' '+aPct+'%</div></details>';
 }).join("");
 const isChamp = isPlayoff && (games[0] && (games[0].round === "Championship" || Number(games[0].round) >= 3 || games.length === 1));
 const banner = isPlayoff ? `
