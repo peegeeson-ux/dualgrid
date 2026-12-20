@@ -819,11 +819,27 @@ function updateMatchupTotals(){
     // Update every live-sum for this card (summary + expanded footer)
     card.querySelectorAll('.live-sum[data-side="home"]').forEach(el => el.textContent = home > 0 ? home.toFixed(1) : "—");
     card.querySelectorAll('.live-sum[data-side="away"]').forEach(el => el.textContent = away > 0 ? away.toFixed(1) : "—");
-    // Update odds from live score if we have it, else keep projection odds
+    // Odds use live points for players who have played, projections for the rest
     const oddsEl = card.querySelector(".odds-line");
-    if(oddsEl && (home > 0 || away > 0)){
-      const total = (home + away) || 1;
-      const hPct = Math.round(home / total * 100);
+    if(oddsEl){
+      const sumSide = (side) => {
+        let total = 0;
+        card.querySelectorAll('.live-pts[data-side="'+side+'"]').forEach(el => {
+          const id = el.getAttribute("data-id");
+          const wk = String(currentNflWeek());
+          if(id && livePts[id] != null && String(livePts[id+"_wk"]) === wk){
+            total += Number(livePts[id]) || 0;
+          } else {
+            const proj = Number(el.getAttribute("data-proj")) || 0;
+            total += proj;
+          }
+        });
+        return total;
+      };
+      const hTotal = sumSide("home");
+      const aTotal = sumSide("away");
+      const total = (hTotal + aTotal) || 1;
+      const hPct = Math.round(hTotal / total * 100);
       const aPct = 100 - hPct;
       const homeName = oddsEl.getAttribute("data-home") || "Home";
       const awayName = oddsEl.getAttribute("data-away") || "Away";
@@ -4340,7 +4356,7 @@ const teamCard = (team, side) => {
     const pts = hasLive ? Number(livePts[p.id]).toFixed(1) : (p && p.projWeek != null ? Number(p.projWeek).toFixed(1) : "—");
     const label = hasLive ? "LIVE" : "PROJ";
     const colorPts = hasLive ? "#69be28" : "#e6f25a";
-    return '<div style="display:grid;grid-template-columns:52px 1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #1a3a5c"><div style="background:'+color+';color:#fff;font-family:Oswald,sans-serif;font-weight:700;font-size:11px;letter-spacing:.04em;padding:4px 6px;border-radius:4px;text-align:center;text-shadow:0 1px 1px #000">'+slot+'</div><div class="name" data-player-id="'+(p?p.id:"")+'" style="font-family:Oswald,sans-serif;font-weight:600;font-size:15px;color:#fff;text-shadow:0 1px 0 #444,0 2px 2px #000;cursor:pointer">'+name+'</div><div class="live-pts" data-id="'+(p?p.id:"")+'" data-side="'+side+'" style="font-family:Oswald,sans-serif;font-weight:700;color:'+colorPts+';font-size:14px;text-shadow:0 1px 0 #5c4a0e">'+pts+' <span style="font-size:10px;color:#a5acaf">'+label+'</span></div><div class="live-line" data-id="'+(p?p.id:"")+'" style="font-size:10px;color:#7cc8ff;margin-top:2px"></div></div>';
+    return '<div style="display:grid;grid-template-columns:52px 1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #1a3a5c"><div style="background:'+color+';color:#fff;font-family:Oswald,sans-serif;font-weight:700;font-size:11px;letter-spacing:.04em;padding:4px 6px;border-radius:4px;text-align:center;text-shadow:0 1px 1px #000">'+slot+'</div><div class="name" data-player-id="'+(p?p.id:"")+'" style="font-family:Oswald,sans-serif;font-weight:600;font-size:15px;color:#fff;text-shadow:0 1px 0 #444,0 2px 2px #000;cursor:pointer">'+name+'</div><div class="live-pts" data-id="'+(p?p.id:"")+'" data-side="'+side+'" data-proj="'+(p&&p.projWeek||0)+'" style="font-family:Oswald,sans-serif;font-weight:700;color:'+colorPts+';font-size:14px;text-shadow:0 1px 0 #5c4a0e">'+pts+' <span style="font-size:10px;color:#a5acaf">'+label+'</span></div><div class="live-line" data-id="'+(p?p.id:"")+'" style="font-size:10px;color:#7cc8ff;margin-top:2px"></div></div>';
   }).join("");
   return '<div style="background:#051428;border:2px solid #f5c518;border-radius:12px;padding:14px 16px;box-shadow:0 0 16px #f5c51833"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">'+logo+'<div><div style="font-family:Oswald,sans-serif;font-weight:800;font-size:20px;color:#fff;text-transform:uppercase;letter-spacing:.04em;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">'+(team.name||"TBD")+'</div><div style="font-size:12px;color:#a5acaf">Owner: '+(team.ownerName||team.owner||"")+'</div></div></div><div style="margin-bottom:8px"><div style="font-size:11px;letter-spacing:.1em;color:#a5acaf">'+totalLabel+'</div><div style="font-family:Oswald,sans-serif;font-weight:800;font-size:28px;color:'+totalColor+';text-shadow:0 1px 0 #5c4a0e,0 2px 2px #000">'+(displayTotal?displayTotal.toFixed(1):"—")+'</div></div>'+rows+'</div>';
 };
