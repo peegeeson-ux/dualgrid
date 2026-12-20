@@ -743,7 +743,16 @@ function playerOpp(p){
   if(!p || !p.team) return "";
   const games = (nflGamesCache || []).filter(g => isCurrentWeekGame(g));
   if(!games.length) return "";
-  if(p.name && p.name.toLowerCase().includes("barkley")) console.log("Barkley team:", p.team, "games:", games.length, games.map(g=>g.teams.home.abbr+" vs "+g.teams.away.abbr));
+  if(p.name && (p.name.toLowerCase().includes("barkley") || p.name.toLowerCase().includes("mcmillan"))){
+    console.log(p.name, "team:", p.team);
+    const hit = games.find(g => {
+      const homeId = ((g.teams && g.teams.home && g.teams.home.id) || "").toUpperCase();
+      const awayId = ((g.teams && g.teams.away && g.teams.away.id) || "").toUpperCase();
+      return homeId === p.team || awayId === p.team;
+    });
+    console.log("  match:", hit ? (hit.teams.home.id + " vs " + hit.teams.away.id) : "NONE");
+    console.log("  games sample:", games.slice(0,3).map(g => g.teams.home.id + "-" + g.teams.away.id));
+  }
   const abbr = {
     "NYJ":"JETS","NYG":"GIANTS","SF":"49ERS","NE":"PATRIOTS","KC":"CHIEFS","LV":"RAIDERS",
     "GB":"PACKERS","TB":"BUCCANEERS","NO":"SAINTS","LAR":"RAMS","LAC":"CHARGERS","WAS":"COMMANDERS",
