@@ -4314,7 +4314,7 @@ function updateCardTotals(){
   });
 }
 function renderMatchup(){
-loadInjuries();
+loadInjuries().then(()=>{ const app = document.getElementById("app"); if(app) app.querySelectorAll(".name").forEach(el=>{ const id = el.getAttribute("data-player-id"); if(!id) return; const p = PLAYERS.find(x=>String(x.id)===id); if(p){ const badge = injuryBadge(p.name); if(badge && !el.querySelector(".injury-badge")) el.insertAdjacentHTML("beforeend", badge); } }); });
 autoAdvanceWeek();
 const s=load(); if(!s.records)s.records={week:1,rows:{}};
 const week=s.records.week||1;
@@ -4351,7 +4351,7 @@ const teamCard = (team, side) => {
     const color = posColor[slot]||"#666";
     const opp = p ? playerOpp(p) : "";
     const score = p ? gameScoreText(p) : "";
-    const name = p ? (p.name + (opp ? " <span style=\"opacity:.6;font-size:11px\">"+opp+"</span>" : "") + (score ? " <span style=\"color:#69be28;font-size:11px;font-weight:700\">"+score+"</span>" : "")) : "—";
+    const name = p ? (p.name + injuryBadge(p.name) + (opp ? " <span style=\"opacity:.6;font-size:11px\">"+opp+"</span>" : "") + (score ? " <span style=\"color:#69be28;font-size:11px;font-weight:700\">"+score+"</span>" : "")) : "—";
     const hasLive = p && livePts[p.id] != null && String(livePts[p.id+"_wk"]) === String(week);
     const pts = hasLive ? Number(livePts[p.id]).toFixed(1) : (p && p.projWeek != null ? Number(p.projWeek).toFixed(1) : "—");
     const label = hasLive ? "LIVE" : "PROJ";
@@ -4786,11 +4786,14 @@ async function loadInjuries(force){
 }
 function injuryBadge(name){
   if(!injuryCache || !name) return "";
-  const n = name.toLowerCase().trim();
+  const n = name.toLowerCase().trim().replace(/[^a-z ]/g,"").replace(/\s+(ii|iii|iv|jr|sr)$/,"").trim();
   const hit = injuryCache.find(p => {
-    const pn = (p.name||"").toLowerCase().trim();
+    const pn = (p.name||"").toLowerCase().trim().replace(/[^a-z ]/g,"").replace(/\s+(ii|iii|iv|jr|sr)$/,"").trim();
     if(!pn) return false;
-    return pn === n || pn.includes(n) || n.includes(pn);
+    const nParts = n.split(" ").filter(Boolean);
+    const pParts = pn.split(" ").filter(Boolean);
+    if(nParts.length < 2 || pParts.length < 2) return pn === n || pn.includes(n) || n.includes(pn);
+    return nParts[0] === pParts[0] && nParts[nParts.length-1] === pParts[pParts.length-1];
   });
   if(!hit) return "";
   const st = (hit.status||"").toUpperCase();
