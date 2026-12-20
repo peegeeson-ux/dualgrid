@@ -743,6 +743,7 @@ function playerOpp(p){
   if(!p || !p.team) return "";
   const games = (nflGamesCache || []).filter(g => isCurrentWeekGame(g));
   if(!games.length) return "";
+  if(p.name && p.name.toLowerCase().includes("barkley")) console.log("Barkley team:", p.team, "games:", games.length, games.map(g=>g.teams.home.abbr+" vs "+g.teams.away.abbr));
   const abbr = {
     "NYJ":"JETS","NYG":"GIANTS","SF":"49ERS","NE":"PATRIOTS","KC":"CHIEFS","LV":"RAIDERS",
     "GB":"PACKERS","TB":"BUCCANEERS","NO":"SAINTS","LAR":"RAMS","LAC":"CHARGERS","WAS":"COMMANDERS",
@@ -875,7 +876,7 @@ function updateMatchupTotals(){
 }
 function fetchNflGames(force){
   if(!force && nflGamesCache && (Date.now() - nflCacheTime < 60000)) return Promise.resolve(nflGamesCache);
-  return fetch("https://dualgrid-players.peegeeson.workers.dev/games", {cache:"no-store"})
+  return fetch("https://dualgrid-players.peegeeson.workers.dev/games?v="+Date.now(), {cache:"no-store"})
     .then(r => r.json()).then(d => {
       if(d.errors && (d.errors.rateLimit || d.errors.requests)) throw new Error("rate");
       const games = d.response || [];
