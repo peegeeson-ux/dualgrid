@@ -764,20 +764,16 @@ function playerOpp(p){
   const team = (p.team||"").toUpperCase().trim();
   const nick = abbr[team] || team;
   const g = games.find(gm => {
-    const homeName = ((gm.teams && gm.teams.home && gm.teams.home.name) || "").toUpperCase();
-    const awayName = ((gm.teams && gm.teams.away && gm.teams.away.name) || "").toUpperCase();
     const homeId = ((gm.teams && gm.teams.home && gm.teams.home.id) || "").toUpperCase();
     const awayId = ((gm.teams && gm.teams.away && gm.teams.away.id) || "").toUpperCase();
-    const home = homeName + " " + homeId;
-    const away = awayName + " " + awayId;
-    return home.includes(team) || away.includes(team) || home.includes(nick) || away.includes(nick);
+    return homeId === team || awayId === team;
   });
   if(!g) return "";
   const homeName = ((g.teams && g.teams.home && g.teams.home.name) || "").toUpperCase();
   const awayName = ((g.teams && g.teams.away && g.teams.away.name) || "").toUpperCase();
   const homeId = ((g.teams && g.teams.home && g.teams.home.id) || "").toUpperCase();
   const awayId = ((g.teams && g.teams.away && g.teams.away.id) || "").toUpperCase();
-  const isHome = homeName.includes(team) || homeId.includes(team) || homeName.includes(nick) || homeId.includes(nick);
+  const isHome = homeId === team;
   const oppName = isHome ? awayName : homeName;
   const short = oppName.split(" ").pop() || oppName;
   const rawTime = (g.game && g.game.date && g.game.date.time) || "";
