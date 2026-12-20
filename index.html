@@ -796,7 +796,9 @@ function playerOpp(p){
       }
     }catch(e){}
   }
-  return (isHome ? ("vs "+short) : ("@"+short)) + when;
+  const result = (isHome ? ("vs "+short) : ("@"+short)) + when;
+  if(p.name && (p.name.toLowerCase().includes("barkley") || p.name.toLowerCase().includes("mcmillan"))) console.log("  returned:", result);
+  return result;
 }
 function updateRosterTotal(){
   document.querySelectorAll(".live-sum:not([data-side])").forEach(sum => {
