@@ -2785,7 +2785,6 @@ function seasonSchedule(s){
 function playoffLabel(week, start, spots){
   if(!week || !start || week < start) return "Week " + week;
   const round = week - start + 1;
-  // spots determines rounds: 2 spots = 1 round, 4 spots = 2 rounds, 6 spots = 3 rounds
   const rounds = Math.max(1, Math.ceil(Math.log2(spots || 4)));
   if(round === 1) return "Playoffs";
   if(round === rounds) return "Championship";
@@ -2794,6 +2793,23 @@ function playoffLabel(week, start, spots){
   return "Playoff Round " + round;
 }
 
+function getPlayoffWinners(s, week){
+  const scores = (s.records && s.records.weekScores && s.records.weekScores["w"+week]) || {};
+  const winners = {};
+  Object.keys(scores).forEach(k => {
+    const sc = scores[k];
+    if(!sc || sc.pf == null || sc.pa == null) return;
+    const parts = k.split("-");
+    if(parts.length < 2) return;
+    const pod = parts[0];
+    const tid = Number(parts[1]);
+    if(sc.pf > sc.pa){
+      if(!winners[pod]) winners[pod] = [];
+      winners[pod].push(tid);
+    }
+  });
+  return winners;
+}
 function getPlayoffMatchups(s, week){
   const start = Number((s.records||{}).playoffStartWeek) || 15;
   if(week < start) return null;
@@ -2804,7 +2820,16 @@ function getPlayoffMatchups(s, week){
   pods.forEach(pod => {
     const d = ensureDraft(s, pod);
     const rows = (s.records && s.records.rows) || {};
-    const ranked = (d.teams||[]).slice().map(team => {
+    let teams = (d.teams||[]).slice();
+    // For rounds after the first, only include winners from the previous round
+    if(round > 1){
+      const prevWinners = getPlayoffWinners(s, week - 1);
+      const winIds = prevWinners[pod] || [];
+      if(winIds.length){
+        teams = teams.filter(t => winIds.includes(Number(t.id)));
+      }
+    }
+    const ranked = teams.map(team => {
       const key = pod + "-" + team.id;
       const row = rows[key] || {w:0, l:0, pf:0};
       return {team, key, w:Number(row.w)||0, l:Number(row.l)||0, pf:Number(row.pf)||0};
@@ -3017,16 +3042,23 @@ const s=load(); const pods=podsOf(s);
 const per=Number(playoffSpots)||4;
 const take=pod=>{
   const teams=ensureDraft(s,pod).teams;
-  const ranked=teams.map(team=>{
+  const week = Number(localStorage.getItem("dualgrid-view-week") || currentNflWeek() || (s.records && s.records.week) || 1);
+  const start = Number((s.records||{}).playoffStartWeek) || 15;
+  const round = week - start + 1;
+  let useTeams = teams;
+  if(round > 1){
+    const prevWinners = getPlayoffWinners(s, week - 1);
+    const winIds = prevWinners[pod] || [];
+    if(winIds.length) useTeams = teams.filter(t => winIds.includes(Number(t.id)));
+  }
+  const ranked=useTeams.map(team=>{
     const key=pod+"-"+team.id;
     const row=(s.records&&s.records.rows&&s.records.rows[key])||{w:0,l:0,pf:0};
     return {team,key,w:Number(row.w)||0,l:Number(row.l)||0,pf:Number(row.pf)||0};
   }).sort((a,b)=>{
     if(b.w !== a.w) return b.w - a.w;
     if(a.l !== b.l) return a.l - b.l;
-    // tiebreaker
     if(tieRule === "pf" || tieRule === "split") return b.pf - a.pf;
-    // h2h would need schedule data; fall back to PF for now
     return b.pf - a.pf;
   });
   return ranked.slice(0,per).map((item,i)=>({pod,seed:i+1,name:item.team.name||"TBD",photo:item.team.photo||"",proj:item.pf||"—",w:item.w,l:item.l}));
