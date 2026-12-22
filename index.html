@@ -2795,6 +2795,7 @@ function playoffLabel(week, start, spots){
 
 function getPlayoffWinners(s, week){
   const scores = (s.records && s.records.weekScores && s.records.weekScores["w"+week]) || {};
+  console.log("getPlayoffWinners week", week, "scores:", Object.keys(scores).length);
   const winners = {};
   Object.keys(scores).forEach(k => {
     const sc = scores[k];
