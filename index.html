@@ -4467,10 +4467,12 @@ window._matchupTimer = setInterval(()=>doLive(false), 20000);
   // Force save current matchup scores to weekScores
   setTimeout(()=>{
     const s = load();
-    const week = Number(localStorage.getItem("dualgrid-view-week") || (s.records && s.records.week) || currentNflWeek());
-    console.log("Force save week:", week, "cards:", document.querySelectorAll("details.card").length);
+    const week = currentNflWeek();
+    const start = Number((s.records||{}).playoffStartWeek) || 15;
+    const saveWeek = (week > start) ? week - 1 : week;
+    console.log("Force save week:", saveWeek, "cards:", document.querySelectorAll("details.card").length);
     if(!s.records.weekScores) s.records.weekScores = {};
-    if(!s.records.weekScores["w"+week]) s.records.weekScores["w"+week] = {};
+    if(!s.records.weekScores["w"+saveWeek]) s.records.weekScores["w"+saveWeek] = {};
     document.querySelectorAll("details.card").forEach(card => {
       const pod = card.getAttribute("data-pod");
       const homeId = card.getAttribute("data-home");
@@ -4485,8 +4487,8 @@ window._matchupTimer = setInterval(()=>doLive(false), 20000);
         const v = Number(el.textContent) || Number(el.getAttribute("data-proj")) || 0;
         away += v;
       });
-      s.records.weekScores["w"+week][pod+"-"+homeId] = {pf:home, pa:away};
-      s.records.weekScores["w"+week][pod+"-"+awayId] = {pf:away, pa:home};
+      s.records.weekScores["w"+saveWeek][pod+"-"+homeId] = {pf:home, pa:away};
+      s.records.weekScores["w"+saveWeek][pod+"-"+awayId] = {pf:away, pa:home};
     });
     save(s);
     publishRecords();
