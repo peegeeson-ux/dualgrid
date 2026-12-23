@@ -2834,7 +2834,7 @@ function getPlayoffMatchups(s, week){
     if(round > 1){
       const prevWinners = getPlayoffWinners(s, week - 1);
       const winIds = prevWinners[pod] || [];
-      if(winIds.length >= spots){
+      if(winIds.length){
         teams = teams.filter(t => winIds.includes(Number(t.id)));
       }
     }
