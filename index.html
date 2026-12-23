@@ -2871,6 +2871,7 @@ function getPlayoffMatchups(s, week){
       });
     }
   });
+  console.log("getPlayoffMatchups returning:", games.map(g => g.home.name + " vs " + g.away.name));
   return games;
 }
 
@@ -4474,6 +4475,7 @@ window._matchupTimer = setInterval(()=>doLive(false), 20000);
       const awayId = card.getAttribute("data-away");
       if(!pod || !homeId || !awayId || homeId === "BYE" || awayId === "BYE") return;
       let home = 0, away = 0;
+      console.log("Card", pod, homeId, awayId, "home pts:", card.querySelectorAll('.live-pts[data-side="home"]').length);
       card.querySelectorAll('.live-pts[data-side="home"]').forEach(el => {
         const v = Number(el.textContent) || Number(el.getAttribute("data-proj")) || 0;
         home += v;
