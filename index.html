@@ -4482,7 +4482,7 @@ window._matchupTimer = setInterval(()=>doLive(false), 20000);
       s.records.weekScores["w"+saveWeek][pod+"-"+homeId] = {pf:home, pa:away};
       s.records.weekScores["w"+saveWeek][pod+"-"+awayId] = {pf:away, pa:home};
     });
-    console.log("Saved scores:", Object.keys(s.records.weekScores["w"+saveWeek]));
+    console.log("Saved scores:", JSON.stringify(s.records.weekScores["w"+saveWeek]));
     save(s);
     publishRecords();
   }, 2000);
