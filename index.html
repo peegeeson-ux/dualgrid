@@ -4444,7 +4444,7 @@ if(adv) adv.onclick = () => {
   console.log("Winners found:", winners);
   if(!Object.keys(winners).length){ alert("No scores found for week "+prev+". Close the week first or enter scores."); return; }
   alert("Winners advanced from week "+prev+".");
-  renderMatchup();
+  // Don't re-render - the matchups are already showing the winners
 };
 function doLive(force){
   if(location.hash.indexOf("matchup") === -1) return;
@@ -4473,7 +4473,7 @@ window._matchupTimer = setInterval(()=>doLive(false), 20000);
       const pod = card.getAttribute("data-pod");
       const homeId = card.getAttribute("data-home");
       const awayId = card.getAttribute("data-away");
-      if(!pod || !homeId || !awayId || homeId === "BYE" || awayId === "BYE") return;
+      if(!pod || !homeId || !awayId) return;
       let home = 0, away = 0;
       console.log("Card", pod, homeId, awayId, "home pts:", card.querySelectorAll('.live-pts[data-side="home"]').length);
       card.querySelectorAll('.live-pts[data-side="home"]').forEach(el => {
