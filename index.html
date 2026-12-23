@@ -4468,6 +4468,7 @@ window._matchupTimer = setInterval(()=>doLive(false), 20000);
   setTimeout(()=>{
     const s = load();
     const week = Number(localStorage.getItem("dualgrid-view-week") || (s.records && s.records.week) || currentNflWeek());
+    console.log("Force save week:", week, "cards:", document.querySelectorAll("details.card").length);
     if(!s.records.weekScores) s.records.weekScores = {};
     if(!s.records.weekScores["w"+week]) s.records.weekScores["w"+week] = {};
     document.querySelectorAll("details.card").forEach(card => {
