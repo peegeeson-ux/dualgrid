@@ -853,8 +853,8 @@ function updateMatchupTotals(){
       const awayName = oddsEl.getAttribute("data-away") || "Away";
       oddsEl.textContent = "Odds · "+homeName+" "+hPct+"% · "+awayName+" "+aPct+"%";
     }
-    // Store only real live totals
-    if(home > 0 || away > 0){
+    // Store totals even if zero so playoff advancement can see them
+    if(true){
       const key = card.getAttribute("data-key");
       if(key){
         window._matchTotals = window._matchTotals || {};
@@ -1449,6 +1449,12 @@ function saveWeekScore(playerId, name, week, pts){
   hist[nk] = hist[nk] || {};
   hist[nk][String(week)] = Number(pts);
   try{ localStorage.setItem(key, JSON.stringify(hist)); }catch(e){}
+  // Also write to Firebase so it survives across devices
+  const s = load();
+  if(s.email){
+    const userKey = s.email.replace(/[.#$\[\]\/]/g,"_");
+    try{ cloud.ref("users/"+userKey+"/playerHistory/"+nk+"/"+week).set(Number(pts)); }catch(e){}
+  }
 }
 function showPlayerModal(p){
   let e = enrich(p) || p;
@@ -4433,7 +4439,16 @@ const banner = isPlayoff ? `
 const title = isChamp
   ? '<span class="sparkle">CHAMPIONSHIP</span>'
   : (isPlayoff ? '<span class="sparkle">PLAYOFFS</span> · ' : "");
-document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+banner+'<div class="page page-wrap"><h1 style="font-family:Oswald,sans-serif;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">'+title+'Week '+week+' Matchups</h1>'+(isPlayoff?'<p class="lede">'+(isChamp?"Championship game. ":"Playoff round "+(games[0]&&games[0].round||1)+". ")+'Projections until games start, then live scores.</p>':'')+cards+'</div>';
+const advanceBtn = (s.owner && isPlayoff && week > 15) ? '<button class="btn btn-lime" id="advance-playoffs" style="margin:12px 0">Advance winners from week '+(week-1)+'</button>' : '';
+document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Home</a>')+banner+'<div class="page page-wrap"><h1 style="font-family:Oswald,sans-serif;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 3px #000">'+title+'Week '+week+' Matchups</h1>'+(isPlayoff?'<p class="lede">'+(isChamp?"Championship game. ":"Playoff round "+(games[0]&&games[0].round||1)+". ")+'Projections until games start, then live scores.</p>':'')+advanceBtn+cards+'</div>';
+const adv = document.getElementById("advance-playoffs");
+if(adv) adv.onclick = () => {
+  const prev = week - 1;
+  const winners = getPlayoffWinners(s, prev);
+  if(!Object.keys(winners).length){ alert("No scores found for week "+prev+". Close the week first or enter scores."); return; }
+  alert("Winners advanced from week "+prev+".");
+  renderMatchup();
+};
 function doLive(force){
   if(location.hash.indexOf("matchup") === -1) return;
   const now = Date.now();
