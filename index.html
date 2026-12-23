@@ -4468,7 +4468,7 @@ window._matchupTimer = setInterval(()=>doLive(false), 20000);
     const saveWeek = 15;
     console.log("Force save week:", saveWeek, "cards:", document.querySelectorAll("details.card").length);
     if(!s.records.weekScores) s.records.weekScores = {};
-    s.records.weekScores["w"+saveWeek] = {};
+    if(!s.records.weekScores["w"+saveWeek]) s.records.weekScores["w"+saveWeek] = {};
     document.querySelectorAll("details.card").forEach(card => {
       const pod = card.getAttribute("data-pod");
       const homeId = card.getAttribute("data-home");
