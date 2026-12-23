@@ -2832,7 +2832,7 @@ function getPlayoffMatchups(s, week){
     if(round > 1){
       const prevWinners = getPlayoffWinners(s, week - 1);
       const winIds = prevWinners[pod] || [];
-      if(winIds.length){
+      if(winIds.length >= spots){
         teams = teams.filter(t => winIds.includes(Number(t.id)));
       }
     }
@@ -3049,16 +3049,7 @@ const s=load(); const pods=podsOf(s);
 const per=Number(playoffSpots)||4;
 const take=pod=>{
   const teams=ensureDraft(s,pod).teams;
-  const week = Number(localStorage.getItem("dualgrid-view-week") || currentNflWeek() || (s.records && s.records.week) || 1);
-  const start = Number((s.records||{}).playoffStartWeek) || 15;
-  const round = week - start + 1;
-  let useTeams = teams;
-  if(round > 1){
-    const prevWinners = getPlayoffWinners(s, week - 1);
-    const winIds = prevWinners[pod] || [];
-    if(winIds.length) useTeams = teams.filter(t => winIds.includes(Number(t.id)));
-  }
-  const ranked=useTeams.map(team=>{
+  const ranked=teams.map(team=>{
     const key=pod+"-"+team.id;
     const row=(s.records&&s.records.rows&&s.records.rows[key])||{w:0,l:0,pf:0};
     return {team,key,w:Number(row.w)||0,l:Number(row.l)||0,pf:Number(row.pf)||0};
@@ -3068,7 +3059,7 @@ const take=pod=>{
     if(tieRule === "pf" || tieRule === "split") return b.pf - a.pf;
     return b.pf - a.pf;
   });
-  return ranked.slice(0,per).map((item,i)=>({pod,seed:i+1,name:item.team.name||"TBD",photo:item.team.photo||"",proj:item.pf||"—",w:item.w,l:item.l}));
+  return ranked.slice(0,per).map((item,i)=>({pod,seed:i+1,name:item.team.name||"TBD",photo:item.team.photo||"",proj:item.pf||"—",w:item.w,l:item.l,id:item.team.id}));
 };
 const left=take(pods[0]||"east");
 const right=take(pods[1]||"west");
