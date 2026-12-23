@@ -4458,9 +4458,8 @@ window._matchupTimer = setInterval(()=>doLive(false), 20000);
   // Force save current matchup scores to weekScores
   setTimeout(()=>{
     const s = load();
-    const week = currentNflWeek();
-    const start = Number((s.records||{}).playoffStartWeek) || 15;
-    const saveWeek = (week > start) ? week - 1 : week;
+    const week = 15;
+    const saveWeek = 15;
     console.log("Force save week:", saveWeek, "cards:", document.querySelectorAll("details.card").length);
     if(!s.records.weekScores) s.records.weekScores = {};
     if(!s.records.weekScores["w"+saveWeek]) s.records.weekScores["w"+saveWeek] = {};
