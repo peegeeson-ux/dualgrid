@@ -4437,7 +4437,9 @@ document.getElementById("app").innerHTML=header('<a class="btn" href="#home">Hom
 const adv = document.getElementById("advance-playoffs");
 if(adv) adv.onclick = () => {
   const prev = week - 1;
+  console.log("Advance looking for week:", prev);
   const winners = getPlayoffWinners(s, prev);
+  console.log("Winners found:", winners);
   if(!Object.keys(winners).length){ alert("No scores found for week "+prev+". Close the week first or enter scores."); return; }
   alert("Winners advanced from week "+prev+".");
   renderMatchup();
