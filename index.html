@@ -3098,14 +3098,17 @@ const group=(list,flip,pod)=>{
   const r1 = games.map((pair, idx)=>{
     const teams = '<div style="min-width:170px">'+chip(pair[0])+chip(pair[1])+'</div>';
     const br = '<div style="width:24px;height:88px;border-top:3px solid #f5c518;border-bottom:3px solid #f5c518;border-'+(flip?"left":"right")+':3px solid #f5c518;margin:0 6px"></div>';
-    // Only show winners if the current week's scores are final
+    // Check if the PREVIOUS week's scores are final (meaning the first round is done)
+    // and the CURRENT week has NOT been played yet (second round not done)
+    const prevScores = (s.records && s.records.weekScores && s.records.weekScores["w"+(week-1)]) || {};
     const currentScores = (s.records && s.records.weekScores && s.records.weekScores["w"+week]) || {};
-    const hasCurrentScores = Object.keys(currentScores).length > 0;
+    const prevFinal = Object.keys(prevScores).length > 0;
+    const currentFinal = Object.keys(currentScores).length > 0;
     const ids = prevWinners[pod] || [];
     const winnerId = ids[idx];
     let winnerTeam = {name: "Winner", photo: "", seed: "", w: 0, l: 0};
-    // Only fill in the winner if the current week has scores (meaning the round is final)
-    if(hasCurrentScores && winnerId != null){
+    // Only show the winner if the current week has scores (second round is final)
+    if(currentFinal && winnerId != null){
       const t = ensureDraft(s, pod).teams.find(x => Number(x.id) === Number(winnerId));
       if(t) winnerTeam = {name: t.name, photo: t.photo||"", seed: "", w: 0, l: 0};
     }
