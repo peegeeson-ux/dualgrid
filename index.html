@@ -3102,10 +3102,9 @@ const group=(list,flip,pod)=>{
     // Second round (week 16) has NOT been played yet — always show "Winner"
     const ids = prevWinners[pod] || [];
     const winnerId = ids[idx];
-    let winnerTeam = {name: "TBD", photo: "", seed: "", w: 0, l: 0};
-    const week16Scores = (s.records && s.records.weekScores && s.records.weekScores["w16"]) || {};
-    const week16Final = Object.values(week16Scores).some(sc => sc && sc.pf > 0);
-    if(week16Final && winnerId != null){
+    let winnerTeam = {name: "Winner", photo: "", seed: "", w: 0, l: 0};
+    // Show the first round winners (the 4 teams facing each other in the second round)
+    if(winnerId != null){
       const t = ensureDraft(s, pod).teams.find(x => Number(x.id) === Number(winnerId));
       if(t) winnerTeam = {name: t.name, photo: t.photo||"", seed: "", w: 0, l: 0};
     }
