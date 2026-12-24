@@ -3104,7 +3104,7 @@ const group=(list,flip,pod)=>{
     const winnerId = ids[idx];
     let winnerTeam = {name: "TBD", photo: "", seed: "", w: 0, l: 0};
     const week16Scores = (s.records && s.records.weekScores && s.records.weekScores["w16"]) || {};
-    const week16Final = Object.keys(week16Scores).length > 0;
+    const week16Final = Object.values(week16Scores).some(sc => sc && sc.pf > 0);
     if(week16Final && winnerId != null){
       const t = ensureDraft(s, pod).teams.find(x => Number(x.id) === Number(winnerId));
       if(t) winnerTeam = {name: t.name, photo: t.photo||"", seed: "", w: 0, l: 0};
@@ -3114,7 +3114,7 @@ const group=(list,flip,pod)=>{
     return '<div style="display:flex;align-items:center;margin:10px 0">'+teams+br+win+'</div>';
   }).join("");
   const week16Scores2 = (s.records && s.records.weekScores && s.records.weekScores["w16"]) || {};
-  const week16Final2 = Object.keys(week16Scores2).length > 0;
+  const week16Final2 = Object.values(week16Scores2).some(sc => sc && sc.pf > 0);
   const finalName = week16Final2 ? getWinnerName(pod, 0) : "TBD";
   const finalTeam = {name: finalName, photo: "", seed: "", w: 0, l: 0};
   const finalWin = '<div style="min-width:140px">'+chip(finalTeam)+'</div>';
