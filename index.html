@@ -3050,7 +3050,7 @@ function renderSchedule(){
 function renderBracket(){
 try{
 const s=load(); const pods=podsOf(s);
-const per=Number(playoffSpots)||4;
+const per=Number((s.records||{}).playoffSpots) || Number(playoffSpots) || 4;
 const take=pod=>{
   const teams=ensureDraft(s,pod).teams;
   const ranked=teams.map(team=>{
