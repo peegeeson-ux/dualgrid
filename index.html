@@ -2803,6 +2803,7 @@ function getPlayoffWinners(s, week){
   const scores = (s.records && s.records.weekScores && s.records.weekScores["w"+week]) || {};
   console.log("getPlayoffWinners week", week, "keys:", Object.keys(scores));
   const winners = {};
+  const rows = (s.records && s.records.rows) || {};
   Object.keys(scores).forEach(k => {
     const sc = scores[k];
     if(!sc || sc.pf == null || sc.pa == null) return;
@@ -2813,8 +2814,36 @@ function getPlayoffWinners(s, week){
     if(tid === "BYE") return;
     if(sc.pf > sc.pa){
       if(!winners[pod]) winners[pod] = [];
-      winners[pod].push(Number(tid));
+      const row = rows[k] || {w:0, l:0, pf:0};
+      winners[pod].push({id: Number(tid), w: Number(row.w)||0, l: Number(row.l)||0, pf: Number(row.pf)||0});
     }
+  });
+  // Sort winners by which first round matchup they came from
+  // First round pairs: 1 vs 4 (top), 2 vs 3 (bottom)
+  // So winner of 1vs4 should be first, winner of 2vs3 should be second
+  Object.keys(winners).forEach(pod => {
+    const d = ensureDraft(s, pod);
+    const teams = d.teams || [];
+    const rows = (s.records && s.records.rows) || {};
+    // Get the ranked list (top 4 by record)
+    const ranked = teams.map(t => {
+      const key = pod + "-" + t.id;
+      const row = rows[key] || {w:0, l:0, pf:0};
+      return {id: t.id, w: Number(row.w)||0, l: Number(row.l)||0, pf: Number(row.pf)||0};
+    }).sort((a,b) => {
+      if(b.w !== a.w) return b.w - a.w;
+      if(a.l !== b.l) return a.l - b.l;
+      return b.pf - a.pf;
+    }).slice(0, 4);
+    // First round pairs: ranked[0] vs ranked[3], ranked[1] vs ranked[2]
+    // Order winners by which matchup they came from
+    const matchupOrder = [ranked[0].id, ranked[3].id, ranked[1].id, ranked[2].id];
+    winners[pod].sort((a,b) => {
+      const aIdx = matchupOrder.indexOf(a.id);
+      const bIdx = matchupOrder.indexOf(b.id);
+      return aIdx - bIdx;
+    });
+    winners[pod] = winners[pod].map(x => x.id);
   });
   return winners;
 }
