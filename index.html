@@ -3101,7 +3101,7 @@ const group=(list,flip,pod)=>{
     // Second round (week 16) has NOT been played yet — always show "Winner"
     const ids = prevWinners[pod] || [];
     const winnerId = ids[idx];
-    let winnerTeam = {name: "Winner", photo: "", seed: "", w: 0, l: 0};
+    let winnerTeam = {name: "TBD", photo: "", seed: "", w: 0, l: 0};
     const week16Scores = (s.records && s.records.weekScores && s.records.weekScores["w16"]) || {};
     const week16Final = Object.keys(week16Scores).length > 0;
     if(week16Final && winnerId != null){
@@ -3114,7 +3114,7 @@ const group=(list,flip,pod)=>{
   }).join("");
   const week16Scores2 = (s.records && s.records.weekScores && s.records.weekScores["w16"]) || {};
   const week16Final2 = Object.keys(week16Scores2).length > 0;
-  const finalName = week16Final2 ? getWinnerName(pod, 0) : "Winner";
+  const finalName = week16Final2 ? getWinnerName(pod, 0) : "TBD";
   const finalTeam = {name: finalName, photo: "", seed: "", w: 0, l: 0};
   const finalWin = '<div style="min-width:140px">'+chip(finalTeam)+'</div>';
   const conn = '<div style="width:20px;border-top:3px solid #f5c518"></div>';
