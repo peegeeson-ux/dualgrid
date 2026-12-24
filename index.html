@@ -3106,7 +3106,11 @@ const group=(list,flip,pod)=>{
     // Show the first round winners (the 4 teams facing each other in the second round)
     if(winnerId != null){
       const t = ensureDraft(s, pod).teams.find(x => Number(x.id) === Number(winnerId));
-      if(t) winnerTeam = {name: t.name, photo: t.photo||"", seed: "", w: 0, l: 0};
+      if(t){
+        // Get the seed and record from the ranked list
+        const ranked = list.find(item => Number(item.id) === Number(winnerId));
+        winnerTeam = {name: t.name, photo: t.photo||"", seed: ranked ? ranked.seed : "", w: ranked ? ranked.w : 0, l: ranked ? ranked.l : 0};
+      }
     }
     const win = '<div style="min-width:140px">'+chip(winnerTeam)+'</div>';
     if(flip) return '<div style="display:flex;align-items:center;margin:10px 0">'+win+br+teams+'</div>';
