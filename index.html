@@ -3099,8 +3099,6 @@ const group=(list,flip,pod)=>{
     const teams = '<div style="min-width:170px">'+chip(pair[0])+chip(pair[1])+'</div>';
     const br = '<div style="width:24px;height:88px;border-top:3px solid #f5c518;border-bottom:3px solid #f5c518;border-'+(flip?"left":"right")+':3px solid #f5c518;margin:0 6px"></div>';
     // Second round (week 16) has NOT been played yet — always show "Winner"
-    const currentScores = (s.records && s.records.weekScores && s.records.weekScores["w16"]) || {};
-    const week16Final = Object.keys(currentScores).length > 0;
     const ids = prevWinners[pod] || [];
     const winnerId = ids[idx];
     let winnerTeam = {name: "Winner", photo: "", seed: "", w: 0, l: 0};
