@@ -3098,8 +3098,13 @@ const group=(list,flip,pod)=>{
   const r1 = games.map((pair, idx)=>{
     const teams = '<div style="min-width:170px">'+chip(pair[0])+chip(pair[1])+'</div>';
     const br = '<div style="width:24px;height:88px;border-top:3px solid #f5c518;border-bottom:3px solid #f5c518;border-'+(flip?"left":"right")+':3px solid #f5c518;margin:0 6px"></div>';
-    const winnerName = getWinnerName(pod, idx);
-    const winnerTeam = {name: winnerName, photo: "", seed: "", w: 0, l: 0};
+    const ids = prevWinners[pod] || [];
+    const winnerId = ids[idx];
+    let winnerTeam = {name: "Winner", photo: "", seed: "", w: 0, l: 0};
+    if(winnerId != null){
+      const t = ensureDraft(s, pod).teams.find(x => Number(x.id) === Number(winnerId));
+      if(t) winnerTeam = {name: t.name, photo: t.photo||"", seed: "", w: 0, l: 0};
+    }
     const win = '<div style="min-width:140px">'+chip(winnerTeam)+'</div>';
     if(flip) return '<div style="display:flex;align-items:center;margin:10px 0">'+win+br+teams+'</div>';
     return '<div style="display:flex;align-items:center;margin:10px 0">'+teams+br+win+'</div>';
