@@ -3145,9 +3145,9 @@ const group=(list,flip,pod)=>{
     if(flip) return '<div style="display:flex;align-items:center;margin:10px 0">'+win+br+teams+'</div>';
     return '<div style="display:flex;align-items:center;margin:10px 0">'+teams+br+win+'</div>';
   }).join("");
-  const week16Scores2 = (s.records && s.records.weekScores && s.records.weekScores["w16"]) || {};
-  const week16Final2 = Object.values(week16Scores2).some(sc => sc && sc.pf > 0);
-  const finalName = week16Final2 ? getWinnerName(pod, 0) : "TBD";
+  const counted = (s.records && s.records.counted) || {};
+  const week16Closed = !!counted["w16"];
+  const finalName = week16Closed ? getWinnerName(pod, 0) : "TBD";
   const finalTeam = {name: finalName, photo: "", seed: "", w: 0, l: 0};
   const finalWin = '<div style="min-width:140px">'+chip(finalTeam)+'</div>';
   const conn = '<div style="width:20px;border-top:3px solid #f5c518"></div>';
