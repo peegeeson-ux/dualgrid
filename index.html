@@ -3080,7 +3080,9 @@ function renderBracket(){
 console.log("BRACKET BUILD 99");
 try{
 const s=load(); const pods=podsOf(s);
-const per=Number((s.records||{}).playoffSpots) || Number(playoffSpots) || 4;
+console.log("Bracket playoffSpots:", playoffSpots, "records:", (s.records||{}).playoffSpots);
+const per=Number(playoffSpots) || Number((s.records||{}).playoffSpots) || 4;
+console.log("Bracket per:", per);
 const take=pod=>{
   const teams=ensureDraft(s,pod).teams;
   const ranked=teams.map(team=>{
