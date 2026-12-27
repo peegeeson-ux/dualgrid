@@ -3132,7 +3132,7 @@ const u=flip=>'<div style="width:28px;align-self:stretch;margin:10px 0;border-to
 const line='<div style="width:36px;border-top:3px solid #f5c518"></div>';
 const match=(pair,flip)=>'<div style="display:flex;align-items:center;margin:18px 0">'+(flip?line+u(true):'')+'<div style="flex:1;min-width:140px">'+chip(pair[0])+chip(pair[1])+'</div>'+(flip?'':u(false)+line)+'</div>';
 const group=(list,flip,pod)=>{
-  const games=pairs(list).slice(0,2);
+  const games=pairs(list);
   if(games.length===0) return "";
   const r1 = games.map((pair, idx)=>{
     const teams = '<div style="min-width:170px">'+chip(pair[0])+chip(pair[1])+'</div>';
