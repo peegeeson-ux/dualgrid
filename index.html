@@ -3915,7 +3915,7 @@ function playerLocked(pl){
   if(played.includes(team)) return true;
   // Automatic: check current-week games only
   const games = (window._allNflGames || nflGamesCache || []).filter(g => isCurrentWeekGame(g));
-  console.log("Games count:", games.length);
+  console.log("Games count:", games.length, "allNfl:", (window._allNflGames||[]).length, "cache:", (nflGamesCache||[]).length);
   const g = games.find(gm => {
     const homeName = ((gm.teams && gm.teams.home && (gm.teams.home.name || "")) || "").toUpperCase();
     const awayName = ((gm.teams && gm.teams.away && (gm.teams.away.name || "")) || "").toUpperCase();
