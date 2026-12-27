@@ -3914,8 +3914,18 @@ function playerLocked(pl){
   const played = (load().records && load().records.playedTeams) || [];
   if(played.includes(team)) return true;
   // Automatic: check current-week games only
-  const games = (window._allNflGames || nflGamesCache || []).filter(g => isCurrentWeekGame(g));
-  console.log("Games count:", games.length, "allNfl:", (window._allNflGames||[]).length, "cache:", (nflGamesCache||[]).length);
+  const allGames = (window._allNflGames || nflGamesCache || []);
+  const games = allGames.filter(g => isCurrentWeekGame(g));
+  console.log("Games count:", games.length, "allNfl:", allGames.length);
+  if(team === "CHI") {
+    allGames.forEach(gm => {
+      const home = ((gm.teams && gm.teams.home && gm.teams.home.name) || "").toUpperCase();
+      const away = ((gm.teams && gm.teams.away && gm.teams.away.name) || "").toUpperCase();
+      if(home.includes("CHICAGO") || away.includes("CHICAGO")) {
+        console.log("CHI game found:", home, "@", away, "currentWeek:", isCurrentWeekGame(gm), "date:", gm.game && gm.game.date);
+      }
+    });
+  }
   const g = games.find(gm => {
     const homeName = ((gm.teams && gm.teams.home && (gm.teams.home.name || "")) || "").toUpperCase();
     const awayName = ((gm.teams && gm.teams.away && (gm.teams.away.name || "")) || "").toUpperCase();
