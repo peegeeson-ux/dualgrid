@@ -3136,10 +3136,12 @@ const pairs=list=>{
   const byes = (n === 6) ? 2 : 0;
   const playing = list.slice(byes);
   const playingCount = playing.length;
+  // Playing matchups: #3 vs #6, #4 vs #5
   for(let i=0;i<Math.floor(playingCount/2);i++){
     out.push([playing[i]||{name:"TBD"}, playing[playingCount-1-i]||{name:"TBD"}]);
   }
-  // Add bye matchups for top seeds
+  // Bye matchups: #1 vs BYE, #2 vs BYE
+  // Order so #1 is paired with winner of #3/#6, #2 is paired with winner of #4/#5
   for(let i=0;i<byes;i++){
     out.push([list[i]||{name:"TBD"}, {name:"BYE", photo:"", seed:"", w:0, l:0}]);
   }
@@ -3162,29 +3164,19 @@ const match=(pair,flip)=>'<div style="display:flex;align-items:center;margin:18p
 const group=(list,flip,pod)=>{
   const games=pairs(list);
   if(games.length===0) return "";
+  // Separate playing matchups and bye matchups
+  const playingGames = games.filter(g => !g[1] || g[1].name !== "BYE");
+  const byeGames = games.filter(g => g[1] && g[1].name === "BYE");
+  // First round: show all matchups
   const r1 = games.map((pair, idx)=>{
     const teams = '<div style="min-width:170px">'+chip(pair[0])+chip(pair[1])+'</div>';
     const br = '<div style="width:24px;height:88px;border-top:3px solid #f5c518;border-bottom:3px solid #f5c518;border-'+(flip?"left":"right")+':3px solid #f5c518;margin:0 6px"></div>';
-    // Check if this is a bye matchup
     const isBye = pair[1] && pair[1].name === "BYE";
     let winnerTeam = {name: "Winner", photo: "", seed: "", w: 0, l: 0};
     if(isBye){
-      // Bye team automatically advances - show the team
+      // Bye team automatically advances
       const byeTeam = pair[0];
       winnerTeam = {name: byeTeam.name, photo: byeTeam.photo||"", seed: byeTeam.seed, w: byeTeam.w, l: byeTeam.l};
-    } else {
-      // Playing matchup - show "Winner" until the game is played
-      const ids = prevWinners[pod] || [];
-      // Only show winner if the week is closed
-      const counted = (s.records && s.records.counted) || {};
-      const weekClosed = !!counted["w"+week];
-      if(weekClosed && ids[idx] != null){
-        const t = ensureDraft(s, pod).teams.find(x => Number(x.id) === Number(ids[idx]));
-        if(t){
-          const ranked = list.find(item => Number(item.id) === Number(ids[idx]));
-          winnerTeam = {name: t.name, photo: t.photo||"", seed: ranked ? ranked.seed : "", w: ranked ? ranked.w : 0, l: ranked ? ranked.l : 0};
-        }
-      }
     }
     const win = '<div style="min-width:140px">'+chip(winnerTeam)+'</div>';
     if(flip) return '<div style="display:flex;align-items:center;margin:10px 0">'+win+br+teams+'</div>';
