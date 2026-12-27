@@ -3922,6 +3922,7 @@ function playerLocked(pl){
     const homeAbbr = ((gm.teams && gm.teams.home && (gm.teams.home.abbr || gm.teams.home.id || "")) || "").toUpperCase();
     const awayAbbr = ((gm.teams && gm.teams.away && (gm.teams.away.abbr || gm.teams.away.id || "")) || "").toUpperCase();
     const match = homeName === team || awayName === team || homeAbbr === team || awayAbbr === team || homeName.includes(teamFull) || awayName.includes(teamFull) || homeName.includes(team) || awayName.includes(team);
+    if(team === "CHI" || team === "GB") console.log("Check", team, "vs", homeName, "/", awayName, "teamFull:", teamFull, "match:", match, "includes:", homeName.includes(teamFull), awayName.includes(teamFull));
     if(match) console.log("Found game:", homeName, "@", awayName, "status:", gm.game && gm.game.status);
     return match;
   });
