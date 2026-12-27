@@ -3165,17 +3165,25 @@ const group=(list,flip,pod)=>{
   const r1 = games.map((pair, idx)=>{
     const teams = '<div style="min-width:170px">'+chip(pair[0])+chip(pair[1])+'</div>';
     const br = '<div style="width:24px;height:88px;border-top:3px solid #f5c518;border-bottom:3px solid #f5c518;border-'+(flip?"left":"right")+':3px solid #f5c518;margin:0 6px"></div>';
-    // Second round (week 16) has NOT been played yet — always show "Winner"
-    const ids = prevWinners[pod] || [];
-    const winnerId = ids[idx];
+    // Check if this is a bye matchup
+    const isBye = pair[1] && pair[1].name === "BYE";
     let winnerTeam = {name: "Winner", photo: "", seed: "", w: 0, l: 0};
-    // Show the first round winners (the 4 teams facing each other in the second round)
-    if(winnerId != null){
-      const t = ensureDraft(s, pod).teams.find(x => Number(x.id) === Number(winnerId));
-      if(t){
-        // Get the seed and record from the ranked list
-        const ranked = list.find(item => Number(item.id) === Number(winnerId));
-        winnerTeam = {name: t.name, photo: t.photo||"", seed: ranked ? ranked.seed : "", w: ranked ? ranked.w : 0, l: ranked ? ranked.l : 0};
+    if(isBye){
+      // Bye team automatically advances - show the team
+      const byeTeam = pair[0];
+      winnerTeam = {name: byeTeam.name, photo: byeTeam.photo||"", seed: byeTeam.seed, w: byeTeam.w, l: byeTeam.l};
+    } else {
+      // Playing matchup - show "Winner" until the game is played
+      const ids = prevWinners[pod] || [];
+      // Only show winner if the week is closed
+      const counted = (s.records && s.records.counted) || {};
+      const weekClosed = !!counted["w"+week];
+      if(weekClosed && ids[idx] != null){
+        const t = ensureDraft(s, pod).teams.find(x => Number(x.id) === Number(ids[idx]));
+        if(t){
+          const ranked = list.find(item => Number(item.id) === Number(ids[idx]));
+          winnerTeam = {name: t.name, photo: t.photo||"", seed: ranked ? ranked.seed : "", w: ranked ? ranked.w : 0, l: ranked ? ranked.l : 0};
+        }
       }
     }
     const win = '<div style="min-width:140px">'+chip(winnerTeam)+'</div>';
