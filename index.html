@@ -3102,10 +3102,17 @@ const chip=team=>'<div style="background:#051428;border:2px solid #f5c518;border
 const pairs=list=>{
   const out=[];
   const n=list.length;
-  for(let i=0;i<Math.floor(n/2);i++){
-    out.push([list[i]||{name:"TBD"}, list[n-1-i]||{name:"TBD"}]);
+  // If 6 teams, top 2 seeds get a bye
+  const byes = (n === 6) ? 2 : 0;
+  const playing = list.slice(byes);
+  const playingCount = playing.length;
+  for(let i=0;i<Math.floor(playingCount/2);i++){
+    out.push([playing[i]||{name:"TBD"}, playing[playingCount-1-i]||{name:"TBD"}]);
   }
-  if(n%2) out.push([list[Math.floor(n/2)]||{name:"TBD"}, {name:"BYE"}]);
+  // Add bye matchups for top seeds
+  for(let i=0;i<byes;i++){
+    out.push([list[i]||{name:"TBD"}, {name:"BYE", photo:"", seed:"", w:0, l:0}]);
+  }
   return out;
 };
 const week = Number(localStorage.getItem("dualgrid-view-week") || currentNflWeek() || (s.records && s.records.week) || 1);
