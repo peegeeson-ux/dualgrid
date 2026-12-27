@@ -3164,36 +3164,27 @@ const match=(pair,flip)=>'<div style="display:flex;align-items:center;margin:18p
 const group=(list,flip,pod)=>{
   const games=pairs(list);
   if(games.length===0) return "";
-  // Separate playing matchups and bye matchups
   const playingGames = games.filter(g => !g[1] || g[1].name !== "BYE");
   const byeGames = games.filter(g => g[1] && g[1].name === "BYE");
-  const br = '<div style="width:24px;height:88px;border-top:3px solid #f5c518;border-bottom:3px solid #f5c518;border-'+(flip?"left":"right")+':3px solid #f5c518;margin:0 6px"></div>';
-  const conn = '<div style="width:16px;border-top:3px solid #f5c518"></div>';
-  // FIRST ROUND: playing matchups only (#3 vs #6, #4 vs #5)
-  const r1 = playingGames.map((pair, idx)=>{
-    const teams = '<div style="min-width:150px">'+chip(pair[0])+chip(pair[1])+'</div>';
-    const win = '<div style="min-width:120px">'+chip({name:"Winner", photo:"", seed:"", w:0, l:0})+'</div>';
-    if(flip) return '<div style="display:flex;align-items:center;margin:8px 0">'+win+br+teams+'</div>';
-    return '<div style="display:flex;align-items:center;margin:8px 0">'+teams+br+win+'</div>';
+  const br = '<div style="width:20px;height:60px;border-top:2px solid #f5c518;border-bottom:2px solid #f5c518;border-'+(flip?"left":"right")+':2px solid #f5c518;margin:0 4px"></div>';
+  const line = '<div style="width:12px;border-top:2px solid #f5c518"></div>';
+  // FIRST ROUND: playing matchups
+  const r1 = playingGames.map(pair=>{
+    return '<div style="margin:6px 0">'+chip(pair[0])+chip(pair[1])+'</div>';
   }).join("");
-  // SECOND ROUND: bye teams vs winners of first round (#1 vs winner of #3/#6, #2 vs winner of #4/#5)
-  const r2 = byeGames.map((bye, idx)=>{
-    const byeTeam = bye[0];
-    const byeChip = chip(byeTeam);
-    const winnerChip = chip({name:"Winner", photo:"", seed:"", w:0, l:0});
-    const advance = '<div style="min-width:120px">'+chip({name:"Winner", photo:"", seed:"", w:0, l:0})+'</div>';
-    if(flip) return '<div style="display:flex;align-items:center;margin:8px 0">'+advance+br+'<div style="min-width:150px">'+winnerChip+byeChip+'</div></div>';
-    return '<div style="display:flex;align-items:center;margin:8px 0"><div style="min-width:150px">'+byeChip+winnerChip+'</div>'+br+advance+'</div>';
+  // SECOND ROUND: bye teams + winners
+  const r2 = byeGames.map(bye=>{
+    return '<div style="margin:6px 0">'+chip(bye[0])+chip({name:"Winner", photo:"", seed:"", w:0, l:0})+'</div>';
   }).join("");
-  // SEMI-FINALS: winners of second round
-  const semi = '<div style="display:flex;align-items:center;margin:8px 0"><div style="min-width:120px">'+chip({name:"Winner", photo:"", seed:"", w:0, l:0})+chip({name:"Winner", photo:"", seed:"", w:0, l:0})+'</div>'+br+'<div style="min-width:100px">'+chip({name:"Winner", photo:"", seed:"", w:0, l:0})+'</div></div>';
+  // SEMI-FINALS
+  const semi = '<div style="margin:6px 0">'+chip({name:"Winner", photo:"", seed:"", w:0, l:0})+chip({name:"Winner", photo:"", seed:"", w:0, l:0})+'</div>';
   // CHAMPIONSHIP
   const counted = (s.records && s.records.counted) || {};
   const week16Closed = !!counted["w16"];
   const finalName = week16Closed ? getWinnerName(pod, 0) : "TBD";
-  const finalWin = '<div style="min-width:120px">'+chip({name:finalName, photo:"", seed:"", w:0, l:0})+'</div>';
-  if(flip) return '<div style="display:flex;align-items:center;gap:4px">'+finalWin+conn+semi+conn+'<div>'+r2+'</div>'+conn+'<div>'+r1+'</div></div>';
-  return '<div style="display:flex;align-items:center;gap:4px"><div>'+r1+'</div>'+conn+'<div>'+r2+'</div>'+conn+semi+conn+finalWin+'</div>';
+  const champ = chip({name:finalName, photo:"", seed:"", w:0, l:0});
+  if(flip) return '<div style="display:flex;align-items:center;gap:8px">'+champ+line+semi+line+'<div>'+r2+'</div>'+line+'<div>'+r1+'</div></div>';
+  return '<div style="display:flex;align-items:center;gap:8px"><div>'+r1+'</div>'+line+'<div>'+r2+'</div>'+line+semi+line+champ+'</div>';
 };
 const side=(list,name,flip,pod)=>'<div style="display:flex;flex-direction:column;align-items:'+(flip?"flex-end":"flex-start")+'"><h2 style="font-family:Oswald,sans-serif;font-weight:800;letter-spacing:.14em;color:#f5c518;text-align:center;text-transform:uppercase;margin:0 0 16px;width:100%;text-shadow:0 1px 0 #b8860b,0 2px 0 #8b6914,0 3px 0 #5c4a0e,0 4px 6px #000">'+name+'</h2>'+group(list,flip,pod)+'</div>';
 document.getElementById("app").innerHTML=header('<a class="btn btn-lime" href="#home">Home</a>')+'<div class="page" style="background:#002244;color:#fff;position:relative;overflow:hidden">'+
