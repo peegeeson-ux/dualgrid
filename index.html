@@ -3909,6 +3909,7 @@ function playerLocked(pl){
   if(!pl || !pl.team) return false;
   const team = (pl.team||"").toUpperCase();
   const teamFull = TEAM_ABBR[team] || team;
+  console.log("playerLocked:", pl.name, "team:", team, "teamFull:", teamFull);
   // Manual override still works
   const played = (load().records && load().records.playedTeams) || [];
   if(played.includes(team)) return true;
