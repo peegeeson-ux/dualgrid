@@ -3943,7 +3943,7 @@ function movePlayer(pod, teamId, playerId, to){
     if(!team){ return; }
     const pl=(team.picks||[]).find(p=>Number(p.id)===Number(playerId));
     if(!pl){ return; }
-    if(playerLocked(pl) && !st.owner){ alert(pl.name + " is locked. Their NFL game has started."); return; }
+    if(playerLocked(pl)){ alert(pl.name + " is locked. Their NFL game has started."); return; }
     const lineup = {starters:[],bench:[],ir:[]};
     const existing = team.lineup || {};
     lineup.starters = (existing.starters||[]).filter(p=>Number(p.id)!==Number(playerId));
