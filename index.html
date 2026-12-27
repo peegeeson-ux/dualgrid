@@ -2804,6 +2804,30 @@ function getPlayoffWinners(s, week){
   console.log("getPlayoffWinners week", week, "keys:", Object.keys(scores));
   const winners = {};
   const rows = (s.records && s.records.rows) || {};
+  const spots = Number(playoffSpots) || 4;
+  const byes = (spots === 6) ? 2 : 0;
+  // First, add bye teams (top seeds that don't play)
+  if(byes > 0){
+    podsOf(s).forEach(pod => {
+      const d = ensureDraft(s, pod);
+      const teams = d.teams || [];
+      const ranked = teams.map(t => {
+        const key = pod + "-" + t.id;
+        const row = rows[key] || {w:0, l:0, pf:0};
+        return {id: t.id, w: Number(row.w)||0, l: Number(row.l)||0, pf: Number(row.pf)||0};
+      }).sort((a,b) => {
+        if(b.w !== a.w) return b.w - a.w;
+        if(a.l !== b.l) return a.l - b.l;
+        return b.pf - a.pf;
+      });
+      // Top 'byes' teams automatically advance
+      for(let i = 0; i < byes && i < ranked.length; i++){
+        if(!winners[pod]) winners[pod] = [];
+        winners[pod].push(ranked[i]);
+      }
+    });
+  }
+  // Then add winners from scores
   Object.keys(scores).forEach(k => {
     const sc = scores[k];
     if(!sc || sc.pf == null || sc.pa == null) return;
@@ -2815,7 +2839,11 @@ function getPlayoffWinners(s, week){
     if(sc.pf > sc.pa){
       if(!winners[pod]) winners[pod] = [];
       const row = rows[k] || {w:0, l:0, pf:0};
-      winners[pod].push({id: Number(tid), w: Number(row.w)||0, l: Number(row.l)||0, pf: Number(row.pf)||0});
+      const winner = {id: Number(tid), w: Number(row.w)||0, l: Number(row.l)||0, pf: Number(row.pf)||0};
+      // Don't add if already added as a bye
+      if(!winners[pod].find(w => w.id === winner.id)){
+        winners[pod].push(winner);
+      }
     }
   });
   // Sort winners by which first round matchup they came from
