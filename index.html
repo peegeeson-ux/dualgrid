@@ -3915,14 +3915,17 @@ function playerLocked(pl){
   if(played.includes(team)) return true;
   // Automatic: check current-week games only
   const games = (window._allNflGames || nflGamesCache || []).filter(g => isCurrentWeekGame(g));
+  console.log("Games count:", games.length);
   const g = games.find(gm => {
     const homeName = ((gm.teams && gm.teams.home && (gm.teams.home.name || "")) || "").toUpperCase();
     const awayName = ((gm.teams && gm.teams.away && (gm.teams.away.name || "")) || "").toUpperCase();
     const homeAbbr = ((gm.teams && gm.teams.home && (gm.teams.home.abbr || gm.teams.home.id || "")) || "").toUpperCase();
     const awayAbbr = ((gm.teams && gm.teams.away && (gm.teams.away.abbr || gm.teams.away.id || "")) || "").toUpperCase();
-    return homeName === team || awayName === team || homeAbbr === team || awayAbbr === team || homeName.includes(teamFull) || awayName.includes(teamFull) || homeName.includes(team) || awayName.includes(team);
+    const match = homeName === team || awayName === team || homeAbbr === team || awayAbbr === team || homeName.includes(teamFull) || awayName.includes(teamFull) || homeName.includes(team) || awayName.includes(team);
+    if(match) console.log("Found game:", homeName, "@", awayName, "status:", gm.game && gm.game.status);
+    return match;
   });
-  if(!g) return false;
+  if(!g) { console.log("No game found for", team); return false; }
   const status = (g.game && g.game.status && g.game.status.short) || (g.status && g.status.short) || "";
   const st = String(status).toUpperCase();
   return st === "COMPLETED" || st === "FINAL" || st === "FT" || st.includes("LIVE") || st.includes("PROGRESS") || st.includes("1H") || st.includes("2H") || st.includes("HT") || st.includes("OT");
