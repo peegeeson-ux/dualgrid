@@ -3930,7 +3930,8 @@ function playerLocked(pl){
   const games = allGames.filter(g => isCurrentWeekGame(g));
   console.log("Games count:", games.length, "allNfl:", allGames.length);
   if(team === "CHI") {
-    console.log("Filtered games:");
+    console.log("Filtered games count:", games.length);
+    console.log("First game:", games[0] ? (games[0].teams && games[0].teams.home && games[0].teams.home.name) : "none");
     games.forEach(gm => {
       const home = ((gm.teams && gm.teams.home && gm.teams.home.name) || "").toUpperCase();
       const away = ((gm.teams && gm.teams.away && gm.teams.away.name) || "").toUpperCase();
