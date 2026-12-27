@@ -1031,7 +1031,9 @@ function isCurrentWeekGame(g){
   const weekEnd = new Date(weekStart);
   weekEnd.setDate(weekEnd.getDate() + 7);
   const endStr = weekEnd.getFullYear() + String(weekEnd.getMonth()+1).padStart(2,"0") + String(weekEnd.getDate()).padStart(2,"0");
-  return gameDay >= startStr && gameDay < endStr;
+  const result = gameDay >= startStr && gameDay < endStr;
+  if(gameDay === "20261225") console.log("Dec 25 result:", result, "startStr:", startStr, "endStr:", endStr);
+  return result;
 }
 function currentNflWeek(){
   // Week flips every Tuesday at 2pm ET.
