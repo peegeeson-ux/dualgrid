@@ -3904,9 +3904,11 @@ function isOut(name){
   const st = (hit.status||"").toUpperCase();
   return st === "OUT" || st === "IR" || st.includes("OUT") || st.includes("IR");
 }
+const TEAM_ABBR = {CHI:"CHICAGO",GB:"GREEN BAY",DET:"DETROIT",MIN:"MINNESOTA",DAL:"DALLAS",PHI:"PHILADELPHIA",NYG:"NEW YORK GIANTS",WAS:"WASHINGTON",SF:"SAN FRANCISCO",SEA:"SEATTLE",LAR:"LOS ANGELES RAMS",ARI:"ARIZONA",KC:"KANSAS CITY",LV:"LAS VEGAS",LAC:"LOS ANGELES CHARGERS",DEN:"DENVER",BUF:"BUFFALO",MIA:"MIAMI",NE:"NEW ENGLAND",NYJ:"NEW YORK JETS",BAL:"BALTIMORE",CIN:"CINCINNATI",CLE:"CLEVELAND",PIT:"PITTSBURGH",HOU:"HOUSTON",IND:"INDIANAPOLIS",JAX:"JACKSONVILLE",TEN:"TENNESSEE",ATL:"ATLANTA",CAR:"CAROLINA",NO:"NEW ORLEANS",TB:"TAMPA BAY"};
 function playerLocked(pl){
   if(!pl || !pl.team) return false;
   const team = (pl.team||"").toUpperCase();
+  const teamFull = TEAM_ABBR[team] || team;
   // Manual override still works
   const played = (load().records && load().records.playedTeams) || [];
   if(played.includes(team)) return true;
@@ -3917,7 +3919,7 @@ function playerLocked(pl){
     const awayName = ((gm.teams && gm.teams.away && (gm.teams.away.name || "")) || "").toUpperCase();
     const homeAbbr = ((gm.teams && gm.teams.home && (gm.teams.home.abbr || gm.teams.home.id || "")) || "").toUpperCase();
     const awayAbbr = ((gm.teams && gm.teams.away && (gm.teams.away.abbr || gm.teams.away.id || "")) || "").toUpperCase();
-    return homeName === team || awayName === team || homeAbbr === team || awayAbbr === team || homeName.includes(team) || awayName.includes(team);
+    return homeName === team || awayName === team || homeAbbr === team || awayAbbr === team || homeName.includes(teamFull) || awayName.includes(teamFull) || homeName.includes(team) || awayName.includes(team);
   });
   if(!g) return false;
   const status = (g.game && g.game.status && g.game.status.short) || (g.status && g.status.short) || "";
