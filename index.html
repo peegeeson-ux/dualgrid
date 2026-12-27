@@ -1002,6 +1002,7 @@ function isCurrentWeekGame(g){
   const m = time.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if(!m) return false;
   const gameDay = m[1] + m[2] + m[3]; // YYYYMMDD
+  if(gameDay === "20261225") console.log("Checking Dec 25 game, gameDay:", gameDay);
   const now = new Date();
   const et = new Date(now.toLocaleString("en-US", {timeZone:"America/New_York"}));
   const seasonStart = new Date("2026-09-10T00:00:00-04:00");
