@@ -3164,25 +3164,39 @@ const match=(pair,flip)=>'<div style="display:flex;align-items:center;margin:18p
 const group=(list,flip,pod)=>{
   const games=pairs(list);
   if(games.length===0) return "";
-  const playingGames = games.filter(g => !g[1] || g[1].name !== "BYE");
-  const byeGames = games.filter(g => g[1] && g[1].name === "BYE");
-  const br = '<div style="width:20px;height:60px;border-top:2px solid #f5c518;border-bottom:2px solid #f5c518;border-'+(flip?"left":"right")+':2px solid #f5c518;margin:0 4px"></div>';
   const line = '<div style="width:12px;border-top:2px solid #f5c518"></div>';
-  // FIRST ROUND: playing matchups
-  const r1 = playingGames.map(pair=>{
-    return '<div style="margin:6px 0">'+chip(pair[0])+chip(pair[1])+'</div>';
-  }).join("");
-  // SECOND ROUND: bye teams + winners
-  const r2 = byeGames.map(bye=>{
-    return '<div style="margin:6px 0">'+chip(bye[0])+chip({name:"Winner", photo:"", seed:"", w:0, l:0})+'</div>';
-  }).join("");
-  // SEMI-FINALS
-  const semi = '<div style="margin:6px 0">'+chip({name:"Winner", photo:"", seed:"", w:0, l:0})+chip({name:"Winner", photo:"", seed:"", w:0, l:0})+'</div>';
-  // CHAMPIONSHIP
   const counted = (s.records && s.records.counted) || {};
   const week16Closed = !!counted["w16"];
   const finalName = week16Closed ? getWinnerName(pod, 0) : "TBD";
   const champ = chip({name:finalName, photo:"", seed:"", w:0, l:0});
+  // 4-team format: simple bracket
+  if(list.length <= 4){
+    const r1 = games.map(pair=>{
+      return '<div style="margin:6px 0">'+chip(pair[0])+chip(pair[1])+'</div>';
+    }).join("");
+    // Get actual winners from scores
+    const playoffWeek = Number((s.records||{}).playoffStartWeek) || 15;
+    const scores = (s.records && s.records.weekScores && s.records.weekScores["w"+playoffWeek]) || {};
+    const winnerIds = [];
+    Object.keys(scores).forEach(k => {
+      const sc = scores[k];
+      if(sc && sc.pf > sc.pa && k.startsWith(pod+"-")){
+        winnerIds.push(Number(k.split("-")[1]));
+      }
+    });
+    const winners = winnerIds.map(id => {
+      const t = list.find(x => Number(x.id) === id);
+      return t ? chip(t) : chip({name:"Winner", photo:"", seed:"", w:0, l:0});
+    }).join("") || chip({name:"Winner", photo:"", seed:"", w:0, l:0});
+    if(flip) return '<div style="display:flex;align-items:center;gap:8px">'+champ+line+'<div>'+winners+'</div>'+line+'<div>'+r1+'</div></div>';
+    return '<div style="display:flex;align-items:center;gap:8px"><div>'+r1+'</div>'+line+'<div>'+winners+'</div>'+line+champ+'</div>';
+  }
+  // 6-team format: with byes
+  const playingGames = games.filter(g => !g[1] || g[1].name !== "BYE");
+  const byeGames = games.filter(g => g[1] && g[1].name === "BYE");
+  const r1 = playingGames.map(pair=>'<div style="margin:6px 0">'+chip(pair[0])+chip(pair[1])+'</div>').join("");
+  const r2 = byeGames.map(bye=>'<div style="margin:6px 0">'+chip(bye[0])+chip({name:"Winner", photo:"", seed:"", w:0, l:0})+'</div>').join("");
+  const semi = '<div style="margin:6px 0">'+chip({name:"Winner", photo:"", seed:"", w:0, l:0})+chip({name:"Winner", photo:"", seed:"", w:0, l:0})+'</div>';
   if(flip) return '<div style="display:flex;align-items:center;gap:8px">'+champ+line+semi+line+'<div>'+r2+'</div>'+line+'<div>'+r1+'</div></div>';
   return '<div style="display:flex;align-items:center;gap:8px"><div>'+r1+'</div>'+line+'<div>'+r2+'</div>'+line+semi+line+champ+'</div>';
 };
