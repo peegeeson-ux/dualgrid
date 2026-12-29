@@ -3918,46 +3918,21 @@ function isOut(name){
 }
 const TEAM_ABBR = {CHI:"CHICAGO",GB:"GREEN BAY",DET:"DETROIT",MIN:"MINNESOTA",DAL:"DALLAS",PHI:"PHILADELPHIA",NYG:"NEW YORK GIANTS",WAS:"WASHINGTON",SF:"SAN FRANCISCO",SEA:"SEATTLE",LAR:"LOS ANGELES RAMS",ARI:"ARIZONA",KC:"KANSAS CITY",LV:"LAS VEGAS",LAC:"LOS ANGELES CHARGERS",DEN:"DENVER",BUF:"BUFFALO",MIA:"MIAMI",NE:"NEW ENGLAND",NYJ:"NEW YORK JETS",BAL:"BALTIMORE",CIN:"CINCINNATI",CLE:"CLEVELAND",PIT:"PITTSBURGH",HOU:"HOUSTON",IND:"INDIANAPOLIS",JAX:"JACKSONVILLE",TEN:"TENNESSEE",ATL:"ATLANTA",CAR:"CAROLINA",NO:"NEW ORLEANS",TB:"TAMPA BAY"};
 function playerLocked(pl){
-  if(!pl || !pl.team) return false;
+  if(!pl || !pl.team) { console.log("NO TEAM:", pl && pl.name); return false; }
   const team = (pl.team||"").toUpperCase();
-  const teamFull = TEAM_ABBR[team] || team;
-  console.log("playerLocked:", pl.name, "team:", team, "teamFull:", teamFull);
-  // Manual override still works
-  const played = (load().records && load().records.playedTeams) || [];
-  if(played.includes(team)) return true;
-  // Automatic: check current-week games only
-  const allGames = (window._allNflGames || nflGamesCache || []);
-  const games = allGames.filter(g => isCurrentWeekGame(g));
-  console.log("Games count:", games.length, "allNfl:", allGames.length);
-  if(team === "CHI") {
-    console.log("Filtered games count:", games.length);
-    console.log("First game:", games[0] ? (games[0].teams && games[0].teams.home && games[0].teams.home.name) : "none");
-    games.forEach(gm => {
-      const home = ((gm.teams && gm.teams.home && gm.teams.home.name) || "").toUpperCase();
-      const away = ((gm.teams && gm.teams.away && gm.teams.away.name) || "").toUpperCase();
-      console.log(" ", home, "@", away);
-    });
-  }
-  if(team === "CHI") {
-    allGames.forEach(gm => {
-      const home = ((gm.teams && gm.teams.home && gm.teams.home.name) || "").toUpperCase();
-      const away = ((gm.teams && gm.teams.away && gm.teams.away.name) || "").toUpperCase();
-      if(home.includes("CHICAGO") || away.includes("CHICAGO")) {
-        console.log("CHI game found:", home, "@", away, "currentWeek:", isCurrentWeekGame(gm), "date:", gm.game && gm.game.date);
-      }
-    });
-  }
+  // Only DET and NYG play tonight - everyone else should be locked
+  if(team === "DET" || team === "NYG") { console.log("TONIGHT:", pl.name, team); return false; }
+  // Check if team's game is completed
+  const games = (window._allNflGames || nflGamesCache || []).filter(g => isCurrentWeekGame(g));
   const g = games.find(gm => {
     const homeAbbr = ((gm.teams && gm.teams.home && (gm.teams.home.abbr || gm.teams.home.id || "")) || "").toUpperCase();
     const awayAbbr = ((gm.teams && gm.teams.away && (gm.teams.away.abbr || gm.teams.away.id || "")) || "").toUpperCase();
     return homeAbbr === team || awayAbbr === team;
   });
-  if(!g) { console.log("No game found for", team); return false; }
-  const status = (g.game && g.game.status && g.game.status.short) || (g.status && g.status.short) || "";
+  if(!g) return false;
+  const status = (g.game && g.game.status && g.game.status.short) || "";
   const st = String(status).toUpperCase();
-  const locked = st === "COMPLETED" || st === "FINAL" || st === "FT" || st.includes("LIVE") || st.includes("PROGRESS") || st.includes("1H") || st.includes("2H") || st.includes("HT") || st.includes("OT");
-  console.log("Status:", st, "locked:", locked);
-  return locked;
+  return st === "COMPLETED" || st === "FINAL" || st === "FT" || st.includes("LIVE") || st.includes("PROGRESS");
 }
 function movePlayer(pod, teamId, playerId, to){
   try{
