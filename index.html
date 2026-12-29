@@ -3930,10 +3930,12 @@ function playerLocked(pl){
     const awayAbbr = ((gm.teams && gm.teams.away && (gm.teams.away.abbr || gm.teams.away.id || "")) || "").toUpperCase();
     return homeAbbr === team || awayAbbr === team;
   });
-  if(!g) return false;
+  if(!g) { console.log("NO GAME:", pl.name, team); return false; }
   const status = (g.game && g.game.status && g.game.status.short) || "";
   const st = String(status).toUpperCase();
-  return st === "COMPLETED" || st === "FINAL" || st === "FT" || st.includes("LIVE") || st.includes("PROGRESS");
+  const locked = st === "COMPLETED" || st === "FINAL" || st === "FT" || st.includes("LIVE") || st.includes("PROGRESS");
+  console.log("RESULT:", pl.name, team, "status:", st, "locked:", locked);
+  return locked;
 }
 function movePlayer(pod, teamId, playerId, to){
   try{
