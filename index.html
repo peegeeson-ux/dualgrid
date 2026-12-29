@@ -4918,7 +4918,9 @@ function loadWeekTicker(){
       const live = (hPts || aPts) ? " " + aPts.toFixed(1) + "-" + hPts.toFixed(1) : "";
       return a + " vs " + h + live;
     }).join("   ·   ");
-    const label = (typeof playoffLabel === "function") ? playoffLabel(week, start, Number(window.playoffSpots)||4) : ("Week " + week);
+    let label = (typeof playoffLabel === "function") ? playoffLabel(week, start, Number(window.playoffSpots)||4) : ("Week " + week);
+    // If 2 games (one per division), it's Semi Finals not Championship
+    if(games.length === 2 && label === "Championship") label = "Semi Finals";
     ticker.innerHTML = '<span>' + label + ': ' + text + '</span>';
   } catch(e){
     ticker.innerHTML = '<span>Matchups loading…</span>';
