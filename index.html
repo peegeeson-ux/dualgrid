@@ -3919,8 +3919,14 @@ function isOut(name){
 const TEAM_ABBR = {CHI:"CHICAGO",GB:"GREEN BAY",DET:"DETROIT",MIN:"MINNESOTA",DAL:"DALLAS",PHI:"PHILADELPHIA",NYG:"NEW YORK GIANTS",WAS:"WASHINGTON",SF:"SAN FRANCISCO",SEA:"SEATTLE",LAR:"LOS ANGELES RAMS",ARI:"ARIZONA",KC:"KANSAS CITY",LV:"LAS VEGAS",LAC:"LOS ANGELES CHARGERS",DEN:"DENVER",BUF:"BUFFALO",MIA:"MIAMI",NE:"NEW ENGLAND",NYJ:"NEW YORK JETS",BAL:"BALTIMORE",CIN:"CINCINNATI",CLE:"CLEVELAND",PIT:"PITTSBURGH",HOU:"HOUSTON",IND:"INDIANAPOLIS",JAX:"JACKSONVILLE",TEN:"TENNESSEE",ATL:"ATLANTA",CAR:"CAROLINA",NO:"NEW ORLEANS",TB:"TAMPA BAY"};
 function playerLocked(pl){
   console.log("LOCK CHECK:", pl && pl.name, pl && pl.team);
-  if(!pl || !pl.team) { console.log("NO TEAM:", pl && pl.name); return false; }
-  const team = (pl.team||"").toUpperCase();
+  if(!pl) return false;
+  // Fallback: if no team, try to find it from PLAYERS list
+  let team = (pl.team||"").toUpperCase();
+  if(!team && pl.name){
+    const found = (PLAYERS||[]).find(p => (p.name||"").toLowerCase() === (pl.name||"").toLowerCase());
+    if(found && found.team) team = found.team.toUpperCase();
+  }
+  if(!team) { console.log("NO TEAM:", pl.name); return false; }
   // Only DET and NYG play tonight - everyone else should be locked
   if(team === "DET" || team === "NYG") { console.log("TONIGHT:", pl.name, team); return false; }
   // Check if team's game is completed
