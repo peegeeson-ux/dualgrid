@@ -3201,7 +3201,18 @@ const group=(list,flip,pod)=>{
   const counted = (s.records && s.records.counted) || {};
   const week16Closed = !!counted["w16"];
   const finalName = week16Closed ? getWinnerName(pod, 0) : "TBD";
-  const champ = chip({name:finalName, photo:"", seed:"", w:0, l:0});
+  // Get actual record for championship team
+  let champRec = {w:0, l:0, seed:""};
+  if(finalName !== "TBD"){
+    const teams = ensureDraft(s, pod).teams;
+    const t = teams.find(x => x.name === finalName);
+    if(t){
+      const key = pod + "-" + t.id;
+      const row = (s.records && s.records.rows && s.records.rows[key]) || {w:0, l:0};
+      champRec = {w: Number(row.w)||0, l: Number(row.l)||0, seed: ""};
+    }
+  }
+  const champ = chip({name:finalName, photo:"", seed:champRec.seed, w:champRec.w, l:champRec.l});
   // 4-team format: simple bracket
   if(list.length <= 4){
     const r1 = games.map(pair=>{
@@ -4940,8 +4951,9 @@ function loadWeekTicker(){
       return a + " vs " + h + live;
     }).join("   ·   ");
     let label = (typeof playoffLabel === "function") ? playoffLabel(week, start, Number(window.playoffSpots)||4) : ("Week " + week);
-    // If 2 games (one per division), it's Semi Finals not Championship
-    if(games.length === 2 && label === "Championship") label = "Semi Finals";
+    // Override based on game count
+    if(games.length === 1) label = "Championship";
+    else if(games.length === 2) label = "Semi Finals";
     ticker.innerHTML = '<span>' + label + ': ' + text + '</span>';
   } catch(e){
     ticker.innerHTML = '<span>Matchups loading…</span>';
