@@ -2894,17 +2894,20 @@ function getPlayoffMatchups(s, week){
   const spots = Number(window.playoffSpots) || 4;
   const round = week - start + 1;
   const rounds = Math.max(1, Math.ceil(Math.log2(spots)));
-  const isChampionship = (round === rounds);
   const games = [];
   const divisionWinners = [];
+  // Check if this is championship (each division has only 1 team remaining)
+  let isChampionship = false;
+  const prevWinners = getPlayoffWinners(s, week - 1);
+  const winnerCounts = pods.map(pod => (prevWinners[pod] || []).length);
+  if(winnerCounts.every(c => c === 1) && winnerCounts.length >= 2) isChampionship = true;
   pods.forEach(pod => {
     const d = ensureDraft(s, pod);
     const rows = (s.records && s.records.rows) || {};
     let teams = (d.teams||[]).slice();
     if(round > 1){
       const prevWinners = getPlayoffWinners(s, week - 1);
-      const winObjs = prevWinners[pod] || [];
-      const winIds = winObjs.map(w => Number(w.id));
+      const winIds = prevWinners[pod] || [];
       if(winIds.length){
         teams = teams.filter(t => winIds.includes(Number(t.id)));
       }
