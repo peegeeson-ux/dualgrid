@@ -3201,7 +3201,7 @@ const group=(list,flip,pod)=>{
   const counted = (s.records && s.records.counted) || {};
   const week16Closed = !!counted["w16"];
   const finalName = week16Closed ? getWinnerName(pod, 0) : "TBD";
-  // Get actual record for championship team
+  // Get actual record and original seed for championship team
   let champRec = {w:0, l:0, seed:""};
   if(finalName !== "TBD"){
     const teams = ensureDraft(s, pod).teams;
@@ -3209,7 +3209,18 @@ const group=(list,flip,pod)=>{
     if(t){
       const key = pod + "-" + t.id;
       const row = (s.records && s.records.rows && s.records.rows[key]) || {w:0, l:0};
-      champRec = {w: Number(row.w)||0, l: Number(row.l)||0, seed: ""};
+      // Find original seed from the ranked list
+      const ranked = teams.map(team => {
+        const k = pod + "-" + team.id;
+        const r = (s.records && s.records.rows && s.records.rows[k]) || {w:0, l:0, pf:0};
+        return {id: team.id, w: Number(r.w)||0, l: Number(r.l)||0, pf: Number(r.pf)||0};
+      }).sort((a,b) => {
+        if(b.w !== a.w) return b.w - a.w;
+        if(a.l !== b.l) return a.l - b.l;
+        return b.pf - a.pf;
+      });
+      const seedIdx = ranked.findIndex(x => Number(x.id) === Number(t.id));
+      champRec = {w: Number(row.w)||0, l: Number(row.l)||0, seed: seedIdx >= 0 ? seedIdx + 1 : ""};
     }
   }
   const champ = chip({name:finalName, photo:"", seed:champRec.seed, w:champRec.w, l:champRec.l});
