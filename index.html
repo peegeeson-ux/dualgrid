@@ -2892,19 +2892,19 @@ function getPlayoffMatchups(s, week){
   if(week < start) return null;
   const pods = podsOf(s);
   const spots = Number(window.playoffSpots) || 4;
-  console.log("playoffSpots:", spots);
   const round = week - start + 1;
+  const rounds = Math.max(1, Math.ceil(Math.log2(spots)));
+  const isChampionship = (round === rounds);
   const games = [];
+  const divisionWinners = [];
   pods.forEach(pod => {
     const d = ensureDraft(s, pod);
     const rows = (s.records && s.records.rows) || {};
     let teams = (d.teams||[]).slice();
-    // For rounds after the first, only include winners from the previous round
     if(round > 1){
       const prevWinners = getPlayoffWinners(s, week - 1);
       const winIds = prevWinners[pod] || [];
       if(winIds.length){
-        console.log("Filtering", pod, "to winners:", winIds);
         teams = teams.filter(t => winIds.includes(Number(t.id)));
       }
     }
@@ -2917,29 +2917,46 @@ function getPlayoffMatchups(s, week){
       if(a.l !== b.l) return a.l - b.l;
       return b.pf - a.pf;
     }).slice(0, spots);
-    // Pair 1 vs last, 2 vs second-last, etc.
-    const n = ranked.length;
-    for(let i = 0; i < Math.floor(n/2); i++){
-      const home = ranked[i].team;
-      const away = ranked[n-1-i].team;
-      games.push({
-        pod: pod,
-        home: Object.assign({}, home, {seed: i+1}),
-        away: Object.assign({}, away, {seed: n-i}),
-        playoff: true,
-        round: round
-      });
-    }
-    if(n % 2){
-      games.push({
-        pod: pod,
-        home: ranked[Math.floor(n/2)].team,
-        away: {name:"BYE", id:"BYE"},
-        playoff: true,
-        round: round
-      });
+    if(isChampionship && ranked.length === 1){
+      divisionWinners.push({pod, team: ranked[0].team});
+    } else {
+      const n = ranked.length;
+      for(let i = 0; i < Math.floor(n/2); i++){
+        games.push({
+          pod: pod,
+          home: Object.assign({}, ranked[i].team, {seed: i+1}),
+          away: Object.assign({}, ranked[n-1-i].team, {seed: n-i}),
+          playoff: true,
+          round: round
+        });
+      }
+      if(n % 2){
+        games.push({
+          pod: pod,
+          home: ranked[Math.floor(n/2)].team,
+          away: {name:"BYE", id:"BYE"},
+          playoff: true,
+          round: round
+        });
+      }
     }
   });
+  // Championship: pair division winners against each other
+  if(isChampionship && divisionWinners.length >= 2){
+    for(let i = 0; i < divisionWinners.length; i += 2){
+      const a = divisionWinners[i];
+      const b = divisionWinners[i+1];
+      if(a && b){
+        games.push({
+          pod: "championship",
+          home: Object.assign({}, a.team, {pod: a.pod}),
+          away: Object.assign({}, b.team, {pod: b.pod}),
+          playoff: true,
+          round: round
+        });
+      }
+    }
+  }
   console.log("getPlayoffMatchups returning:", games.map(g => g.home.name + " vs " + g.away.name));
   return games;
 }
