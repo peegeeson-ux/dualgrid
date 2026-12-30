@@ -152,6 +152,31 @@ details.card{margin-bottom:12px}
 .toggle-slider:before{content:"";position:absolute;height:18px;width:18px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s}
 .toggle input:checked + .toggle-slider{background:#69be28}
 .toggle input:checked + .toggle-slider:before{transform:translateX(20px)}
+
+/* Landing page */
+.landing{min-height:100vh;position:relative;overflow-x:hidden}
+.landing-flags{position:fixed;inset:0;pointer-events:none;z-index:1}
+.landing-flag{position:absolute;width:280px;height:auto;opacity:.85}
+.landing-flag.tl{top:0;left:0}
+.landing-flag.br{bottom:0;right:0;transform:scaleX(-1)}
+.landing-stars{position:absolute;bottom:40px;left:20px;font-size:14px;color:#fff;opacity:.6;letter-spacing:8px;line-height:1.6}
+.landing-hero{position:relative;z-index:2;text-align:center;padding:80px 20px 40px}
+.landing-hero .logo{width:160px;height:auto;margin:0 auto 16px;display:block;filter:drop-shadow(0 4px 16px #69be2844)}
+.landing-hero h1{font-size:clamp(48px,10vw,92px);font-weight:900;letter-spacing:.02em;margin:0 0 12px;color:#fff;text-shadow:0 1px 0 rgba(255,255,255,.55),0 2px 0 rgba(0,0,0,.25),0 4px 3px rgba(0,0,0,.55),0 6px 6px rgba(0,0,0,.35)}
+.landing-hero .tag{font-size:clamp(16px,3vw,22px);color:#e8eef4;max-width:620px;margin:0 auto 8px;line-height:1.4}
+.landing-hero .tag strong{color:var(--lime)}
+.landing-nav{position:fixed;top:16px;right:16px;z-index:10;display:flex;gap:8px}
+.landing-nav .btn{padding:10px 18px;font-size:14px}
+.landing-features{position:relative;z-index:2;max-width:900px;margin:0 auto;padding:40px 20px 100px}
+.landing-features h2{text-align:center;font-size:clamp(22px,4vw,36px);margin:0 0 8px;color:#fff}
+.landing-features .sub{text-align:center;color:var(--mute);margin:0 0 28px}
+.feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.feature-card{background:linear-gradient(180deg,#0a1a33,#051428);border:1px solid var(--line);border-radius:16px;padding:20px;position:relative}
+.feature-card::before{content:"";position:absolute;inset:0;border-radius:16px;border:1px solid #69be2822;pointer-events:none}
+.feature-card .icon{width:48px;height:48px;border-radius:12px;background:#051428;border:2px solid var(--lime);display:grid;place-items:center;font-size:22px;margin-bottom:12px}
+.feature-card h3{margin:0 0 8px;font-size:18px;color:#fff}
+.feature-card p{margin:0;color:var(--mute);font-size:14px;line-height:1.4}
+.feature-card strong{color:var(--lime)}
 </style>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js">
 dataRef("drafts").on("value", snap => {
@@ -4592,6 +4617,31 @@ const banner = isPlayoff ? `
 .bunting.br{bottom:36px;right:0;background:repeating-linear-gradient(-45deg,#b22234 0 12px,#fff 12px 24px,#3c3b6e 24px 36px);clip-path:polygon(100% 0,0 100%,100% 100%)}
 .sparkle{display:inline-block;background:linear-gradient(90deg,#fff 0%,#f5c518 20%,#fff 40%,#b22234 60%,#fff 80%,#3c3b6e 100%);background-size:200% auto;color:transparent;-webkit-background-clip:text;background-clip:text;animation:spark 2.4s linear infinite;font-weight:900;letter-spacing:.12em}
 @keyframes spark{0%{background-position:0% center}100%{background-position:200% center}}
+
+/* Landing page */
+.landing{min-height:100vh;position:relative;overflow-x:hidden}
+.landing-flags{position:fixed;inset:0;pointer-events:none;z-index:1}
+.landing-flag{position:absolute;width:280px;height:auto;opacity:.85}
+.landing-flag.tl{top:0;left:0}
+.landing-flag.br{bottom:0;right:0;transform:scaleX(-1)}
+.landing-stars{position:absolute;bottom:40px;left:20px;font-size:14px;color:#fff;opacity:.6;letter-spacing:8px;line-height:1.6}
+.landing-hero{position:relative;z-index:2;text-align:center;padding:80px 20px 40px}
+.landing-hero .logo{width:160px;height:auto;margin:0 auto 16px;display:block;filter:drop-shadow(0 4px 16px #69be2844)}
+.landing-hero h1{font-size:clamp(48px,10vw,92px);font-weight:900;letter-spacing:.02em;margin:0 0 12px;color:#fff;text-shadow:0 1px 0 rgba(255,255,255,.55),0 2px 0 rgba(0,0,0,.25),0 4px 3px rgba(0,0,0,.55),0 6px 6px rgba(0,0,0,.35)}
+.landing-hero .tag{font-size:clamp(16px,3vw,22px);color:#e8eef4;max-width:620px;margin:0 auto 8px;line-height:1.4}
+.landing-hero .tag strong{color:var(--lime)}
+.landing-nav{position:fixed;top:16px;right:16px;z-index:10;display:flex;gap:8px}
+.landing-nav .btn{padding:10px 18px;font-size:14px}
+.landing-features{position:relative;z-index:2;max-width:900px;margin:0 auto;padding:40px 20px 100px}
+.landing-features h2{text-align:center;font-size:clamp(22px,4vw,36px);margin:0 0 8px;color:#fff}
+.landing-features .sub{text-align:center;color:var(--mute);margin:0 0 28px}
+.feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.feature-card{background:linear-gradient(180deg,#0a1a33,#051428);border:1px solid var(--line);border-radius:16px;padding:20px;position:relative}
+.feature-card::before{content:"";position:absolute;inset:0;border-radius:16px;border:1px solid #69be2822;pointer-events:none}
+.feature-card .icon{width:48px;height:48px;border-radius:12px;background:#051428;border:2px solid var(--lime);display:grid;place-items:center;font-size:22px;margin-bottom:12px}
+.feature-card h3{margin:0 0 8px;font-size:18px;color:#fff}
+.feature-card p{margin:0;color:var(--mute);font-size:14px;line-height:1.4}
+.feature-card strong{color:var(--lime)}
 </style>
 <div class="bunting tl"></div><div class="bunting tr"></div><div class="bunting bl"></div><div class="bunting br"></div>
 ` : "";
@@ -4630,29 +4680,46 @@ window._matchupTimer = setInterval(()=>doLive(false), 20000);
 
 function renderLogin(){
   document.getElementById("app").innerHTML =
-    '<div class="page" style="text-align:center;padding-top:40px">' +
-    '<img class="hero-mark" src="mark.png" alt="Dualgrid" style="width:88px;height:88px;margin:0 auto 12px">' +
-    '<img src="wordmark.png" alt="DUALGRID" style="height:48px;border-radius:8px;margin:8px auto 18px;display:block">' +
-    '<h1 style="font-weight:900;margin:0 0 8px">Sign in</h1>' +
-    '<p class="lede" style="margin-bottom:18px">Use your email. You’ll land on the leagues and teams you belong to.</p>' +
-    '<div class="card" style="max-width:360px;margin:0 auto;text-align:left">' +
-    '<label>Email</label>' +
-    '<input id="login-email" class="search" placeholder="you@email.com" style="margin-bottom:10px">' +
-    '<button class="btn btn-lime" id="login-btn" style="width:100%">Continue</button>' +
-    '</div>' +
-    '<p class="lede" style="margin-top:16px;font-size:12px">No password yet. Email is enough for now.</p>' +
+    '<div class="landing">' +
+      '<div class="landing-flags">' +
+        '<img class="landing-flag tl" src="https://upload.wikimedia.org/wikipedia/commons/a/a4/Flag_of_the_United_States.svg" alt="">' +
+        '<img class="landing-flag br" src="https://upload.wikimedia.org/wikipedia/commons/a/a4/Flag_of_the_United_States.svg" alt="">' +
+        '<div class="landing-stars">★★★★★<br>★★★★★<br>★★★★★</div>' +
+      '</div>' +
+      '<div class="landing-nav">' +
+        '<button class="btn" id="signin-tab">Sign in</button>' +
+        '<button class="btn btn-lime" id="signup-tab">Sign up</button>' +
+      '</div>' +
+      '<div class="landing-hero">' +
+        '<img class="logo" src="mark.png" alt="Dualgrid">' +
+        '<h1>DUALGRID</h1>' +
+        '<p class="tag">Regular fantasy leagues too small to fit all your friends or co-workers.<br><strong>DUALGRID</strong> is your answer.</p>' +
+      '</div>' +
+      '<div class="landing-features">' +
+        '<div style="text-align:center;color:var(--lime);letter-spacing:.18em;font-size:12px;font-weight:800;margin-bottom:8px">BUILT FOR BIGGER LEAGUES</div>' +
+        '<h2>More Teams. More Competition. More Glory.</h2>' +
+        '<p class="sub">Everything you need to run a large-scale fantasy football league without sacrificing fairness or fun.</p>' +
+        '<div class="feature-grid">' +
+          '<div class="feature-card"><div class="icon">👥</div><h3>16-48 teams per league</h3><p>Big enough for your whole crew, perfect for offices, friend groups, and everything in between.</p></div>' +
+          '<div class="feature-card"><div class="icon">📚</div><h3>Separate player pools for each division</h3><p>Keep talent deep and fair. Big offices <strong>don\'t dilute</strong> the competition.</p></div>' +
+          '<div class="feature-card"><div class="icon">🏆</div><h3>League history with past champions and trophies</h3><p>Celebrate legacy. Track every season, every champion, every dynasty.</p></div>' +
+          '<div class="feature-card"><div class="icon">⚔️</div><h3>Weekly grudge matches and rivalry weeks</h3><p>Extra stakes. Personal rivalries. Bragging rights on the line every week.</p></div>' +
+        '</div>' +
+      '</div>' +
     '</div>';
-  const btn = document.getElementById("login-btn");
-  if(btn) btn.onclick = ()=>{
-    const email = (document.getElementById("login-email").value||"").trim().toLowerCase();
-    if(!email || !email.includes("@")){ alert("Enter a real email."); return; }
+  document.getElementById("signin-tab").onclick = ()=>{
+    const email = prompt("Enter your email to sign in:");
+    if(!email || !email.includes("@")) return;
     const st = load();
-    st.email = email;
-    if(email === "patsy@dualgrid.com"){ st.owner = true; st.paid = true; }
+    st.email = email.trim().toLowerCase();
+    if(st.email === "patsy@dualgrid.com"){ st.owner = true; st.paid = true; }
     save(st);
-    localStorage.setItem("dualgrid-email", email);
+    localStorage.setItem("dualgrid-email", st.email);
     location.hash = "#lobby";
     route();
+  };
+  document.getElementById("signup-tab").onclick = ()=>{
+    alert("Sign up page coming next. For now use Sign in with your email.");
   };
 }
 
