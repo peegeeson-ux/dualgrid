@@ -156,9 +156,17 @@ details.card{margin-bottom:12px}
 /* Landing page */
 .landing{min-height:100vh;position:relative;overflow-x:hidden}
 .landing-flags{position:fixed;inset:0;pointer-events:none;z-index:1}
-.landing-flag{position:absolute;width:280px;height:auto;opacity:.85}
+.landing-flag{position:absolute;width:280px;height:auto;opacity:.9;transform-origin:left center;animation:wave 3.5s ease-in-out infinite}
 .landing-flag.tl{top:0;left:0}
-.landing-flag.br{bottom:0;right:0;transform:scaleX(-1)}
+.landing-flag.br{bottom:0;right:0;transform-origin:right center;animation:wave-br 3.5s ease-in-out infinite}
+@keyframes wave{
+  0%,100%{transform:perspective(400px) rotateY(0deg) skewY(0deg)}
+  50%{transform:perspective(400px) rotateY(8deg) skewY(1.5deg)}
+}
+@keyframes wave-br{
+  0%,100%{transform:perspective(400px) rotateY(0deg) skewY(0deg) scaleX(-1)}
+  50%{transform:perspective(400px) rotateY(-8deg) skewY(-1.5deg) scaleX(-1)}
+}
 .landing-stars{position:absolute;bottom:40px;left:20px;font-size:14px;color:#fff;opacity:.6;letter-spacing:8px;line-height:1.6}
 .landing-hero{position:relative;z-index:2;text-align:center;padding:80px 20px 40px}
 .landing-hero .logo{width:160px;height:auto;margin:0 auto 16px;display:block;filter:drop-shadow(0 4px 16px #69be2844)}
@@ -4621,9 +4629,17 @@ const banner = isPlayoff ? `
 /* Landing page */
 .landing{min-height:100vh;position:relative;overflow-x:hidden}
 .landing-flags{position:fixed;inset:0;pointer-events:none;z-index:1}
-.landing-flag{position:absolute;width:280px;height:auto;opacity:.85}
+.landing-flag{position:absolute;width:280px;height:auto;opacity:.9;transform-origin:left center;animation:wave 3.5s ease-in-out infinite}
 .landing-flag.tl{top:0;left:0}
-.landing-flag.br{bottom:0;right:0;transform:scaleX(-1)}
+.landing-flag.br{bottom:0;right:0;transform-origin:right center;animation:wave-br 3.5s ease-in-out infinite}
+@keyframes wave{
+  0%,100%{transform:perspective(400px) rotateY(0deg) skewY(0deg)}
+  50%{transform:perspective(400px) rotateY(8deg) skewY(1.5deg)}
+}
+@keyframes wave-br{
+  0%,100%{transform:perspective(400px) rotateY(0deg) skewY(0deg) scaleX(-1)}
+  50%{transform:perspective(400px) rotateY(-8deg) skewY(-1.5deg) scaleX(-1)}
+}
 .landing-stars{position:absolute;bottom:40px;left:20px;font-size:14px;color:#fff;opacity:.6;letter-spacing:8px;line-height:1.6}
 .landing-hero{position:relative;z-index:2;text-align:center;padding:80px 20px 40px}
 .landing-hero .logo{width:160px;height:auto;margin:0 auto 16px;display:block;filter:drop-shadow(0 4px 16px #69be2844)}
