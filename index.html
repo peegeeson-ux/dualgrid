@@ -2022,6 +2022,18 @@ function bid(state,pod,teamId){const d=ensureDraft(state,pod);if(!d.nomination)r
 function settleAuction(state,pod){const d=ensureDraft(state,pod);const n=d.nomination;if(!n)return;const player=PLAYERS.find(p=>p.id===n.playerId);const team=d.teams[n.teamId];team.picks.push(player);team.budget-=n.bid;d.log.unshift({label:"$"+n.bid,player:player.name,pos:player.pos,team:team.name});d.nomination=null;d.nomIndex++;d.pickIndex++;d.secondsLeft=BID_SECONDS;save(state);publish(pod);}
 function resetPod(state,pod){state.drafts[pod]=emptyDraft(pod,state.format||"snake"); state.drafts[pod].autoStarted=false; localStorage.removeItem("autoStart_"+pod); save(state); publish(pod);}
 function claimSeat(state,pod,teamId,name,clearing){const d=ensureDraft(state,pod);const team=d.teams[teamId];if(!team)return;const next=String(name||'').trim().slice(0,24);const already=JSON.parse(localStorage.getItem("dualgrid-my-seats")||"{}")[leagueCode()]; if(already&&!clearing&&!state.owner){alert("You already have a team.");return;} if(team.ownerName&&!clearing&&!state.owner){alert('That seat is claimed. Commissioner has to clear it.');return;}if(clearing){if(!state.owner){alert('Commissioner code required to clear a seat.');return;}delete team.ownerName; try{ if(state.email) cloud.ref("users/"+state.email.replace(/[.#$\[\]\/]/g,"_")+"/seats/"+leagueCode()).remove(); }catch(e){}}else{if(!next){alert('Type a name first.');return;}team.ownerName=next;const seats=JSON.parse(localStorage.getItem('dualgrid-my-seats')||'{}'); seats[leagueCode()]={pod,teamId,name:next}; localStorage.setItem('dualgrid-my-seats',JSON.stringify(seats)); localStorage.setItem('dualgrid-my-seat',JSON.stringify({pod,teamId,name:next})); const st=state; const code=leagueCode(); (st.leagues||[]).forEach(l=>{if(l.code===code){l.team=team.name; l.teamPhoto=team.photo||"";}}); try{ if(state.email) cloud.ref("users/"+state.email.replace(/[.#$\[\]\/]/g,"_")+"/seats/"+code).set({pod,teamId,name:next,team:team.name,photo:team.photo||""}); }catch(e){}}save(state);publish(pod);}
+function reserveSeat(state,pod,teamId,name){
+  if(!state.owner){ alert("Commissioner only."); return; }
+  const d = ensureDraft(state,pod);
+  const team = d.teams[teamId];
+  if(!team) return;
+  const next = String(name||"").trim().slice(0,24);
+  if(next) team.reservedFor = next;
+  else delete team.reservedFor;
+  save(state);
+  publish(pod);
+}
+
 function mySeat(pod){try{const v=(JSON.parse(localStorage.getItem('dualgrid-my-seats')||'{}')[leagueCode()]||JSON.parse(localStorage.getItem('dualgrid-my-seat')||'null'));if(v&&v.pod===pod)return v;}catch(e){}return null;}
 function canEditTeam(state,pod,teamId){if(state.owner){ const mine=mySeat(pod); return !!(mine&&Number(mine.teamId)===Number(teamId)); } const mine=mySeat(pod); return !!(mine&&Number(mine.teamId)===Number(teamId));}
 function renameTeam(state,pod,teamId,name){if(!canEditTeam(state,pod,teamId)){alert('You can only rename your own team.');return;}const d=ensureDraft(state,pod);const team=d.teams[teamId];if(!team)return;const next=String(name||'').trim().slice(0,24);if(!next)return;team.name=next;save(state);publish(pod);}
@@ -2126,6 +2138,8 @@ podsOf(s).map(p=>'<a class="btn" href="lottery.html#pod='+p+'" style="width:100%
 '<label>Team</label><select id="desk-team" class="search" style="width:100%;margin-bottom:6px"></select>'+
 '<input id="desk-seat-name" class="search" placeholder="Your name" style="width:100%;margin-bottom:6px">'+
 '<button class="btn btn-lime" id="desk-claim" style="width:100%;margin-bottom:6px">Claim this team</button>'+
+'<input id="desk-reserve" class="search" placeholder="Reserve for (name)" style="width:100%;margin-bottom:6px">'+
+'<button class="btn" id="desk-reserve-btn" style="width:100%;margin-bottom:6px">Reserve seat</button>'+
 '<input id="desk-link-name" class="search" placeholder="Already claimed? Type your name" style="width:100%;margin-bottom:6px">'+
 '<button class="btn" id="desk-link" style="width:100%;margin-bottom:8px">Link this phone</button>'+
 '<label style="font-weight:700;color:#f5c518">Team logo</label><input id="desk-photo" type="file" accept="image/*" style="width:100%;margin-bottom:6px">'+
@@ -2176,7 +2190,17 @@ const dp=document.getElementById("desk-pod"); if(dp){dp.onchange=fillDesk; fillD
 const dr=document.getElementById("desk-rename-btn"); if(dr) dr.onclick=()=>{if(!load().owner)return; const pod=document.getElementById("desk-pod").value; const teamId=Number(document.getElementById("desk-team").value); const next=(document.getElementById("desk-rename").value||"").trim().slice(0,24); if(!next)return; const st=load(); const team=ensureDraft(st,pod).teams.find(team=>team.id===teamId); if(team){team.name=next; save(st); publish(pod); renderHome();}};
 const deskPhoto=document.getElementById("desk-photo"); if(deskPhoto) deskPhoto.onchange=()=>{const f=deskPhoto.files[0]; if(!f)return; resizeImage(f, 400, 400, 0.7, (dataUrl)=>{const pod=document.getElementById("desk-pod").value; const teamId=Number(document.getElementById("desk-team").value); const st=load(); setTeamPhoto(st,pod,teamId,dataUrl); renderHome();});};
 const dpc=document.getElementById("desk-photo-clear"); if(dpc) dpc.onclick=()=>{const pod=document.getElementById("desk-pod").value; const teamId=Number(document.getElementById("desk-team").value); const st=load(); setTeamPhoto(st,pod,teamId,""); renderHome();};
-const dc=document.getElementById("desk-claim"); if(dc) dc.onclick=()=>{const st=load(); const pod=document.getElementById("desk-pod").value; claimSeat(st,pod,Number(document.getElementById("desk-team").value),document.getElementById("desk-seat-name").value); save(st); publish(pod); renderHome();};
+const dc=
+  const reserveBtn = document.getElementById("desk-reserve-btn");
+  if(reserveBtn) reserveBtn.onclick = ()=>{
+    const pod = document.getElementById("desk-pod").value;
+    const tid = Number(document.getElementById("desk-team").value);
+    const name = document.getElementById("desk-reserve").value;
+    reserveSeat(load(), pod, tid, name);
+    alert(name ? "Reserved for "+name : "Reservation cleared");
+    renderHome();
+  };
+document.getElementById("desk-claim"); if(dc) dc.onclick=()=>{const st=load(); const pod=document.getElementById("desk-pod").value; claimSeat(st,pod,Number(document.getElementById("desk-team").value),document.getElementById("desk-seat-name").value); save(st); publish(pod); renderHome();};
 const dclear=document.getElementById("desk-clear"); if(dclear) dclear.onclick=()=>{if(!load().owner)return; const pod=document.getElementById("desk-pod").value; const teamId=Number(document.getElementById("desk-team").value); const st=load(); claimSeat(st,pod,teamId,"",true); save(st); publish(pod); renderHome();};
 const saveTimes=document.getElementById("save-times"); if(saveTimes) saveTimes.onclick=()=>{if(!load().owner)return; const times={}; podsOf(load()).forEach(p=>{times[p]={date:(document.getElementById("date-"+p)||{}).value||"",time:(document.getElementById("time-"+p)||{}).value||""};}); dataRef("config/draftTimes").set(times).catch(()=>{}); alert("Draft times saved for this league.");};
 dataRef("config/draftTimes").on("value",snap=>{const times=snap.val()||{}; podsOf(load()).forEach(p=>{const d=document.getElementById("date-"+p); const tm=document.getElementById("time-"+p); if(d&&times[p])d.value=times[p].date||""; if(tm&&times[p])tm.value=times[p].time||"";}); const box=document.getElementById("draft-times"); if(box) box.innerHTML=podsOf(load()).map(p=>{const t=times[p]||{}; return '<div class="team-row"><span>'+podName(p)+'</span><span>'+(t.date||"Date not set")+' · '+(t.time||"Time not set")+'</span></div>';}).join("");});
