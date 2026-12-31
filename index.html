@@ -2190,17 +2190,8 @@ const dp=document.getElementById("desk-pod"); if(dp){dp.onchange=fillDesk; fillD
 const dr=document.getElementById("desk-rename-btn"); if(dr) dr.onclick=()=>{if(!load().owner)return; const pod=document.getElementById("desk-pod").value; const teamId=Number(document.getElementById("desk-team").value); const next=(document.getElementById("desk-rename").value||"").trim().slice(0,24); if(!next)return; const st=load(); const team=ensureDraft(st,pod).teams.find(team=>team.id===teamId); if(team){team.name=next; save(st); publish(pod); renderHome();}};
 const deskPhoto=document.getElementById("desk-photo"); if(deskPhoto) deskPhoto.onchange=()=>{const f=deskPhoto.files[0]; if(!f)return; resizeImage(f, 400, 400, 0.7, (dataUrl)=>{const pod=document.getElementById("desk-pod").value; const teamId=Number(document.getElementById("desk-team").value); const st=load(); setTeamPhoto(st,pod,teamId,dataUrl); renderHome();});};
 const dpc=document.getElementById("desk-photo-clear"); if(dpc) dpc.onclick=()=>{const pod=document.getElementById("desk-pod").value; const teamId=Number(document.getElementById("desk-team").value); const st=load(); setTeamPhoto(st,pod,teamId,""); renderHome();};
-const dc=
-  const reserveBtn = document.getElementById("desk-reserve-btn");
-  if(reserveBtn) reserveBtn.onclick = ()=>{
-    const pod = document.getElementById("desk-pod").value;
-    const tid = Number(document.getElementById("desk-team").value);
-    const name = document.getElementById("desk-reserve").value;
-    reserveSeat(load(), pod, tid, name);
-    alert(name ? "Reserved for "+name : "Reservation cleared");
-    renderHome();
-  };
-document.getElementById("desk-claim"); if(dc) dc.onclick=()=>{const st=load(); const pod=document.getElementById("desk-pod").value; claimSeat(st,pod,Number(document.getElementById("desk-team").value),document.getElementById("desk-seat-name").value); save(st); publish(pod); renderHome();};
+const dc=document.getElementById("desk-claim"); if(dc) dc.onclick=()=>{const st=load(); const pod=document.getElementById("desk-pod").value; claimSeat(st,pod,Number(document.getElementById("desk-team").value),document.getElementById("desk-seat-name").value); save(st); publish(pod); renderHome();};
+const reserveBtn = document.getElementById("desk-reserve-btn"); if(reserveBtn) reserveBtn.onclick = ()=>{ const pod = document.getElementById("desk-pod").value; const tid = Number(document.getElementById("desk-team").value); const name = document.getElementById("desk-reserve").value; reserveSeat(load(), pod, tid, name); alert(name ? "Reserved for "+name : "Reservation cleared"); renderHome(); };
 const dclear=document.getElementById("desk-clear"); if(dclear) dclear.onclick=()=>{if(!load().owner)return; const pod=document.getElementById("desk-pod").value; const teamId=Number(document.getElementById("desk-team").value); const st=load(); claimSeat(st,pod,teamId,"",true); save(st); publish(pod); renderHome();};
 const saveTimes=document.getElementById("save-times"); if(saveTimes) saveTimes.onclick=()=>{if(!load().owner)return; const times={}; podsOf(load()).forEach(p=>{times[p]={date:(document.getElementById("date-"+p)||{}).value||"",time:(document.getElementById("time-"+p)||{}).value||""};}); dataRef("config/draftTimes").set(times).catch(()=>{}); alert("Draft times saved for this league.");};
 dataRef("config/draftTimes").on("value",snap=>{const times=snap.val()||{}; podsOf(load()).forEach(p=>{const d=document.getElementById("date-"+p); const tm=document.getElementById("time-"+p); if(d&&times[p])d.value=times[p].date||""; if(tm&&times[p])tm.value=times[p].time||"";}); const box=document.getElementById("draft-times"); if(box) box.innerHTML=podsOf(load()).map(p=>{const t=times[p]||{}; return '<div class="team-row"><span>'+podName(p)+'</span><span>'+(t.date||"Date not set")+' · '+(t.time||"Time not set")+'</span></div>';}).join("");});
