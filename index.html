@@ -4736,50 +4736,122 @@ function renderSignup(){
   document.getElementById("app").innerHTML =
     '<div class="landing">' +
       '<div class="landing-nav">' +
-        '<button class="btn" id="back-login">Sign in</button>' +
-        '<button class="btn btn-lime" id="signup-tab">Sign up</button>' +
+        '<button class="btn" id="back-login">← Back</button>' +
       '</div>' +
-      '<div class="landing-hero" style="padding-top:60px">' +
+      '<div class="landing-hero" style="padding-top:40px">' +
         '<img class="logo" src="mark.png" alt="Dualgrid">' +
-        '<h1>Create account</h1>' +
-        '<p class="tag">Join Dualgrid. One email for all your leagues.</p>' +
+        '<h1>DUALGRID</h1>' +
+        '<p class="tag" style="font-size:22px;margin-top:8px">Create your account</p>' +
       '</div>' +
-      '<div style="max-width:360px;margin:0 auto 80px;position:relative;z-index:2">' +
-        '<div class="card" style="text-align:left">' +
-          '<label>Email</label>' +
-          '<input id="signup-email" class="search" placeholder="you@email.com" style="margin-bottom:12px">' +
-          '<label>Password</label>' +
-          '<input id="signup-pass" class="search" type="password" placeholder="Create a password" style="margin-bottom:12px">' +
-          '<label>Confirm password</label>' +
-          '<input id="signup-pass2" class="search" type="password" placeholder="Confirm password" style="margin-bottom:16px">' +
-          '<button class="btn btn-lime" id="create-account" style="width:100%">Create account</button>' +
+      '<div style="max-width:860px;margin:0 auto 40px;position:relative;z-index:2;padding:0 16px">' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px">' +
+          '<div class="card" id="join-card" style="cursor:pointer;text-align:center;padding:24px">' +
+            '<div style="font-size:40px;margin-bottom:8px">👥</div>' +
+            '<h3 style="color:var(--lime);margin:0 0 6px">Join a league</h3>' +
+            '<p style="margin:0;color:var(--mute)">Enter a league code from your commissioner.</p>' +
+          '</div>' +
+          '<div class="card" id="start-card" style="cursor:pointer;text-align:center;padding:24px">' +
+            '<div style="font-size:40px;margin-bottom:8px">🏆</div>' +
+            '<h3 style="color:var(--lime);margin:0 0 6px">Start a league</h3>' +
+            '<p style="margin:0;color:var(--mute)">Be the commissioner. One-time fee or free code.</p>' +
+          '</div>' +
+        '</div>' +
+        '<div id="join-form" style="display:none;margin-top:20px">' +
+          '<div class="card" style="max-width:400px;margin:0 auto;text-align:left">' +
+            '<h3 style="color:var(--lime)">Join a league</h3>' +
+            '<label>League code</label>' +
+            '<input id="join-code" class="search" placeholder="LG-XXXX" style="margin-bottom:12px">' +
+            '<label>Email</label>' +
+            '<input id="join-email" class="search" placeholder="you@email.com" style="margin-bottom:12px">' +
+            '<label>Create password</label>' +
+            '<input id="join-pass" class="search" type="password" placeholder="At least 6 characters" style="margin-bottom:16px">' +
+            '<button class="btn btn-lime" id="join-btn" style="width:100%">Join league</button>' +
+          '</div>' +
+        '</div>' +
+        '<div id="start-form" style="display:none;margin-top:20px">' +
+          '<div class="card" style="max-width:480px;margin:0 auto;text-align:left">' +
+            '<h3 style="color:var(--lime)">Start a league</h3>' +
+            '<label>Free code (or leave blank to pay)</label>' +
+            '<input id="free-code" class="search" placeholder="FREE-XXXX" style="margin-bottom:12px">' +
+            '<label>Email</label>' +
+            '<input id="start-email" class="search" placeholder="you@email.com" style="margin-bottom:12px">' +
+            '<label>Create password</label>' +
+            '<input id="start-pass" class="search" type="password" placeholder="At least 6 characters" style="margin-bottom:12px">' +
+            '<label>Divisions</label>' +
+            '<select id="start-divs" class="search" style="margin-bottom:12px"><option value="2">2 divisions</option><option value="4">4 divisions</option></select>' +
+            '<label>Teams per division</label>' +
+            '<select id="start-teams" class="search" style="margin-bottom:16px"><option value="8">8 teams</option><option value="10" selected>10 teams</option><option value="12">12 teams</option></select>' +
+            '<button class="btn btn-lime" id="start-btn" style="width:100%">Create league</button>' +
+          '</div>' +
         '</div>' +
       '</div>' +
     '</div>';
   document.getElementById("back-login").onclick = ()=>{ location.hash="#login"; route(); };
-  document.getElementById("create-account").onclick = ()=>{
-    const email = (document.getElementById("signup-email").value||"").trim().toLowerCase();
-    const pass = document.getElementById("signup-pass").value||"";
-    const pass2 = document.getElementById("signup-pass2").value||"";
+  document.getElementById("join-card").onclick = ()=>{
+    document.getElementById("join-form").style.display = "block";
+    document.getElementById("start-form").style.display = "none";
+  };
+  document.getElementById("start-card").onclick = ()=>{
+    document.getElementById("start-form").style.display = "block";
+    document.getElementById("join-form").style.display = "none";
+  };
+  document.getElementById("join-btn").onclick = ()=>{
+    const code = (document.getElementById("join-code").value||"").trim().toUpperCase();
+    const email = (document.getElementById("join-email").value||"").trim().toLowerCase();
+    const pass = document.getElementById("join-pass").value||"";
+    if(!code){ alert("Enter a league code."); return; }
     if(!email || !email.includes("@")){ alert("Enter a real email."); return; }
     if(pass.length < 6){ alert("Password needs at least 6 characters."); return; }
-    if(pass !== pass2){ alert("Passwords don't match."); return; }
-    const users = JSON.parse(localStorage.getItem("dualgrid-users")||"{}");
-    if(users[email]){ alert("That email already has an account. Sign in instead."); return; }
-    users[email] = pass;
-    localStorage.setItem("dualgrid-users", JSON.stringify(users));
     const key = email.replace(/[.#$\[\]\/]/g,"_");
     try{ cloud.ref("users/"+key).set({email:email, password:pass, created:Date.now()}); }catch(e){}
+    const users = JSON.parse(localStorage.getItem("dualgrid-users")||"{}");
+    users[email] = pass;
+    localStorage.setItem("dualgrid-users", JSON.stringify(users));
     const st = load();
     st.email = email;
-    if(email === "patsy@dualgrid.com"){ st.owner = true; st.paid = true; }
     save(st);
     localStorage.setItem("dualgrid-email", email);
-    alert("Account created. You're signed in.");
+    alert("Account created. Use code "+code+" to join.");
     location.hash = "#lobby";
     route();
   };
+  document.getElementById("start-btn").onclick = ()=>{
+    const free = (document.getElementById("free-code").value||"").trim().toUpperCase();
+    const email = (document.getElementById("start-email").value||"").trim().toLowerCase();
+    const pass = document.getElementById("start-pass").value||"";
+    const divs = Number(document.getElementById("start-divs").value)||2;
+    const teams = Number(document.getElementById("start-teams").value)||10;
+    if(!email || !email.includes("@")){ alert("Enter a real email."); return; }
+    if(pass.length < 6){ alert("Password needs at least 6 characters."); return; }
+    const key = email.replace(/[.#$\[\]\/]/g,"_");
+    const finish = ()=>{
+      try{ cloud.ref("users/"+key).set({email:email, password:pass, created:Date.now(), owner:true}); }catch(e){}
+      const users = JSON.parse(localStorage.getItem("dualgrid-users")||"{}");
+      users[email] = pass;
+      localStorage.setItem("dualgrid-users", JSON.stringify(users));
+      const st = load();
+      st.email = email;
+      st.owner = true;
+      st.paid = true;
+      save(st);
+      localStorage.setItem("dualgrid-email", email);
+      alert("League ready. Divisions: "+divs+", teams per division: "+teams);
+      location.hash = "#lobby";
+      route();
+    };
+    if(free){
+      cloud.ref("freeCodes/"+free).once("value", snap => {
+        const used = snap.val();
+        if(used){ alert("That free code has already been used."); return; }
+        try{ cloud.ref("freeCodes/"+free).set({usedBy:email, used:Date.now()}); }catch(e){}
+        finish();
+      });
+    } else {
+      alert("Payment coming soon. Use a free code for now.");
+    }
+  };
 }
+
 
 function doSignIn(email){
   if(email === "patsy@dualgrid.com"){
