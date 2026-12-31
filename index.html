@@ -2160,9 +2160,10 @@ podsOf(s).map(p=>'<a class="btn" href="lottery.html#pod='+p+'" style="width:100%
 // Rivals
 '<div class="card" style="border:2px solid #888;border-radius:12px;padding:12px">'+
 '<h3 style="margin:0 0 8px;color:#c6f25a">Rivals</h3>'+
-'<input id="rival-a" class="search" placeholder="Team A" style="width:100%;margin-bottom:6px">'+
-'<input id="rival-b" class="search" placeholder="Team B" style="width:100%;margin-bottom:6px">'+
-'<button class="btn btn-lime" id="save-rival" style="width:100%;margin-bottom:8px">Add rival</button>'+
+'<select id="rival-a" class="search" style="width:100%;margin-bottom:6px"></select>'+
+'<select id="rival-b" class="search" style="width:100%;margin-bottom:6px"></select>'+
+'<button class="btn btn-lime" id="save-rival" style="width:100%;margin-bottom:6px">Add rival</button>'+
+'<button class="btn" id="auto-rival" style="width:100%;margin-bottom:8px">Auto-set rivals</button>'+
 '<div id="rival-list">'+((Array.isArray(rivals)?rivals:Object.values(rivals||{})).map((r,i)=>'<div class="team-row"><span>'+r.a+' vs '+r.b+'</span><button class="btn" data-drop-rival="'+i+'" style="padding:2px 6px">X</button></div>').join("")||'<p class="lede">No rivals set.</p>')+'</div>'+
 '</div>'+
 
@@ -2209,6 +2210,10 @@ const sn=document.getElementById("save-names"); if(sn) sn.onclick=()=>{ if(!load
 const rn=document.getElementById("reset-names"); if(rn) rn.onclick=()=>{ if(!load().owner)return; divisionNames={east:"East",west:"West",north:"North",south:"South"}; publishNames(); renderHome(); };
 const ss=document.getElementById("save-size"); if(ss) ss.onclick=()=>{ if(!load().owner)return; const n=Number(document.getElementById("div-size").value); if(n<8||n>12){alert("Use 8 to 12.");return;} divisionSize=n; publishSize(); renderHome(); alert("Size saved. Reset each draft room so the seats match."); };
 
+
+  fillRivalDropdowns();
+  const autoBtn = document.getElementById("auto-rival");
+  if(autoBtn) autoBtn.onclick = autoSetRivals;
 const sr=document.getElementById("save-rival"); if(sr) sr.onclick=()=>{ if(!load().owner)return; const a=(document.getElementById("rival-a").value||"").trim(); const b=(document.getElementById("rival-b").value||"").trim(); if(!a||!b)return; rivals=(Array.isArray(rivals)?rivals:Object.values(rivals||{})).concat([{a:a,b:b}]); publishRivals(); renderHome(); };
 document.querySelectorAll("[data-drop-rival]").forEach(btn=>btn.onclick=()=>{ if(!load().owner)return; const list=Array.isArray(rivals)?rivals:Object.values(rivals||{}); list.splice(Number(btn.dataset.dropRival),1); rivals=list; publishRivals(); renderHome(); });
 const sl=document.getElementById("save-league"); if(sl) sl.onclick=()=>{ if(!load().owner)return; const v=(document.getElementById("league-name").value||"").trim().slice(0,28); if(v){leagueName=v; const st=load(); const code=leagueCode(); if(st.league)st.league.name=v; (st.leagues||[]).forEach(l=>{if(l.code===code)l.name=v;}); save(st); publishLeague(); if(code)cloud.ref("leagues/"+code+"/name").set(v).catch(()=>{}); renderHome();} };
@@ -5506,6 +5511,41 @@ dataRef("season/slaps").on("value", snap => {
   if(!list.length){ el.innerHTML = '<p class="lede">No peckerslaps yet.</p>'; return; }
   el.innerHTML = list.map(s => '<div class="team-row"><span>Week '+(s.week||"?")+'</span><span>'+(s.winner||"?")+' +'+(Number(s.gap)||0).toFixed(1)+' over '+(s.loser||"?")+'</span></div>').join("");
 });
+
+
+function fillRivalDropdowns(){
+  const a = document.getElementById("rival-a");
+  const b = document.getElementById("rival-b");
+  if(!a || !b) return;
+  const teams = [];
+  podsOf(load()).forEach(pod => {
+    ensureDraft(load(), pod).teams.forEach(t => {
+      teams.push(t.name);
+    });
+  });
+  const opts = teams.map(n => '<option value="'+n+'">'+n+'</option>').join("");
+  a.innerHTML = opts;
+  b.innerHTML = opts;
+}
+function autoSetRivals(){
+  if(!load().owner){ alert("Commissioner only."); return; }
+  const teams = [];
+  podsOf(load()).forEach(pod => {
+    ensureDraft(load(), pod).teams.forEach(t => {
+      teams.push({pod, id:t.id, name:t.name});
+    });
+  });
+  if(teams.length < 2){ alert("Need at least 2 teams."); return; }
+  // Simple: pair teams that are next to each other in the list
+  const pairs = [];
+  for(let i = 0; i < teams.length - 1; i += 2){
+    pairs.push({a: teams[i].name, b: teams[i+1].name});
+  }
+  rivals = pairs;
+  publishRivals();
+  alert("Auto-set "+pairs.length+" rival pairs.");
+  renderHome();
+}
 
 function route(){const page=(location.hash.replace("#","").split("/")[0]||"lobby"); if(page!=="mock") window._isMock=false; const st=load(); if(!st.email && page!=="login" && page!=="signup"){ location.hash="#login"; return renderLogin(); } if(page==="login"){ return renderLogin(); } if(page==="signup"){ return renderSignup(); } if(page!=="lobby"&&!leagueCode()&&page!=="draft"&&page!=="board"&&page!=="trade"&&page!=="mock"){location.hash="#lobby"; return renderLobby();}if(page==="pay")renderPay();else if(page==="draft")renderDraft();else if(page==="mock")renderMock();else if(page==="board")renderBoard();else if(page==="wall")renderWall();else if(page==="payout"){ if(!unlocked(load())){ alert("Commissioner code required."); location.hash="#home"; return;} renderPayout(); }else if(page==="scores")renderScores();else if(page==="scoreboard")renderScoreboard();else if(page==="schedule")renderSchedule();else if(page==="bracket")renderBracket();else if(page==="talk")renderTalk();else if(page==="waiver")renderWaiver();else if(page==="waiver-priority")renderWaiverPriority();else if(page==="roster")renderRoster();else if(page==="history")renderHistory();else if(page==="scoring")renderScoring();else if(page==="settings")renderSettings();else if(page==="matchup")renderMatchup();else if(page==="trade")renderTrade();else if(page==="dash")renderDash();else if(page==="nfl")renderNflScoreboard();else if(page==="injuries")renderInjuries();else if(page==="lobby"||page==="")renderLobby();else renderHome();
   setTimeout(loadWeekTicker, 50);
