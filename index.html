@@ -2157,6 +2157,15 @@ podsOf(s).map(p=>'<a class="btn" href="lottery.html#pod='+p+'" style="width:100%
 (leagueLogo?'<img src="'+leagueLogo+'" alt="League" style="max-height:80px;border-radius:8px">':'')+
 '</div>'+
 
+// Rivals
+'<div class="card" style="border:2px solid #888;border-radius:12px;padding:12px">'+
+'<h3 style="margin:0 0 8px;color:#c6f25a">Rivals</h3>'+
+'<input id="rival-a" class="search" placeholder="Team A" style="width:100%;margin-bottom:6px">'+
+'<input id="rival-b" class="search" placeholder="Team B" style="width:100%;margin-bottom:6px">'+
+'<button class="btn btn-lime" id="save-rival" style="width:100%;margin-bottom:8px">Add rival</button>'+
+'<div id="rival-list">'+((Array.isArray(rivals)?rivals:Object.values(rivals||{})).map((r,i)=>'<div class="team-row"><span>'+r.a+' vs '+r.b+'</span><button class="btn" data-drop-rival="'+i+'" style="padding:2px 6px">X</button></div>').join("")||'<p class="lede">No rivals set.</p>')+'</div>'+
+'</div>'+
+
 // Quick links
 '<div class="card" style="border:2px solid #888;border-radius:12px;padding:12px">'+
 '<h3 style="margin:0 0 8px;color:#c6f25a">Quick links</h3>'+
