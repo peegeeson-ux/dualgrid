@@ -2518,6 +2518,13 @@ Object.keys(wkScores).forEach(k => {
   }
 });
 const slap = bestGap > 0 ? '<div class="card" style="margin-top:16px;text-align:center;background:linear-gradient(160deg,#2a1a08,#1a1008);border:3px solid #f5c518;box-shadow:0 0 24px #f5c51844,inset 0 0 40px #f5c51811;padding:20px;min-height:320px;display:flex;flex-direction:column;align-items:center;justify-content:center"><div class="eyebrow" style="color:#f5c518;letter-spacing:.2em;font-size:14px;font-weight:900;margin-bottom:8px">🏆 PECKERSLAP OF THE WEEK 🏆</div><img src="peckerslap.jpeg" style="width:100%;max-width:280px;height:auto;margin:8px auto;display:block;border-radius:16px;filter:drop-shadow(0 8px 20px #f5c51888);border:2px solid #f5c518"><div style="margin-top:12px;font-family:Oswald,sans-serif;font-size:22px;font-weight:800;color:#fff;text-shadow:0 2px 4px #000">'+bestWinner+'</div><div style="font-size:18px;color:#69be28;font-weight:700;margin:4px 0">+'+bestGap.toFixed(1)+'</div><div style="font-size:14px;opacity:.8;margin-top:4px">over '+bestLoser+'</div></div>' : '<div class="card" style="margin-top:16px;text-align:center;background:linear-gradient(160deg,#1a1208,#0f0c08);border:2px solid #d4a017;padding:20px;min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center"><div class="eyebrow" style="color:#f5c518;letter-spacing:.2em">PECKERSLAP OF THE WEEK</div><img src="peckerslap.jpeg" style="width:100%;max-width:240px;height:auto;margin:12px auto;display:block;border-radius:16px;opacity:.5;filter:grayscale(.4)"><p class="lede">No scores yet this week.</p></div>';
+
+// Save this week's peckerslap to Firebase
+if(bestGap > 0 && bestWinner){
+  const week = Number(rec.week)||1;
+  const slapData = {week, winner:bestWinner, loser:bestLoser, gap:bestGap, ts:Date.now()};
+  try{ dataRef("season/slaps/w"+week).set(slapData); }catch(e){}
+}
 let sections="";
 pods.forEach(pod=>{
   const d=ensureDraft(s,pod);
@@ -2576,7 +2583,7 @@ document.getElementById("app").innerHTML=header('<a class="btn btn-lime" href="#
 (can?'<div class="no-print"><label>Week</label><input id="week" value="'+rec.week+'" style="max-width:120px"></div>':'')+
 sections+
 (can?'<button class="btn btn-lime no-print" id="save-scores" style="margin-top:12px">Save week</button> <button class="btn no-print" id="apply-results" style="margin-top:12px;margin-left:8px">Apply matchup results</button> <button class="btn no-print" id="advance-week" style="margin-top:12px;margin-left:8px">Advance to next week</button>':'')+
-'</div>'+slap+'</div></div>';
+'</div>'+slap+'<div id="slap-history" class="card" style="margin-top:12px"><h3 style="color:#f5c518;margin:0 0 8px">Peckerslaps this season</h3><div id="slap-list"><p class="lede">Loading...</p></div></div></div></div>';
 const btn=document.getElementById("save-scores");
 if(btn) btn.onclick=()=>{
   const st=load(); if(!st.owner){alert("Commissioner only.");return;}
@@ -5480,6 +5487,16 @@ function renderWaiverPriority(){
   document.getElementById("app").innerHTML = header('<a class="btn" href="#home">Home</a><a class="btn" href="#waiver">Waiver</a>')+
     '<div class="page"><div class="eyebrow">WAIVER</div><h1>Waiver Priority</h1><p class="lede">Per division. Worst record first. Updates automatically as standings change. System: '+(wp.type||"priority")+'</p>'+sections+'</div>';
 }
+
+
+dataRef("season/slaps").on("value", snap => {
+  const v = snap.val() || {};
+  const list = Object.values(v).sort((a,b)=> (a.week||0) - (b.week||0));
+  const el = document.getElementById("slap-list");
+  if(!el) return;
+  if(!list.length){ el.innerHTML = '<p class="lede">No peckerslaps yet.</p>'; return; }
+  el.innerHTML = list.map(s => '<div class="team-row"><span>Week '+(s.week||"?")+'</span><span>'+(s.winner||"?")+' +'+(Number(s.gap)||0).toFixed(1)+' over '+(s.loser||"?")+'</span></div>').join("");
+});
 
 function route(){const page=(location.hash.replace("#","").split("/")[0]||"lobby"); if(page!=="mock") window._isMock=false; const st=load(); if(!st.email && page!=="login" && page!=="signup"){ location.hash="#login"; return renderLogin(); } if(page==="login"){ return renderLogin(); } if(page==="signup"){ return renderSignup(); } if(page!=="lobby"&&!leagueCode()&&page!=="draft"&&page!=="board"&&page!=="trade"&&page!=="mock"){location.hash="#lobby"; return renderLobby();}if(page==="pay")renderPay();else if(page==="draft")renderDraft();else if(page==="mock")renderMock();else if(page==="board")renderBoard();else if(page==="wall")renderWall();else if(page==="payout"){ if(!unlocked(load())){ alert("Commissioner code required."); location.hash="#home"; return;} renderPayout(); }else if(page==="scores")renderScores();else if(page==="scoreboard")renderScoreboard();else if(page==="schedule")renderSchedule();else if(page==="bracket")renderBracket();else if(page==="talk")renderTalk();else if(page==="waiver")renderWaiver();else if(page==="waiver-priority")renderWaiverPriority();else if(page==="roster")renderRoster();else if(page==="history")renderHistory();else if(page==="scoring")renderScoring();else if(page==="settings")renderSettings();else if(page==="matchup")renderMatchup();else if(page==="trade")renderTrade();else if(page==="dash")renderDash();else if(page==="nfl")renderNflScoreboard();else if(page==="injuries")renderInjuries();else if(page==="lobby"||page==="")renderLobby();else renderHome();
   setTimeout(loadWeekTicker, 50);
