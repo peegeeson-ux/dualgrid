@@ -4722,19 +4722,86 @@ function renderLogin(){
   document.getElementById("signin-tab").onclick = ()=>{
     const email = prompt("Enter your email to sign in:");
     if(!email || !email.includes("@")) return;
-    const st = load();
-    st.email = email.trim().toLowerCase();
-    if(st.email === "patsy@dualgrid.com"){ st.owner = true; st.paid = true; }
-    save(st);
-    localStorage.setItem("dualgrid-email", st.email);
-    location.hash = "#lobby";
-    route();
+    doSignIn(email.trim().toLowerCase());
   };
   document.getElementById("signup-tab").onclick = ()=>{
-    alert("Sign up page coming next. For now use Sign in with your email.");
+    location.hash = "#signup";
+    route();
   };
 }
 
+
+
+function renderSignup(){
+  document.getElementById("app").innerHTML =
+    '<div class="landing">' +
+      '<div class="landing-nav">' +
+        '<button class="btn" id="back-login">Sign in</button>' +
+        '<button class="btn btn-lime" id="signup-tab">Sign up</button>' +
+      '</div>' +
+      '<div class="landing-hero" style="padding-top:60px">' +
+        '<img class="logo" src="mark.png" alt="Dualgrid">' +
+        '<h1>Create account</h1>' +
+        '<p class="tag">Join Dualgrid. One email for all your leagues.</p>' +
+      '</div>' +
+      '<div style="max-width:360px;margin:0 auto 80px;position:relative;z-index:2">' +
+        '<div class="card" style="text-align:left">' +
+          '<label>Email</label>' +
+          '<input id="signup-email" class="search" placeholder="you@email.com" style="margin-bottom:12px">' +
+          '<label>Password</label>' +
+          '<input id="signup-pass" class="search" type="password" placeholder="Create a password" style="margin-bottom:12px">' +
+          '<label>Confirm password</label>' +
+          '<input id="signup-pass2" class="search" type="password" placeholder="Confirm password" style="margin-bottom:16px">' +
+          '<button class="btn btn-lime" id="create-account" style="width:100%">Create account</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  document.getElementById("back-login").onclick = ()=>{ location.hash="#login"; route(); };
+  document.getElementById("create-account").onclick = ()=>{
+    const email = (document.getElementById("signup-email").value||"").trim().toLowerCase();
+    const pass = document.getElementById("signup-pass").value||"";
+    const pass2 = document.getElementById("signup-pass2").value||"";
+    if(!email || !email.includes("@")){ alert("Enter a real email."); return; }
+    if(pass.length < 6){ alert("Password needs at least 6 characters."); return; }
+    if(pass !== pass2){ alert("Passwords don't match."); return; }
+    const users = JSON.parse(localStorage.getItem("dualgrid-users")||"{}");
+    if(users[email]){ alert("That email already has an account. Sign in instead."); return; }
+    users[email] = pass;
+    localStorage.setItem("dualgrid-users", JSON.stringify(users));
+    const key = email.replace(/[.#$\[\]\/]/g,"_");
+    try{ cloud.ref("users/"+key).set({email:email, password:pass, created:Date.now()}); }catch(e){}
+    const st = load();
+    st.email = email;
+    if(email === "patsy@dualgrid.com"){ st.owner = true; st.paid = true; }
+    save(st);
+    localStorage.setItem("dualgrid-email", email);
+    alert("Account created. You're signed in.");
+    location.hash = "#lobby";
+    route();
+  };
+}
+
+function doSignIn(email){
+  const pass = prompt("Enter your password:");
+  if(pass === null) return;
+  const key = email.replace(/[.#$\[\]\/]/g,"_");
+  cloud.ref("users/"+key).once("value", snap => {
+    const remote = snap.val();
+    const users = JSON.parse(localStorage.getItem("dualgrid-users")||"{}");
+    if(remote && remote.password && remote.password !== pass){ alert("Wrong password."); return; }
+    if(!remote && users[email] && users[email] !== pass){ alert("Wrong password."); return; }
+    if(!remote && pass){ try{ cloud.ref("users/"+key).set({email:email, password:pass, created:Date.now()}); }catch(e){} }
+    users[email] = pass;
+    localStorage.setItem("dualgrid-users", JSON.stringify(users));
+    const st = load();
+    st.email = email;
+    if(email === "patsy@dualgrid.com"){ st.owner = true; st.paid = true; }
+    save(st);
+    localStorage.setItem("dualgrid-email", email);
+    location.hash = "#lobby";
+    route();
+  });
+}
 
 function renderTrade(prefillTo, prefillPlayer){
   const s = load() || {};
@@ -5316,7 +5383,7 @@ function renderWaiverPriority(){
     '<div class="page"><div class="eyebrow">WAIVER</div><h1>Waiver Priority</h1><p class="lede">Per division. Worst record first. Updates automatically as standings change. System: '+(wp.type||"priority")+'</p>'+sections+'</div>';
 }
 
-function route(){const page=(location.hash.replace("#","").split("/")[0]||"lobby"); if(page!=="mock") window._isMock=false; const st=load(); if(!st.email && page!=="login"){ location.hash="#login"; return renderLogin(); } if(page==="login"){ return renderLogin(); } if(page!=="lobby"&&!leagueCode()&&page!=="draft"&&page!=="board"&&page!=="trade"&&page!=="mock"){location.hash="#lobby"; return renderLobby();}if(page==="pay")renderPay();else if(page==="draft")renderDraft();else if(page==="mock")renderMock();else if(page==="board")renderBoard();else if(page==="wall")renderWall();else if(page==="payout"){ if(!unlocked(load())){ alert("Commissioner code required."); location.hash="#home"; return;} renderPayout(); }else if(page==="scores")renderScores();else if(page==="scoreboard")renderScoreboard();else if(page==="schedule")renderSchedule();else if(page==="bracket")renderBracket();else if(page==="talk")renderTalk();else if(page==="waiver")renderWaiver();else if(page==="waiver-priority")renderWaiverPriority();else if(page==="roster")renderRoster();else if(page==="history")renderHistory();else if(page==="scoring")renderScoring();else if(page==="settings")renderSettings();else if(page==="matchup")renderMatchup();else if(page==="trade")renderTrade();else if(page==="dash")renderDash();else if(page==="nfl")renderNflScoreboard();else if(page==="injuries")renderInjuries();else if(page==="lobby"||page==="")renderLobby();else renderHome();
+function route(){const page=(location.hash.replace("#","").split("/")[0]||"lobby"); if(page!=="mock") window._isMock=false; const st=load(); if(!st.email && page!=="login" && page!=="signup"){ location.hash="#login"; return renderLogin(); } if(page==="login"){ return renderLogin(); } if(page==="signup"){ return renderSignup(); } if(page!=="lobby"&&!leagueCode()&&page!=="draft"&&page!=="board"&&page!=="trade"&&page!=="mock"){location.hash="#lobby"; return renderLobby();}if(page==="pay")renderPay();else if(page==="draft")renderDraft();else if(page==="mock")renderMock();else if(page==="board")renderBoard();else if(page==="wall")renderWall();else if(page==="payout"){ if(!unlocked(load())){ alert("Commissioner code required."); location.hash="#home"; return;} renderPayout(); }else if(page==="scores")renderScores();else if(page==="scoreboard")renderScoreboard();else if(page==="schedule")renderSchedule();else if(page==="bracket")renderBracket();else if(page==="talk")renderTalk();else if(page==="waiver")renderWaiver();else if(page==="waiver-priority")renderWaiverPriority();else if(page==="roster")renderRoster();else if(page==="history")renderHistory();else if(page==="scoring")renderScoring();else if(page==="settings")renderSettings();else if(page==="matchup")renderMatchup();else if(page==="trade")renderTrade();else if(page==="dash")renderDash();else if(page==="nfl")renderNflScoreboard();else if(page==="injuries")renderInjuries();else if(page==="lobby"||page==="")renderLobby();else renderHome();
   setTimeout(loadWeekTicker, 50);
   setTimeout(loadNflTicker, 80);
   setTimeout(loadWeekTicker, 400); // extra refresh after league switch
